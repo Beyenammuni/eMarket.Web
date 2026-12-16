@@ -1,0 +1,466 @@
+import { getNotificationsConnection, 
+  startNotificationsConnection, stopNotificationsConnection } 
+  from "../../api/notifications.connection";
+import {
+  Bell,
+  ChevronDown,
+  ShoppingBag,
+  CheckCheck,
+  Check,
+  LoaderCircle,
+  BellRing,
+  Menu,
+} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+
+import { useAuth } from "../../auth/AuthContext";
+import { useCart } from "../../context/CartContext";
+import { apiClient } from "../../api/client";
+import CartDrawer from "../cart/CartDrawer";
+
+interface NotificationItem {
+  id: string;
+  title: string;
+  message: string;
+  type: number;
+  targetUrl: string | null;
+  isRead: boolean;
+  createdAt: string;
+  readAt: string | null;
+}
+
+interface NotificationsResponse {
+  unreadCount: number;
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  items: NotificationItem[];
+}
+
+type HeaderProps = {
+  onMenuClick: () => void;
+};
+
+export default function Header({ onMenuClick }: HeaderProps) {
+  <button
+  type="button"
+  onClick={onMenuClick}
+  aria-label="Menüyü aç"
+  className="flex h-10 w-10 items-center justify-center text-[#547264] transition-colors hover:bg-[#EAF4ED] hover:text-[#176B45] lg:hidden"
+>
+  <Menu size={22} />
+</button>
+    const { role } = useAuth();
+  const navigate = useNavigate();
+  const { totalItems } = useCart();
+
+  const [cartOpen, setCartOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [loadingNotifications, setLoadingNotifications] = useState(false);
+  const [markingAll, setMarkingAll] = useState(false);
+
+  const notificationRef = useRef<HTMLDivElement>(null);
+
+  const isCustomer = role === "Customer" || role === "1";
+  useEffect(() => {
+  if (!role) return;
+
+  const connection = getNotificationsConnection();
+  let active = true;
+
+  const handleNotificationReceived = (
+    notification: NotificationItem
+  ) => {
+    if (!active) return;
+
+    setNotifications((current) => {
+      if (current.some((item) => item.id === notification.id)) {
+        return current;
+      }
+
+      return [notification, ...current].slice(0, 10);
+    });
+
+    if (!notification.isRead) {
+      setUnreadCount((count) => count + 1);
+    }
+  };
+
+  connection.on(
+    "NotificationReceived",
+    handleNotificationReceived
+  );
+
+  startNotificationsConnection().catch((error) => {
+    console.error("SignalR connection failed:", error);
+  });
+
+  return () => {
+    active = false;
+
+    connection.off(
+      "NotificationReceived",
+      handleNotificationReceived
+    );
+
+    void stopNotificationsConnection();
+  };
+}, [role]);
+
+  const fetchNotifications = async () => {
+    setLoadingNotifications(true);
+
+    try {
+      const response = await apiClient.get<NotificationsResponse>(
+        "/api/notifications",
+        {
+          params: {
+            page: 1,
+            pageSize: 10,
+          },
+        }
+      );
+
+      setNotifications(response.data.items);
+      setUnreadCount(response.data.unreadCount);
+    } catch (error) {
+      console.error("Failed to load notifications:", error);
+    } finally {
+      setLoadingNotifications(false);
+    }
+  };
+
+  useEffect(() => {
+    void fetchNotifications();
+  }, []);
+
+  useEffect(() => {
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (
+        notificationRef.current &&
+        !notificationRef.current.contains(event.target as Node)
+      ) {
+        setNotificationsOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleOutsideClick);
+
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+    };
+  }, []);
+
+  const handleNotificationClick = async (notification: NotificationItem) => {
+    try {
+      if (!notification.isRead) {
+        await apiClient.patch(
+          `/api/notifications/${notification.id}/read`
+        );
+
+        setNotifications((current) =>
+          current.map((item) =>
+            item.id === notification.id
+              ? { ...item, isRead: true, readAt: new Date().toISOString() }
+              : item
+          )
+        );
+
+        setUnreadCount((count) => Math.max(0, count - 1));
+      }
+
+      setNotificationsOpen(false);
+
+      if (
+        notification.targetUrl &&
+        notification.targetUrl.startsWith("/")
+      ) {
+        navigate(notification.targetUrl);
+      }
+    } catch (error) {
+      console.error("Failed to mark notification as read:", error);
+    }
+  };
+
+  const handleMarkAllAsRead = async () => {
+    if (unreadCount === 0 || markingAll) return;
+
+    setMarkingAll(true);
+
+    try {
+      await apiClient.patch("/api/notifications/read-all");
+
+      setNotifications((current) =>
+        current.map((item) => ({
+          ...item,
+          isRead: true,
+          readAt: item.readAt ?? new Date().toISOString(),
+        }))
+      );
+
+      setUnreadCount(0);
+    } catch (error) {
+      console.error("Failed to mark all notifications as read:", error);
+    } finally {
+      setMarkingAll(false);
+    }
+  };
+
+  const formatNotificationDate = (date: string) => {
+    return new Intl.DateTimeFormat("en", {
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(new Date(date));
+  };
+
+  return (
+    <>
+    
+<header className="sticky top-0 z-30 h-19 shrink-0 border-b border-[#E5EEE8] bg-white/95 backdrop-blur-xl">
+  <div className="flex h-full items-center justify-between gap-3 px-3 sm:px-6 lg:px-8">
+
+    {/* Left: Menu and Page Identity */}
+    <div className="flex min-w-0 items-center gap-3 sm:gap-5">
+
+      <button
+        type="button"
+        onClick={onMenuClick}
+        aria-label="Menüyü aç"
+        className="flex h-10 w-10 shrink-0 items-center justify-center border border-[#E3EDE6] bg-[#F5F9F6] text-[#176B45] transition-colors hover:bg-[#E8F4EC] lg:hidden"
+      >
+        <Menu size={21} strokeWidth={1.8} />
+      </button>
+
+      <div className="min-w-0">
+        <h1 className="truncate text-[15px] font-bold tracking-tight text-[#173C2B] sm:text-[17px]">
+          {isCustomer ? "Alışveriş" : "Mağaza Yönetim Paneli"}
+        </h1>
+
+        <p className="mt-1 hidden truncate text-[11px] text-[#82958A] sm:block">
+          {isCustomer
+            ? "İhtiyaçlarınızı kolayca keşfedin"
+            : "Mağazanızı tek bir yerden yönetin"}
+        </p>
+      </div>
+    </div>
+
+    {/* Right: Actions */}
+    <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
+
+      {/* Cart */}
+      {isCustomer && (
+        <button
+          type="button"
+          onClick={() => setCartOpen(true)}
+          aria-label="Sepetim"
+          className="group relative flex h-10 w-10 items-center justify-center text-[#547264] transition-colors hover:bg-[#F0F7F2] hover:text-[#176B45]"
+        >
+          <ShoppingBag
+            size={20}
+            strokeWidth={1.8}
+            className="transition-transform group-hover:-translate-y-0.5"
+          />
+
+          {totalItems > 0 && (
+            <span className="absolute right-0 top-0 flex min-h-4.25 min-w-4.25 items-center justify-center rounded-full bg-[#E98A35] px-1 text-[9px] font-bold text-white ring-2 ring-white">
+              {totalItems > 99 ? "99+" : totalItems}
+            </span>
+          )}
+        </button>
+      )}
+
+      {/* Notifications */}
+      <div className="relative" ref={notificationRef}>
+        <button
+          type="button"
+          onClick={() => {
+            const nextState = !notificationsOpen;
+            setNotificationsOpen(nextState);
+
+            if (nextState) {
+              void fetchNotifications();
+            }
+          }}
+          aria-label="Bildirimler"
+          aria-expanded={notificationsOpen}
+          className={`relative flex h-10 w-10 items-center justify-center transition-colors ${
+            notificationsOpen
+              ? "bg-[#EAF4ED] text-[#176B45]"
+              : "text-[#547264] hover:bg-[#F0F7F2] hover:text-[#176B45]"
+          }`}
+        >
+          <Bell size={20} strokeWidth={1.8} />
+
+          {unreadCount > 0 && (
+            <span className="absolute right-0 top-0 flex min-h-4.25 min-w-4.25 items-center justify-center rounded-full bg-[#E98A35] px-1 text-[9px] font-bold text-white ring-2 ring-white">
+              {unreadCount > 99 ? "99+" : unreadCount}
+            </span>
+          )}
+        </button>
+
+        {/* Notifications Dropdown */}
+        {notificationsOpen && (
+          <div className="absolute right-0 top-[calc(100%+14px)] z-50 w-[min(390px,calc(100vw-24px))] overflow-hidden border border-[#E3EDE6] bg-white shadow-[0_18px_55px_-15px_rgba(23,60,43,0.20)]">
+            <div className="flex items-center justify-between border-b border-[#EDF2EE] px-5 py-4">
+              <div>
+                <h3 className="text-sm font-bold text-[#173C2B]">
+                  Bildirimler
+                </h3>
+                <p className="mt-1 text-xs text-[#82958A]">
+                  {unreadCount} okunmamış bildirim
+                </p>
+              </div>
+
+              {unreadCount > 0 && (
+                <button
+                  type="button"
+                  onClick={handleMarkAllAsRead}
+                  disabled={markingAll}
+                  className="flex items-center gap-1.5 text-xs font-semibold text-[#176B45] transition hover:text-[#104B30] disabled:opacity-50"
+                >
+                  {markingAll ? (
+                    <LoaderCircle size={14} className="animate-spin" />
+                  ) : (
+                    <CheckCheck size={15} />
+                  )}
+                  Tümünü okundu işaretle
+                </button>
+              )}
+            </div>
+
+            <div className="max-h-105 overflow-y-auto pazora-scrollbar">
+              {loadingNotifications ? (
+                <div className="flex flex-col items-center justify-center py-12">
+                  <LoaderCircle
+                    size={25}
+                    className="animate-spin text-[#176B45]"
+                  />
+                  <p className="mt-3 text-xs text-[#82958A]">
+                    Bildirimler yükleniyor...
+                  </p>
+                </div>
+              ) : notifications.length === 0 ? (
+                <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#F0F7F2] text-[#7B9A87]">
+                    <BellRing size={22} />
+                  </div>
+                  <p className="mt-3 text-sm font-semibold text-[#173C2B]">
+                    Henüz bildirim yok
+                  </p>
+                  <p className="mt-1 text-xs text-[#82958A]">
+                    Bildirimleriniz burada görüntülenecek.
+                  </p>
+                </div>
+              ) : (
+                notifications.map((notification) => (
+                  <button
+                    key={notification.id}
+                    type="button"
+                    onClick={() =>
+                      void handleNotificationClick(notification)
+                    }
+                    className={`flex w-full gap-3 border-b border-[#EDF2EE] px-5 py-4 text-left transition-colors hover:bg-[#F7FAF8] ${
+                      !notification.isRead ? "bg-[#F0F7F2]/70" : ""
+                    }`}
+                  >
+                    <div
+                      className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center ${
+                        notification.type === 3
+                          ? "bg-[#FFF4E8] text-[#D77A25]"
+                          : "bg-[#EAF4ED] text-[#176B45]"
+                      }`}
+                    >
+                      {notification.type === 3 ? (
+                        <Check size={18} />
+                      ) : (
+                        <Bell size={18} />
+                      )}
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <p
+                          className={`text-[13px] ${
+                            notification.isRead
+                              ? "font-medium text-[#547264]"
+                              : "font-bold text-[#173C2B]"
+                          }`}
+                        >
+                          {notification.title}
+                        </p>
+
+                        {!notification.isRead && (
+                          <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#E98A35]" />
+                        )}
+                      </div>
+
+                      <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#82958A]">
+                        {notification.message}
+                      </p>
+
+                      <p className="mt-2 text-[10px] font-medium text-[#A0B0A6]">
+                        {formatNotificationDate(notification.createdAt)}
+                      </p>
+                    </div>
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Divider */}
+      <div className="mx-1 hidden h-8 w-px bg-[#E5EEE8] sm:block" />
+
+      {/* Profile */}
+      <button
+        type="button"
+        onClick={() => navigate("/profile")}
+        className="group flex items-center gap-2.5 py-1.5 pl-1.5 pr-1 transition-colors hover:bg-[#F5F9F6] sm:gap-3 sm:pl-2 sm:pr-2"
+      >
+        <div
+          className={`flex h-9 w-9 shrink-0 items-center justify-center text-sm font-bold text-white ${
+            isCustomer
+              ? "bg-linear-to-br from-[#E98A35] to-[#C96B20]"
+              : "bg-linear-to-br from-[#238457] to-[#145638]"
+          }`}
+        >
+          {isCustomer ? "C" : "S"}
+        </div>
+
+        <div className="hidden min-w-0 text-left sm:block">
+          <p className="text-[12px] font-bold leading-5 text-[#173C2B]">
+            {isCustomer ? "Customer" : "Seller"}
+          </p>
+
+          <p className="text-[10px] leading-4 text-[#82958A]">
+            {isCustomer ? "Alışveriş" : "Mağaza Yönetimi"}
+          </p>
+        </div>
+
+        <ChevronDown
+          size={15}
+          className="hidden text-[#82958A] transition-transform group-hover:translate-y-0.5 sm:block"
+        />
+      </button>
+    </div>
+  </div>
+</header>
+
+
+      {/* Cart Drawer */}
+      {isCustomer && (
+        <CartDrawer
+          isOpen={cartOpen}
+          onClose={() => setCartOpen(false)}
+        />
+      )}
+    </>
+  );
+}

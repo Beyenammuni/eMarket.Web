@@ -1,0 +1,1160 @@
+import {
+  Boxes,
+  CreditCard,
+  ShoppingBag,
+  Store,
+  Users,
+  Clock3,
+  ShieldCheck,
+  ChartNoAxesCombined,
+  AlertCircle,
+  CheckCircle2,
+  Truck,
+  Info,
+  Pencil,
+  UserCheck,
+  X,
+} from "lucide-react";
+import { useEffect, useState, type ComponentType } from "react";
+import {
+  getAdminDashboard,
+   getSellerPlans,
+  getSellerPlanSubscriptions,
+  getSellerPlanPayments,
+  updateSellerPlan,
+  type SellerPlan,
+  type SellerPlanSubscription,
+  type SellerPlanPayment,
+  type AdminDashboardResponse,
+} from "../../api/admin-dashboard.api";
+import PazoraLogo from "../../components/brand/PazoraLogo";
+
+interface DashboardStat {
+  title: string;
+  value: string;
+  change: string;
+  icon: ComponentType<{ size?: number; className?: string }>;
+  color: string;
+}
+
+export default function AdminDashboardPage() {
+  const [dashboard, setDashboard] =
+    useState<AdminDashboardResponse | null>(null);
+    const [sellerPlans, setSellerPlans] = useState<SellerPlan[]>([]);
+    const [editingSellerPlan, setEditingSellerPlan] =
+  useState<SellerPlan | null>(null);
+
+const [sellerPlanForm, setSellerPlanForm] = useState({
+  name: "",
+  price: 0,
+  durationDays: 0,
+  isActive: true,
+});
+const [savingSellerPlan, setSavingSellerPlan] = useState(false);
+const [sellerSubscriptions, setSellerSubscriptions] =
+  useState<SellerPlanSubscription[]>([]);
+const [sellerPayments, setSellerPayments] =
+  useState<SellerPlanPayment[]>([]);
+const [sellerPlansLoading, setSellerPlansLoading] = useState(true);
+const [sellerPlansError, setSellerPlansError] = useState<string | null>(null);
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadDashboard() {
+      try {
+        setLoading(true);
+        setError(null);
+
+        const data = await getAdminDashboard(30);
+
+        if (!cancelled) {
+          setDashboard(data);
+        }
+      } catch {
+        if (!cancelled) {
+          setError("Yönetim verileri yüklenemedi.");
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void loadDashboard();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+useEffect(() => {
+  let cancelled = false;
+
+  async function loadSellerPlanData() {
+    try {
+      setSellerPlansLoading(true);
+      setSellerPlansError(null);
+
+      const [plans, subscriptions, payments] = await Promise.all([
+        getSellerPlans(),
+        getSellerPlanSubscriptions(),
+        getSellerPlanPayments(),
+      ]);
+
+      if (!cancelled) {
+        setSellerPlans(plans);
+        setSellerSubscriptions(subscriptions);
+        setSellerPayments(payments);
+      }
+    } catch {
+      if (!cancelled) {
+        setSellerPlansError("Pazora Pro verileri yüklenemedi.");
+      }
+    } finally {
+      if (!cancelled) {
+        setSellerPlansLoading(false);
+      }
+    }
+  }
+
+  void loadSellerPlanData();
+
+  return () => {
+    cancelled = true;
+  };
+}, []);
+
+  const formatCurrency = (amount: number) =>
+    amount.toLocaleString("tr-TR", {
+      style: "currency",
+      currency: "TRY",
+      maximumFractionDigits: 2,
+    });
+
+  const stats: DashboardStat[] = [
+    {
+      title: "Toplam Satış",
+      value: formatCurrency(dashboard?.totalRevenue ?? 0),
+      change: `Bugünkü satış: ${formatCurrency(
+        dashboard?.revenueToday ?? 0
+      )}`,
+      icon: CreditCard,
+      color: "emerald",
+    },
+    {
+      title: "Toplam Sipariş",
+      value: (dashboard?.totalOrders ?? 0).toLocaleString("tr-TR"),
+      change: `Bugünkü sipariş: ${dashboard?.ordersToday ?? 0}`,
+      icon: ShoppingBag,
+      color: "blue",
+    },
+    {
+      title: "Aktif Mağazalar",
+      value: (dashboard?.activeBusinesses ?? 0).toLocaleString("tr-TR"),
+      change: `Toplam mağaza: ${dashboard?.totalBusinesses ?? 0}`,
+      icon: Store,
+      color: "orange",
+    },
+    {
+      title: "Toplam Kullanıcı",
+      value: (dashboard?.totalUsers ?? 0).toLocaleString("tr-TR"),
+      change: `Aktif kullanıcı: ${dashboard?.activeUsers ?? 0}`,
+      icon: Users,
+      color: "violet",
+    },
+  ];
+
+ const formatSellerCurrency = (amount: number, currency: string) =>
+  new Intl.NumberFormat("tr-TR", {
+    style: "currency",
+    currency,
+    maximumFractionDigits: 2,
+  }).format(amount);
+
+const formatSellerDate = (date: string) => {
+  if (!date || new Date(date).getFullYear() <= 1) return "—";
+
+  return new Intl.DateTimeFormat("tr-TR", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(date));
+};
+
+const getSellerSubscriptionStatus = (status: string) => {
+  const statuses: Record<string, string> = {
+    Active: "Aktif",
+    Pending: "Ödeme bekliyor",
+    Failed: "Başarısız",
+    Cancelled: "İptal edildi",
+    Expired: "Süresi doldu",
+  };
+
+  return statuses[status] ?? status;
+};
+
+const getSellerPaymentStatus = (status: string) => {
+  const statuses: Record<string, string> = {
+    Paid: "Başarılı",
+    Pending: "Bekliyor",
+    Failed: "Başarısız",
+    Cancelled: "İptal edildi",
+  };
+
+  return statuses[status] ?? status;
+};
+const handleEditSellerPlan = (plan: SellerPlan) => {
+  setEditingSellerPlan(plan);
+
+  setSellerPlanForm({
+    name: plan.name,
+    price: plan.price,
+    durationDays: plan.durationDays,
+    isActive: plan.isActive,
+  });
+};
+
+const handleSaveSellerPlan = async () => {
+  if (!editingSellerPlan || savingSellerPlan) return;
+
+  setSavingSellerPlan(true);
+  setSellerPlansError(null);
+
+  try {
+    await updateSellerPlan({
+      id: editingSellerPlan.id,
+      ...sellerPlanForm,
+    });
+
+    const updatedPlans = await getSellerPlans();
+    setSellerPlans(updatedPlans);
+    setEditingSellerPlan(null);
+  } catch {
+    setSellerPlansError("Plan güncellenirken bir hata oluştu.");
+  } finally {
+    setSavingSellerPlan(false);
+  }
+};
+
+return (
+  <div className="min-w-0 space-y-8 bg-[#f8faf8] p-4 text-gray-900 sm:p-6 xl:p-8">
+    {/* Header */}
+    <header className="flex flex-col justify-between gap-5 border-b border-gray-200 pb-6 sm:flex-row sm:items-center">
+      <div className="flex items-center gap-4">
+        <div className="flex h-14 items-center">
+          <PazoraLogo compact />
+        </div>
+
+        <div className="border-l border-gray-200 pl-4">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-green-700">
+            Super Admin
+          </p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-gray-950 sm:text-3xl">
+            Abonelik Yönetimi
+          </h1>
+          <p className="mt-1 text-sm text-gray-500">
+            Pazora platformunu ve mağaza aboneliklerini yönetin.
+          </p>
+        </div>
+      </div>
+
+      <div className="flex w-fit items-center gap-2 border border-green-200 bg-white px-4 py-2.5 text-sm font-medium text-green-800">
+        <ShieldCheck size={17} />
+        <span>Yetkili Yönetici</span>
+      </div>
+    </header>
+
+    {/* Welcome */}
+    <section className="relative isolate overflow-hidden bg-green-600">
+      <div className="relative z-10 flex flex-col justify-between gap-6 p-6 sm:p-8 lg:flex-row lg:items-center">
+        <div className="max-w-2xl">
+  <div className="mb-4 inline-flex items-center gap-2 border border-green-200 bg-green-50 px-3 py-1.5 text-xs font-semibold tracking-wide text-green-800">
+    <ShieldCheck size={14} />
+    Pazora · Super Admin
+  </div>
+
+  <h2 className="text-2xl font-semibold tracking-tight text-green-950 sm:text-3xl">
+    Platform yönetimi, tek merkezde.
+  </h2>
+
+  <p className="mt-3 max-w-xl text-sm leading-6 text-green-800">
+    Mağazaları, abonelikleri ve platform performansını tek bir
+    profesyonel yönetim alanından kontrol edin.
+  </p>
+</div>
+
+        <div className="flex items-center gap-3 border border-white/15 bg-white/5 p-4">
+          <div className="flex h-12 w-12 items-center justify-center bg-white/10 text-green-300">
+            <ChartNoAxesCombined size={24} />
+          </div>
+          <div>
+            <p className="text-sm font-medium text-white">
+              Platform Genel Bakış
+            </p>
+            <p className="mt-1 text-xs text-green-100/70">
+              Mevcut yönetim verileri
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full border border-white/10" />
+      <div className="pointer-events-none absolute -right-4 -top-12 h-52 w-52 rounded-full border border-white/10" />
+    </section>
+
+    {/* Loading */}
+    {loading && (
+      <div className="flex items-center gap-3 border border-gray-200 bg-white px-5 py-4 text-sm text-gray-500">
+        <span className="h-4 w-4 animate-spin rounded-full border-2 border-green-700 border-t-transparent" />
+        Yönetim verileri yükleniyor...
+      </div>
+    )}
+
+    {/* Error */}
+    {error && (
+      <div
+        role="alert"
+        className="flex items-start gap-3 border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+      >
+        <AlertCircle size={19} className="mt-0.5 shrink-0" />
+        <div>
+          <p className="font-semibold">Veriler yüklenemedi</p>
+          <p className="mt-1">{error}</p>
+        </div>
+      </div>
+    )}
+
+    {/* Platform metrics */}
+    <section>
+      <div className="mb-4">
+        <h2 className="text-lg font-semibold tracking-tight text-gray-950">
+          Platform performansı
+        </h2>
+        <p className="mt-1 text-sm text-gray-500">
+          Mağaza, kullanıcı ve işletme göstergeleri
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {stats.map((stat, index) => {
+          const Icon = stat.icon;
+          const iconStyles = [
+            "bg-green-50 text-green-700",
+            "bg-blue-50 text-blue-700",
+            "bg-orange-50 text-orange-700",
+            "bg-violet-50 text-violet-700",
+          ];
+
+          return (
+            <article
+              key={stat.title}
+              className="group min-w-0 border border-gray-200 bg-white transition-colors hover:border-green-300"
+            >
+              <div className="flex items-start justify-between gap-3 p-5 pb-0">
+                <p className="text-sm font-medium text-gray-500">
+                  {stat.title}
+                </p>
+                <div
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center ${iconStyles[index % iconStyles.length]}`}
+                >
+                  <Icon size={19} />
+                </div>
+              </div>
+
+              <div className="px-5 pb-5 pt-4">
+                <p className="wrap-break-word text-2xl font-semibold tracking-tight text-gray-950 sm:text-3xl">
+                  {loading ? "—" : stat.value}
+                </p>
+                <p className="mt-3 border-t border-gray-100 pt-3 text-xs leading-5 text-gray-500">
+                  {loading ? "Veriler yükleniyor..." : stat.change}
+                </p>
+              </div>
+
+              <div className="h-0.5 origin-left scale-x-0 bg-green-700 transition-transform duration-300 group-hover:scale-x-100" />
+            </article>
+          );
+        })}
+      </div>
+    </section>
+
+  {/* Pazora Pro — Subscription Management */}
+<section className="border border-gray-200 bg-white">
+  <div className="flex flex-col justify-between gap-4 border-b border-gray-200 p-5 sm:flex-row sm:items-center sm:p-6">
+    <div className="flex items-start gap-3">
+      <div className="flex h-11 w-11 shrink-0 items-center justify-center bg-green-50 text-green-700">
+        <CreditCard size={21} />
+      </div>
+
+      <div>
+        <h2 className="font-semibold text-gray-950">
+          Pazora Pro — Abonelik Yönetimi
+        </h2>
+        <p className="mt-1 text-sm text-gray-500">
+          Mağaza planlarını, fiyatlandırmayı ve abonelik durumlarını yönetin.
+        </p>
+      </div>
+    </div>
+
+    <span className="w-fit border border-green-200 bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-800">
+      Plan yönetimi
+    </span>
+  </div>
+
+  <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-3 sm:p-6">
+    {sellerPlansLoading ? (
+      <div className="col-span-full py-10 text-center text-sm text-gray-500">
+        Planlar yükleniyor...
+      </div>
+    ) : sellerPlansError ? (
+      <div className="col-span-full border border-red-200 bg-red-50 p-5 text-center text-sm text-red-700">
+        {sellerPlansError}
+      </div>
+    ) : sellerPlans.length === 0 ? (
+      <div className="col-span-full border border-gray-200 bg-gray-50 p-5 text-center text-sm text-gray-500">
+        Henüz tanımlanmış bir abonelik planı bulunmuyor.
+      </div>
+    ) : (
+      sellerPlans.map((plan, index) => {
+        const planCode = plan.code.toLowerCase();
+
+        const isFree =
+          plan.price === 0 ||
+          planCode.includes("free") ||
+          planCode.includes("ücretsiz");
+
+        const isAnnual =
+          planCode.includes("annual") ||
+          planCode.includes("yearly") ||
+          planCode.includes("year");
+
+        const features = isFree
+          ? [
+              "Ürün ve stok yönetimi",
+              "Sipariş yönetimi",
+              "Temel mağaza araçları",
+            ]
+          : [
+              "Gelişmiş satış analizleri",
+              "Detaylı ve dışa aktarılabilir raporlar",
+              "Gelişmiş stok analizleri",
+            ];
+
+        return (
+          <div
+            key={plan.id}
+            className={`flex flex-col border p-5 ${
+              index === 1
+                ? "border-green-600 bg-green-50/40"
+                : "border-gray-200 bg-white"
+            }`}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h3 className="font-semibold text-gray-950">
+                  {plan.name}
+                </h3>
+
+                <p className="mt-1 text-xs leading-5 text-gray-500">
+                  {isFree
+                    ? "Standart mağaza yönetimi"
+                    : isAnnual
+                      ? "Uzun vadeli kullanım için"
+                      : "Mağaza yönetimi için gelişmiş özellikler"}
+                </p>
+              </div>
+
+              {isAnnual && (
+                <span className="shrink-0 bg-green-700 px-2 py-1 text-[10px] font-semibold text-white">
+                  YILLIK
+                </span>
+              )}
+            </div>
+
+            <div className="mt-5">
+              <p className="text-lg font-semibold text-green-800">
+                {isFree
+                  ? "Ücretsiz"
+                  : formatSellerCurrency(plan.price, plan.currency)}
+              </p>
+
+              <p className="mt-1 text-xs text-gray-500">
+                {plan.durationDays === 0
+                  ? "Süresiz"
+                  : `${plan.durationDays} gün`}
+              </p>
+            </div>
+
+            <div className="my-5 border-t border-gray-200" />
+
+            <ul className="flex-1 space-y-3">
+              {features.map((feature) => (
+                <li
+                  key={feature}
+                  className="flex items-start gap-2 text-sm leading-5 text-gray-600"
+                >
+                  <span className="mt-1 h-2 w-2 shrink-0 bg-green-600" />
+                  {feature}
+                </li>
+              ))}
+            </ul>
+
+          <div className="mt-6 space-y-3">
+  <div
+    className={`border px-3 py-2 text-center text-xs font-medium ${
+      plan.isActive
+        ? "border-green-200 bg-green-50 text-green-800"
+        : "border-gray-200 bg-gray-50 text-gray-500"
+    }`}
+  >
+    {plan.isActive ? "Aktif Plan" : "Pasif Plan"}
+  </div>
+
+  <button
+    type="button"
+    onClick={() => handleEditSellerPlan(plan)}
+    className="flex w-full cursor-pointer items-center justify-center gap-2 border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:border-green-700 hover:bg-green-50 hover:text-green-800"
+  >
+    <Pencil size={16} />
+    Düzenle
+  </button>
+</div>
+          </div>
+        );
+      })
+    )}
+  </div>
+
+  <div className="border-t border-gray-100 bg-green-50/50 p-5 sm:px-6">
+    <div className="flex items-start gap-3">
+      <Info size={18} className="mt-0.5 shrink-0 text-green-700" />
+      <p className="text-sm leading-6 text-gray-600">
+        Plan bilgileri ve fiyatlar sunucudan yüklenmektedir.
+        Ücretli özellikler yalnızca sunucu tarafında doğrulanmış
+        ödeme sonrasında etkinleştirilir.
+      </p>
+    </div>
+  </div>
+</section>
+
+{/* Edit Seller Plan Modal */}
+{editingSellerPlan && (
+  <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/50 p-4">
+    <div className="w-full max-w-lg border border-gray-200 bg-white shadow-2xl">
+
+      <div className="flex items-center justify-between border-b border-gray-200 px-6 py-5">
+        <div>
+          <h2 className="text-lg font-semibold text-gray-950">
+            Abonelik Planını Düzenle
+          </h2>
+          <p className="mt-1 text-sm text-gray-500">
+            Plan bilgilerini ve fiyatlandırmayı güncelleyin.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setEditingSellerPlan(null)}
+          className="p-2 cursor-pointer text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
+        >
+          <X size={20} />
+        </button>
+      </div>
+
+      <div className="space-y-5 p-6">
+        <div>
+          <label className="mb-2 block text-sm font-medium text-gray-700">
+            Plan Adı
+          </label>
+          <input
+            type="text"
+            value={sellerPlanForm.name}
+            onChange={(e) =>
+              setSellerPlanForm({
+                ...sellerPlanForm,
+                name: e.target.value,
+              })
+            }
+            className="w-full border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-green-700"
+          />
+        </div>
+
+        <div>
+          <label className="mb-2 block text-sm font-medium text-gray-700">
+            Fiyat (TRY)
+          </label>
+          <input
+            type="number"
+            min="0"
+            step="0.01"
+            value={sellerPlanForm.price}
+            onChange={(e) =>
+              setSellerPlanForm({
+                ...sellerPlanForm,
+                price: Number(e.target.value),
+              })
+            }
+            className="w-full border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-green-700"
+          />
+        </div>
+
+        <div>
+          <label className="mb-2 block text-sm font-medium text-gray-700">
+            Abonelik Süresi (Gün)
+          </label>
+          <input
+            type="number"
+            min="0"
+            value={sellerPlanForm.durationDays}
+            onChange={(e) =>
+              setSellerPlanForm({
+                ...sellerPlanForm,
+                durationDays: Number(e.target.value),
+              })
+            }
+            className="w-full border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-green-700"
+          />
+          <p className="mt-1 text-xs text-gray-500">
+            Ücretsiz ve süresiz planlar için 0 kullanın.
+          </p>
+        </div>
+
+        <label className="flex cursor-pointer items-center justify-between border border-gray-200 p-4">
+          <div>
+            <p className="text-sm font-medium text-gray-900">
+              Plan Durumu
+            </p>
+            <p className="mt-1 text-xs text-gray-500">
+              Planın yeni abonelikler için kullanılabilirliğini belirler.
+            </p>
+          </div>
+
+          <input
+            type="checkbox"
+            checked={sellerPlanForm.isActive}
+            onChange={(e) =>
+              setSellerPlanForm({
+                ...sellerPlanForm,
+                isActive: e.target.checked,
+              })
+            }
+            className="h-5 w-5 accent-green-700"
+          />
+        </label>
+      </div>
+
+      <div className="flex justify-end gap-3 border-t border-gray-200 bg-gray-50 px-6 py-4">
+        <button
+          type="button"
+          onClick={() => setEditingSellerPlan(null)}
+          disabled={savingSellerPlan}
+          className="border cursor-pointer border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-50"
+        >
+          Vazgeç
+        </button>
+
+        <button
+          type="button"
+          onClick={handleSaveSellerPlan}
+          disabled={
+            savingSellerPlan ||
+            !sellerPlanForm.name.trim() ||
+            sellerPlanForm.price < 0 ||
+            sellerPlanForm.durationDays < 0
+          }
+          className="flex cursor-pointer items-center gap-2 bg-green-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {savingSellerPlan ? "Kaydediliyor..." : "Değişiklikleri Kaydet"}
+        </button>
+      </div>
+    </div>
+  </div>
+)}
+<section className="mt-6 border border-gray-200 bg-white">
+  <div className="flex flex-col justify-between gap-3 border-b border-gray-200 p-5 sm:flex-row sm:items-center sm:px-6">
+    <div>
+      <h2 className="font-semibold text-gray-950">
+        Mağaza Abonelikleri
+      </h2>
+      <p className="mt-1 text-sm text-gray-500">
+        Mağaza planlarını ve abonelik durumlarını takip edin.
+      </p>
+    </div>
+
+    <span className="w-fit border border-green-200 bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-800">
+      API bağlantısı aktif
+    </span>
+  </div>
+
+  <div className="overflow-x-auto">
+    <table className="w-full min-w-180 text-left text-sm">
+      <thead className="bg-green-50/70 text-xs font-semibold uppercase tracking-wide text-green-900">
+        <tr>
+          <th className="px-6 py-4">Mağaza</th>
+          <th className="px-6 py-4">Abonelik Planı</th>
+          <th className="px-6 py-4">Durum</th>
+          <th className="px-6 py-4">Bitiş Tarihi</th>
+          <th className="px-6 py-4">Başlangıç Tarihi</th>
+        </tr>
+      </thead>
+
+      <tbody className="divide-y divide-gray-100">
+        {sellerPlansLoading ? (
+          <tr>
+            <td colSpan={5} className="px-6 py-12 text-center text-sm text-gray-500">
+              Abonelikler yükleniyor...
+            </td>
+          </tr>
+        ) : sellerPlansError ? (
+          <tr>
+            <td colSpan={5} className="px-6 py-12 text-center text-sm text-red-600">
+              Abonelik verileri yüklenemedi.
+            </td>
+          </tr>
+        ) : sellerSubscriptions.length === 0 ? (
+          <tr>
+            <td colSpan={5} className="px-6 py-12 text-center">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center bg-green-50 text-green-700">
+                <Store size={22} />
+              </div>
+
+              <p className="mt-4 font-medium text-gray-900">
+                Henüz mağaza aboneliği bulunmuyor
+              </p>
+
+              <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-gray-500">
+                Yeni mağaza abonelikleri oluşturulduğunda mağaza,
+                plan, durum ve tarih bilgileri burada gösterilecektir.
+              </p>
+            </td>
+          </tr>
+        ) : (
+          sellerSubscriptions.map((subscription) => {
+            const status = subscription.status.toLowerCase();
+
+            const statusStyle =
+              status === "active"
+                ? "border-green-200 bg-green-50 text-green-700"
+                : status === "pending"
+                  ? "border-amber-200 bg-amber-50 text-amber-700"
+                  : status === "failed"
+                    ? "border-red-200 bg-red-50 text-red-700"
+                    : "border-gray-200 bg-gray-50 text-gray-600";
+
+            return (
+              <tr
+                key={subscription.id}
+                className="transition-colors hover:bg-gray-50/70"
+              >
+                <td className="px-6 py-4">
+                  <div className="font-medium text-gray-900">
+                    {subscription.businessName}
+                  </div>
+                  <div className="mt-1 text-xs text-gray-400">
+                    {subscription.businessId}
+                  </div>
+                </td>
+
+                <td className="px-6 py-4">
+                  <div className="font-medium text-gray-800">
+                    {subscription.planName}
+                  </div>
+                  <div className="mt-1 text-xs text-gray-500">
+                    {formatSellerCurrency(
+                      subscription.planPrice,
+                      subscription.currency
+                    )}
+                  </div>
+                </td>
+
+                <td className="px-6 py-4">
+                  <span
+                    className={`inline-flex border px-2.5 py-1 text-xs font-semibold ${statusStyle}`}
+                  >
+                    {getSellerSubscriptionStatus(subscription.status)}
+                  </span>
+                </td>
+
+                <td className="px-6 py-4 text-gray-600">
+                  {formatSellerDate(subscription.expiresAt)}
+                </td>
+
+                <td className="px-6 py-4 text-gray-600">
+                  {formatSellerDate(subscription.startedAt)}
+                </td>
+              </tr>
+            );
+          })
+        )}
+      </tbody>
+    </table>
+  </div>
+
+  <div className="flex items-center justify-between border-t border-gray-100 bg-gray-50/60 px-5 py-3 sm:px-6">
+    <p className="text-xs text-gray-500">
+      Toplam abonelik: {sellerSubscriptions.length}
+    </p>
+
+    <p className="text-xs text-gray-500">
+      Gerçek zamanlı API verileri
+    </p>
+  </div>
+</section>
+
+
+    {/* Operations and inventory */}
+    <section className="grid grid-cols-1 gap-5 xl:grid-cols-[1.2fr_0.8fr]">
+      <div className="min-w-0 border border-gray-200 bg-white">
+        <div className="flex items-center justify-between gap-3 border-b border-gray-200 p-5 sm:px-6">
+          <div>
+            <h2 className="font-semibold text-gray-950">
+              Operasyon özeti
+            </h2>
+            <p className="mt-1 text-sm text-gray-500">
+              Sipariş ve teslimat durumu
+            </p>
+          </div>
+          <ShoppingBag size={21} className="text-green-700" />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2">
+          {[
+            {
+              label: "İşleme alınan siparişler",
+              value: dashboard?.processingOrders ?? 0,
+              icon: Clock3,
+              color: "text-blue-700",
+            },
+            {
+              label: "Teslim edilen siparişler",
+              value: dashboard?.deliveredOrders ?? 0,
+              icon: CheckCircle2,
+              color: "text-green-700",
+            },
+            {
+              label: "Kargoya verilen siparişler",
+              value: dashboard?.shippedOrders ?? 0,
+              icon: Truck,
+              color: "text-gray-600",
+            },
+            {
+              label: "Ödeme bekleyen siparişler",
+              value: dashboard?.pendingPaymentOrders ?? 0,
+              icon: CreditCard,
+              color: "text-orange-700",
+            },
+          ].map((item) => {
+            const Icon = item.icon;
+
+            return (
+              <div
+                key={item.label}
+                className="border-b border-gray-100 p-5 last:border-b-0 sm:p-6 odd:sm:border-r nth-[n+3]:sm:border-b-0"
+              >
+                <div className="flex items-center gap-2 text-sm text-gray-500">
+                  <Icon size={16} className={item.color} />
+                  {item.label}
+                </div>
+                <p className="mt-4 text-2xl font-semibold tabular-nums text-gray-950">
+                  {loading ? "—" : item.value.toLocaleString("tr-TR")}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="min-w-0 border border-gray-200 bg-white">
+        <div className="flex items-center justify-between gap-3 border-b border-gray-200 p-5 sm:px-6">
+          <div>
+            <h2 className="font-semibold text-gray-950">
+              Stok durumu
+            </h2>
+            <p className="mt-1 text-sm text-gray-500">
+              Ürün envanteri göstergeleri
+            </p>
+          </div>
+          <Boxes size={21} className="text-green-700" />
+        </div>
+
+        <div className="space-y-6 p-5 sm:p-6">
+          {[
+            {
+              label: "Aktif ürünler",
+              value: dashboard?.activeProducts ?? 0,
+              color: "bg-green-700",
+              text: "text-gray-950",
+            },
+            {
+              label: "Düşük stoklu ürünler",
+              value: dashboard?.lowStockProducts ?? 0,
+              color: "bg-orange-500",
+              text: "text-orange-700",
+            },
+            {
+              label: "Stokta olmayan ürünler",
+              value: dashboard?.outOfStockProducts ?? 0,
+              color: "bg-red-500",
+              text: "text-red-700",
+            },
+          ].map((item) => (
+            <div key={item.label}>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-sm text-gray-600">{item.label}</span>
+                <span className={`font-semibold tabular-nums ${item.text}`}>
+                  {loading ? "—" : item.value.toLocaleString("tr-TR")}
+                </span>
+              </div>
+              <div className="mt-3 h-1.5 bg-gray-100">
+                <div
+                  className={`h-full ${item.color}`}
+                  style={{
+                    width:
+                      loading
+                        ? "0%"
+                        : item.value > 0
+                          ? `${Math.min(100, Math.max(5, (item.value / Math.max(1, dashboard?.activeProducts ?? 0, dashboard?.lowStockProducts ?? 0, dashboard?.outOfStockProducts ?? 0)) * 100))}%`
+                          : "0%",
+                  }}
+                />
+              </div>
+            </div>
+          ))}
+
+          <div className="border-t border-gray-100 pt-5">
+            <div className="flex items-start gap-3">
+              <Store size={19} className="mt-0.5 text-green-700" />
+              <div>
+                <p className="text-sm font-medium text-gray-900">
+                  Aktif mağazalar
+                </p>
+                <p className="mt-1 text-sm leading-5 text-gray-500">
+                  {loading
+                    ? "Mağaza verileri yükleniyor..."
+                    : `${(dashboard?.activeBusinesses ?? 0).toLocaleString("tr-TR")} mağaza platformda hizmet veriyor.`}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    {/* Payment performance */}
+    <section className="border border-gray-200 bg-white">
+      <div className="flex flex-col justify-between gap-3 border-b border-gray-200 p-5 sm:flex-row sm:items-center sm:px-6">
+        <div>
+          <h2 className="font-semibold text-gray-950">
+            Ödeme performansı
+          </h2>
+          <p className="mt-1 text-sm text-gray-500">
+            Mevcut sipariş ödeme göstergeleri
+          </p>
+        </div>
+        <div className="flex items-center gap-2 text-sm font-medium text-green-700">
+          <CreditCard size={17} />
+          Finansal görünüm
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 sm:divide-x sm:divide-gray-100">
+        {[
+          {
+            label: "Başarılı ödemeler",
+            value: dashboard?.successfulPayments ?? 0,
+            icon: CheckCircle2,
+          },
+          {
+            label: "Toplam kullanıcı",
+            value: dashboard?.totalUsers ?? 0,
+            icon: Users,
+          },
+          {
+            label: "Aktif kullanıcılar",
+            value: dashboard?.activeUsers ?? 0,
+            icon: UserCheck,
+          },
+        ].map((item) => {
+          const Icon = item.icon;
+
+          return (
+            <div key={item.label} className="border-b border-gray-100 p-5 last:border-b-0 sm:border-b-0 sm:px-6 sm:py-6">
+              <div className="flex items-center gap-2 text-sm text-gray-500">
+                <Icon size={16} className="text-green-700" />
+                {item.label}
+              </div>
+              <p className="mt-4 text-2xl font-semibold tabular-nums text-gray-950">
+                {loading ? "—" : item.value.toLocaleString("tr-TR")}
+              </p>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="border-t border-gray-100 bg-gray-50/70 px-5 py-3 sm:px-6">
+        <p className="text-xs leading-5 text-gray-500">
+          Bu göstergeler mevcut yönetim API'sinden gelir. Pazora Pro
+          abonelik gelirleri ve abonelik durumları ayrı bir API ile
+          yönetilecektir.
+        </p>
+      </div>
+    </section>
+    
+{/* Pazora Pro Payment History */}
+<section className="mt-6 border border-gray-200 bg-white">
+  <div className="flex flex-col justify-between gap-3 border-b border-gray-200 p-5 sm:flex-row sm:items-center sm:px-6">
+    <div>
+      <h2 className="font-semibold text-gray-950">
+        Pazora Pro — Ödeme Geçmişi
+      </h2>
+      <p className="mt-1 text-sm text-gray-500">
+        Mağaza aboneliklerine ait ödeme işlemlerini takip edin.
+      </p>
+    </div>
+
+    <span className="w-fit border border-green-200 bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-800">
+      Abonelik ödemeleri
+    </span>
+  </div>
+
+  <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-3 sm:px-6">
+    <div className="border border-gray-200 p-4">
+      <p className="text-sm text-gray-500">Toplam ödeme</p>
+      <p className="mt-2 text-2xl font-semibold text-gray-950">
+        {sellerPlansLoading ? "—" : sellerPayments.length}
+      </p>
+    </div>
+
+    <div className="border border-gray-200 p-4">
+      <p className="text-sm text-gray-500">Başarılı ödemeler</p>
+      <p className="mt-2 text-2xl font-semibold text-green-700">
+        {sellerPlansLoading
+          ? "—"
+          : sellerPayments.filter(
+              (p) => p.status.toLowerCase() === "paid"
+            ).length}
+      </p>
+    </div>
+
+    <div className="border border-gray-200 p-4">
+      <p className="text-sm text-gray-500">Bekleyen ödemeler</p>
+      <p className="mt-2 text-2xl font-semibold text-amber-600">
+        {sellerPlansLoading
+          ? "—"
+          : sellerPayments.filter(
+              (p) => p.status.toLowerCase() === "pending"
+            ).length}
+      </p>
+    </div>
+  </div>
+
+  <div className="overflow-x-auto">
+    <table className="w-full min-w-180 text-left text-sm">
+      <thead className="bg-green-50/70 text-xs font-semibold uppercase tracking-wide text-green-900">
+        <tr>
+          <th className="px-6 py-4">Mağaza</th>
+          <th className="px-6 py-4">Plan</th>
+          <th className="px-6 py-4">Tutar</th>
+          <th className="px-6 py-4">Durum</th>
+          <th className="px-6 py-4">Ödeme Tarihi</th>
+          <th className="px-6 py-4">Doğrulama Tarihi</th>
+        </tr>
+      </thead>
+
+      <tbody className="divide-y divide-gray-100">
+        {sellerPlansLoading ? (
+          <tr>
+            <td colSpan={6} className="px-6 py-12 text-center text-gray-500">
+              Ödeme kayıtları yükleniyor...
+            </td>
+          </tr>
+        ) : sellerPlansError ? (
+          <tr>
+            <td colSpan={6} className="px-6 py-12 text-center text-red-600">
+              Ödeme kayıtları yüklenemedi.
+            </td>
+          </tr>
+        ) : sellerPayments.length === 0 ? (
+          <tr>
+            <td colSpan={6} className="px-6 py-12 text-center">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center bg-green-50 text-green-700">
+                <CreditCard size={22} />
+              </div>
+              <p className="mt-4 font-medium text-gray-900">
+                Henüz ödeme kaydı bulunmuyor
+              </p>
+              <p className="mt-2 text-sm text-gray-500">
+                Mağaza abonelik ödemeleri burada listelenecektir.
+              </p>
+            </td>
+          </tr>
+        ) : (
+          sellerPayments.map((payment) => {
+            const status = payment.status.toLowerCase();
+
+            const statusStyle =
+              status === "paid"
+                ? "border-green-200 bg-green-50 text-green-700"
+                : status === "pending"
+                  ? "border-amber-200 bg-amber-50 text-amber-700"
+                  : status === "failed"
+                    ? "border-red-200 bg-red-50 text-red-700"
+                    : "border-gray-200 bg-gray-50 text-gray-600";
+
+            return (
+              <tr key={payment.id} className="transition-colors hover:bg-gray-50/70">
+                <td className="px-6 py-4">
+                  <p className="font-medium text-gray-900">
+                    {payment.businessName}
+                  </p>
+                  <p className="mt-1 text-xs text-gray-400">
+                    {payment.businessId}
+                  </p>
+                </td>
+
+                <td className="px-6 py-4 text-gray-700">
+                  {payment.planName}
+                </td>
+
+                <td className="px-6 py-4 font-semibold text-gray-900">
+                  {formatSellerCurrency(payment.amount, payment.currency)}
+                </td>
+
+                <td className="px-6 py-4">
+                  <span className={`inline-flex border px-2.5 py-1 text-xs font-semibold ${statusStyle}`}>
+                    {getSellerPaymentStatus(payment.status)}
+                  </span>
+                </td>
+
+                <td className="px-6 py-4 text-gray-600">
+                  {formatSellerDate(payment.createdAt)}
+                </td>
+
+                <td className="px-6 py-4 text-gray-600">
+                  {payment.verifiedAt
+                    ? formatSellerDate(payment.verifiedAt)
+                    : "—"}
+                </td>
+              </tr>
+            );
+          })
+        )}
+      </tbody>
+    </table>
+  </div>
+
+  <div className="border-t border-gray-100 bg-gray-50/70 px-5 py-3 sm:px-6">
+    <p className="text-xs text-gray-500">
+      Toplam kayıt: {sellerPayments.length} · Pazora Pro abonelik ödemeleri
+    </p>
+  </div>
+</section>
+
+  </div>
+);
+
+
+}

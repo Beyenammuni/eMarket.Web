@@ -1,0 +1,236 @@
+import { createContext, useContext, useEffect, useState } from "react";
+import {
+  getCart,
+  removeFromCart as removeCartItemApi,
+  updateCartItem as updateCartItemApi,
+  clearCartApi,
+} from "../api/cart.api";
+export interface CartItem {
+  productId: string;
+  variantId?: string | null;
+  businessId: string;
+  name: string;
+  price: number;
+  imageUrl?: string | null;
+  quantity: number;
+  stockQuantity: number;
+}
+import { useAuth } from "../auth/AuthContext";
+
+interface CartContextValue {
+  items: CartItem[];
+  addToCart: (item: CartItem) => void;removeFromCart: (
+  productId: string,
+  variantId?: string | null
+) => Promise<void>;
+
+updateQuantity: (
+  productId: string,
+  quantity: number,
+  variantId?: string | null
+) => Promise<void>;
+clearCart: () => Promise<void>;
+  totalItems: number;
+  totalPrice: number;
+}
+
+const CartContext = createContext<CartContextValue | undefined>(
+  undefined
+);
+
+export function CartProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const [items, setItems] = useState<CartItem[]>([]);
+  const { isAuthenticated } = useAuth();
+
+useEffect(() => {
+  let cancelled = false;
+if (!isAuthenticated) {
+  setItems([]);
+  return;
+}
+  async function loadCart() {
+    try {
+      const cart = await getCart();
+      console.log(
+  "CART FROM BACKEND:",
+  cart.items.map((item) => ({
+    productId: item.productId,
+    name: item.name,
+    businessId: item.businessId,
+    status: item.productStatus,
+    stock: item.stockQuantity,
+  }))
+);
+
+
+      if (cancelled) return;
+
+      const loadedItems: CartItem[] = cart.items
+        .filter(
+          (item) =>
+            item.productStatus === "Active" &&
+            item.stockQuantity > 0
+        )
+        .map((item) => ({
+          productId: item.productId,
+          businessId: item.businessId,
+          variantId: item.variantId ?? null,
+          name: item.name,
+          price: item.unitPrice,
+          imageUrl: item.imageUrl,
+          quantity: Math.min(
+            item.quantity,
+            item.stockQuantity
+          ),
+          stockQuantity: item.stockQuantity,
+        }));
+        const businessIds = [
+  ...new Set(loadedItems.map((item) => item.businessId)),
+];
+
+if (businessIds.length > 1) {
+  console.warn(
+    "Cart contains products from multiple businesses:",
+    businessIds
+  );
+}
+      setItems(loadedItems);
+    } catch (error) {
+      console.error("LOAD CART ERROR:", error);
+    }
+  }
+
+  loadCart();
+
+  return () => {
+    cancelled = true;
+  };
+}, [isAuthenticated]);
+ function addToCart(item: CartItem) {
+  setItems((currentItems) => {
+    const existingItem = currentItems.find(
+      (x) =>
+        x.productId === item.productId &&
+        (x.variantId ?? null) === (item.variantId ?? null)
+    );
+
+    if (existingItem) {
+      return currentItems.map((x) =>
+        x.productId === item.productId &&
+        (x.variantId ?? null) === (item.variantId ?? null)
+          ? {
+              ...x,
+              quantity: Math.min(
+                x.quantity + item.quantity,
+                x.stockQuantity
+              ),
+            }
+          : x
+      );
+    }
+
+    return [...currentItems, item];
+  });
+}
+
+ 
+ async function removeFromCart(
+  productId: string,
+  variantId?: string | null
+) {
+  await removeCartItemApi(productId, variantId);
+
+  setItems((currentItems) =>
+    currentItems.filter(
+      (item) =>
+        !(
+          item.productId === productId &&
+          (item.variantId ?? null) === (variantId ?? null)
+        )
+    )
+  );
+}
+
+  async function updateQuantity(
+  productId: string,
+  quantity: number,
+  variantId?: string | null
+) {
+  const item = items.find(
+    (x) =>
+      x.productId === productId &&
+      (x.variantId ?? null) === (variantId ?? null)
+  );
+
+  if (!item) return;
+
+  const newQuantity = Math.max(
+    1,
+    Math.min(quantity, item.stockQuantity)
+  );
+
+  if (newQuantity === item.quantity) return;
+
+  await updateCartItemApi(
+    productId,
+    newQuantity,
+    variantId
+  );
+
+  setItems((currentItems) =>
+    currentItems.map((x) =>
+      x.productId === productId &&
+      (x.variantId ?? null) === (variantId ?? null)
+        ? { ...x, quantity: newQuantity }
+        : x
+    )
+  );
+}
+  async function clearCart() {
+    await clearCartApi();
+    setItems([]);
+  }
+
+
+  const totalItems = items.reduce(
+    (sum, item) => sum + item.quantity,
+    0
+  );
+
+  const totalPrice = items.reduce(
+    (sum, item) => sum + item.price * item.quantity,
+    0
+  );
+
+  return (
+    <CartContext.Provider
+      value={{
+        items,
+        addToCart,
+        removeFromCart,
+        updateQuantity,
+        clearCart,
+        totalItems,
+        totalPrice,
+      }}
+    >
+      {children}
+    </CartContext.Provider>
+  );
+}
+
+export function useCart() {
+  const context = useContext(CartContext);
+
+  if (!context) {
+    throw new Error(
+      "useCart must be used inside CartProvider"
+    );
+  }
+
+  return context;
+}

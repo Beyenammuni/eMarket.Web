@@ -1,0 +1,294 @@
+import { apiClient } from "./client";
+
+
+export interface ProductVariant {
+  id: string;
+  name: string;
+  sku: string | null;
+  price: number;
+  stockQuantity: number;
+  isActive: boolean;
+  promotion?: PromotionPrice | null;
+}
+
+export interface Product {
+  id: string;
+  businessId: string;
+  categoryId: string;
+  name: string;
+  description: string; // جديد
+  price: number;
+  imageUrl: string | null;
+  stockQuantity: number;
+  status: string;
+  variants?: ProductVariant[];
+  promotion?: PromotionPrice | null;
+}
+
+export interface GetProductsResponse {
+  items: Product[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+}
+
+export async function getProducts(
+  businessId: string,
+  page = 1,
+  pageSize = 10
+): Promise<GetProductsResponse> {
+  const response = await apiClient.get<GetProductsResponse>(
+    "/api/products",
+    {
+      params: {
+        businessId,
+        page,
+        pageSize,
+      },
+    }
+  );
+
+  return response.data;
+}
+export interface CreateProductRequest {
+  name: string;
+  description: string;
+  price: number;
+  currency: 3;
+  sku: string;
+  categoryId: string;
+  imageUrl: string;
+}
+
+export async function createProduct(
+  businessId: string,
+  data: CreateProductRequest
+): Promise<Product> {
+  const response = await apiClient.post<Product>(
+    "/api/products",
+    data,
+    {
+      headers: {
+        "X-Business-Id": businessId,
+      },
+    }
+  );
+
+  return response.data;
+}
+export interface UpdateProductRequest {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  sku: string;
+  categoryId: string;
+  imageUrl: string;
+  currency: 3;
+}
+
+export async function updateProduct(
+  businessId: string,
+  data: UpdateProductRequest
+): Promise<Product> {
+  const response = await apiClient.put<Product>(
+    `/api/products/${data.id}`,
+    data,
+    {
+      headers: {
+        "X-Business-Id": businessId,
+      },
+    }
+  );
+
+  return response.data;
+}
+
+export interface ProductDetails extends Product {
+  description: string;
+  sku: string;
+  createdAt: string;
+  variants: ProductVariant[];
+  optionGroups: ProductOptionGroup[];
+}
+export async function getProduct(
+  businessId: string,
+  productId: string
+): Promise<ProductDetails> {
+  const response = await apiClient.get<ProductDetails>(
+    `/api/products/${productId}`,
+    {
+      headers: {
+        "X-Business-Id": businessId,
+      },
+    }
+  );
+
+  return response.data;
+}
+export async function deleteProduct(
+  businessId: string,
+  productId: string
+): Promise<void> {
+  await apiClient.delete(
+    `/api/products/${productId}`,
+    {
+      headers: {
+        "X-Business-Id": businessId,
+      },
+    }
+  );
+}
+export async function activateProduct(
+  businessId: string,
+  productId: string
+): Promise<void> {
+  await apiClient.patch(
+    `/api/products/${productId}/activate`,
+    {},
+    {
+      headers: {
+        "X-Business-Id": businessId,
+      },
+    }
+  );
+}
+
+export async function deactivateProduct(
+  businessId: string,
+  productId: string
+): Promise<void> {
+  await apiClient.patch(
+    `/api/products/${productId}/deactivate`,
+    {},
+    {
+      headers: {
+        "X-Business-Id": businessId,
+      },
+    }
+  );
+}
+export async function addProductStock(
+  businessId: string,
+  productId: string,
+  quantity: number
+): Promise<void> {
+  await apiClient.patch(
+    `/api/products/${productId}/stock/add`,
+    { quantity },
+    {
+      headers: {
+        "X-Business-Id": businessId,
+      },
+    }
+  );
+}
+
+export async function removeProductStock(
+  businessId: string,
+  productId: string,
+  quantity: number
+): Promise<void> {
+  await apiClient.patch(
+    `/api/products/${productId}/stock/remove`,
+    { quantity },
+    {
+      headers: {
+        "X-Business-Id": businessId,
+      },
+    }
+  );
+}
+export interface ProductOption {
+  id: string;
+  name: string;
+  additionalPrice: number;
+  isActive: boolean;
+  displayOrder: number;
+}
+
+
+export interface ProductOptionGroup {
+  id: string;
+  name: string;
+  isRequired: boolean;
+  minSelections: number;
+  maxSelections: number;
+  displayOrder: number;
+  options: ProductOption[];
+}
+export interface AddProductVariantRequest {
+  name: string;
+  sku: string | null;
+  price: number;
+  stockQuantity: number;
+}
+
+export interface AddProductOptionGroupRequest {
+  name: string;
+  isRequired: boolean;
+  minSelections: number;
+  maxSelections: number;
+  displayOrder: number;
+}
+
+export interface AddProductOptionRequest {
+  name: string;
+  additionalPrice: number;
+  displayOrder: number;
+}
+export async function addProductVariant(
+  businessId: string,
+  productId: string,
+  data: AddProductVariantRequest
+): Promise<void> {
+  await apiClient.post(
+    `/api/products/${productId}/variants`,
+    data,
+    {
+      headers: {
+        "X-Business-Id": businessId,
+      },
+    }
+  );
+}
+
+export async function addProductOptionGroup(
+  businessId: string,
+  productId: string,
+  data: AddProductOptionGroupRequest
+): Promise<void> {
+  await apiClient.post(
+    `/api/products/${productId}/option-groups`,
+    data,
+    {
+      headers: {
+        "X-Business-Id": businessId,
+      },
+    }
+  );
+}
+
+export async function addProductOption(
+  businessId: string,
+  productId: string,
+  optionGroupId: string,
+  data: AddProductOptionRequest
+): Promise<void> {
+  await apiClient.post(
+    `/api/products/${productId}/option-groups/${optionGroupId}/options`,
+    data,
+    {
+      headers: {
+        "X-Business-Id": businessId,
+      },
+    }
+  );
+}
+export interface PromotionPrice {
+  originalPrice: number;
+  discountedPrice: number;
+  discountType: number;
+  discountValue: number;
+  promotionName: string;
+}

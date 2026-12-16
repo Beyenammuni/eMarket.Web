@@ -1,0 +1,225 @@
+
+import { apiClient } from "./client";
+
+export interface AdminRevenuePoint {
+  date: string;
+  revenue: number;
+}
+
+export interface AdminRecentOrder {
+  id: string;
+  orderNumber: string;
+  customerName: string;
+  totalAmount: number;
+  status: string;
+  createdAt: string;
+}
+
+export interface AdminTopProduct {
+  productId: string;
+  productName: string;
+  totalSold: number;
+  revenue: number;
+}
+
+export interface AdminDashboardResponse {
+  totalUsers: number;
+  activeUsers: number;
+  newUsers: number;
+
+  totalBusinesses: number;
+  activeBusinesses: number;
+
+  totalProducts: number;
+  activeProducts: number;
+  lowStockProducts: number;
+  outOfStockProducts: number;
+
+  totalOrders: number;
+  ordersToday: number;
+  pendingPaymentOrders: number;
+  paidOrders: number;
+  processingOrders: number;
+  shippedOrders: number;
+  deliveredOrders: number;
+  cancelledOrders: number;
+
+  totalRevenue: number;
+  revenueToday: number;
+
+  totalPayments: number;
+  successfulPayments: number;
+  failedPayments: number;
+
+  activeSubscriptions: number;
+  cancelledSubscriptions: number;
+  subscriptionsDueNext7Days: number;
+
+  revenueTrend: AdminRevenuePoint[];
+  recentOrders: AdminRecentOrder[];
+  topProducts: AdminTopProduct[];
+}
+
+export async function getAdminDashboard(
+  days = 30
+): Promise<AdminDashboardResponse> {
+  const response = await apiClient.get<AdminDashboardResponse>(
+    "/api/admin/dashboard",
+    { params: { days } }
+  );
+
+  return response.data;
+}
+export interface SellerPlan {
+  id: string;
+  code: string;
+  name: string;
+  price: number;
+  currency: string;
+  durationDays: number;
+  isActive: boolean;
+  updatedAt: string;
+}
+export async function getSellerPlans(
+  activeOnly = false
+): Promise<SellerPlan[]> {
+  const response = await apiClient.get<SellerPlan[]>(
+    "/api/admin/seller-plans/",
+    { params: { activeOnly } }
+  );
+
+  return response.data;
+}
+
+export async function getSellerPlanSubscriptions(): Promise<
+  SellerPlanSubscription[]
+> {
+  const response = await apiClient.get<SellerPlanSubscription[]>(
+    "/api/admin/seller-plan-management/subscriptions"
+  );
+
+  return response.data;
+}
+
+export async function getSellerPlanPayments(): Promise<
+  SellerPlanPayment[]
+> {
+  const response = await apiClient.get<SellerPlanPayment[]>(
+    "/api/admin/seller-plan-management/payments"
+  );
+
+  return response.data;
+}
+export interface SellerPlanSubscription {
+  id: string;
+  businessId: string;
+  businessName: string;
+  sellerPlanId: string;
+  planName: string;
+  planPrice: number;
+  currency: string;
+  status: string;
+  startedAt: string;
+  expiresAt: string;
+  createdAt: string;
+}
+
+export interface SellerPlanPayment {
+  id: string;
+  businessId: string;
+  businessName: string;
+  sellerPlanId: string;
+  planName: string;
+  sellerPlanSubscriptionId: string;
+  amount: number;
+  currency: string;
+  status: string;
+  createdAt: string;
+  verifiedAt: string | null;
+}
+export interface UpdateSellerPlanRequest {
+  id: string;
+  name: string;
+  price: number;
+  durationDays: number;
+  isActive: boolean;
+}
+
+export async function updateSellerPlan(
+  request: UpdateSellerPlanRequest
+): Promise<void> {
+  await apiClient.put(
+    `/api/admin/seller-plans/${request.id}`,
+    request
+  );
+}
+
+export async function activateFreeSellerPlan(
+  businessId: string,
+  sellerPlanId: string
+): Promise<{ subscriptionId: string }> {
+  const response = await apiClient.post<{ subscriptionId: string }>(
+    `/api/businesses/${businessId}/seller-plan-subscription/free`,
+    { sellerPlanId }
+  );
+
+  return response.data;
+}
+export async function getAvailableSellerPlans(): Promise<SellerPlan[]> {
+  const response = await apiClient.get<SellerPlan[]>(
+    "/api/seller-plans"
+  );
+
+  return response.data;
+}
+export interface StartSellerPlanSubscriptionResponse {
+  subscriptionId: string;
+  paymentId: string;
+  paymentUrl: string;
+}
+
+export async function startSellerPlanSubscription(
+  businessId: string,
+  sellerPlanId: string,
+  returnUrl: string
+): Promise<StartSellerPlanSubscriptionResponse> {
+  const response = await apiClient.post<StartSellerPlanSubscriptionResponse>(
+    `/api/businesses/${businessId}/seller-plan-subscription`,
+    {
+      sellerPlanId,
+      returnUrl,
+    }
+  );
+
+  return response.data;
+}
+export interface CurrentSellerPlanSubscription {
+  subscriptionId: string;
+  sellerPlanId: string;
+  planCode: string;
+  planName: string;
+  planPrice: number;
+  currency: string;
+  status: string;
+  startedAt: string;
+  expiresAt: string;
+  isPro: boolean;
+  isCurrentlyActive: boolean;
+}
+export async function getCurrentSellerPlanSubscription(
+  businessId: string
+): Promise<CurrentSellerPlanSubscription | null> {
+  try {
+    const response = await apiClient.get<CurrentSellerPlanSubscription>(
+      `/api/businesses/${businessId}/seller-plan-subscription/current`
+    );
+
+    return response.data;
+  } catch (error: any) {
+    if (error.response?.status === 404) {
+      return null;
+    }
+
+    throw error;
+  }
+}
