@@ -5,6 +5,7 @@ import { getProducts, type Product } from "../../api/products.api";
 import FloatingAiAssistant from "../../components/ai/FloatingAiAssistant";
 import { addToCart as addCartItemApi } from "../../api/cart.api";
 import { useCart } from "../../context/CartContext";
+import { createAdaptiveBasketPlans, type AdaptiveBasketPlan } from "../../api/adaptive-basket.api";
 
 export default function SmartShoppingPage() {
   const navigate = useNavigate();
@@ -21,6 +22,10 @@ export default function SmartShoppingPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [searched, setSearched] = useState(false);
+  const [adaptivePlans, setAdaptivePlans] = useState<AdaptiveBasketPlan[]>([]);
+  const [planning, setPlanning] = useState(false);
+  const [planningError, setPlanningError] = useState("");
+  const [addingPlan, setAddingPlan] = useState<string | null>(null);
 
   const loadProducts = useCallback(async () => {
     setLoading(true);
@@ -109,6 +114,54 @@ export default function SmartShoppingPage() {
       setCartError("Sepete ekleme sırasında hata oluştu. Sepetinizi kontrol edip tekrar deneyin.");
     } finally {
       setAddingToCart(false);
+    }
+  };
+
+
+  const generateAdaptivePlans = async () => {
+    if (parsedBudget === null || !validBudget) return;
+    setPlanning(true);
+    setPlanningError("");
+    try {
+      const result = await createAdaptiveBasketPlans({
+        budget: parsedBudget,
+        currency: "TRY",
+        searchTerm: search.trim() || undefined,
+        candidateLimit: 100,
+      });
+      setAdaptivePlans(result.plans);
+    } catch {
+      setPlanningError("Akıllı sepet planları oluşturulamadı. Lütfen API bağlantısını ve ürün kataloğunu kontrol edin.");
+      setAdaptivePlans([]);
+    } finally {
+      setPlanning(false);
+    }
+  };
+
+  const addAdaptivePlanToCart = async (plan: AdaptiveBasketPlan) => {
+    if (plan.items.length === 0) return;
+    setAddingPlan(plan.strategy);
+    setCartError("");
+    setCartMessage("");
+    try {
+      for (const item of plan.items) {
+        await addCartItemApi(item.productId, item.quantity);
+        const product = products.find((x) => x.id === item.productId);
+        addCartItemLocally({
+          productId: item.productId,
+          businessId: item.businessId,
+          name: item.name,
+          price: item.unitPrice,
+          imageUrl: product?.imageUrl ?? null,
+          quantity: item.quantity,
+          stockQuantity: item.availableStock,
+        });
+      }
+      setCartMessage("Akıllı sepet planı sepetinize eklendi.");
+    } catch {
+      setCartError("Planın tamamı eklenemedi. Sepetinizi kontrol edin; bazı ürünler eklenmiş olabilir.");
+    } finally {
+      setAddingPlan(null);
     }
   };
 
@@ -203,11 +256,54 @@ export default function SmartShoppingPage() {
             <div><p className="text-xs text-gray-500">Seçilen miktar</p><p className="mt-1 text-lg font-bold text-gray-900">{selectedProducts.reduce((sum, product) => sum + (selectedQuantities[product.id] ?? 0), 0)} adet</p></div>
           </div>
         )}
-        {budget && validBudget && <p className="text-xs text-gray-500">Bütçe, seçtiğiniz tüm ürün ve adetlerin toplamına uygulanır. Karşılaştırma yalnızca TRY para birimindeki ürünlerde yapılır.</p>}
+        {budget && validBudget && (
+          <div className="flex flex-col gap-3 border-t border-gray-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs text-gray-500">Bütçe, tüm ürün ve adetlerin toplamına uygulanır. Akıllı planlar aktif stoktaki TRY ürünlerini kullanır.</p>
+            <button type="button" onClick={() => void generateAdaptivePlans()} disabled={planning} className="h-11 shrink-0 bg-[#176B4D] px-5 text-sm font-bold text-white disabled:opacity-50">
+              {planning ? "Planlar hazırlanıyor..." : "Pazora ile akıllı sepet oluştur"}
+            </button>
+          </div>
+        )}
+        {planningError && <p role="alert" className="text-sm text-red-700">{planningError}</p>}
         {cartError && <p role="alert" className="text-sm text-red-700">{cartError}</p>}
         {cartMessage && <p role="status" className="text-sm text-emerald-700">{cartMessage}</p>}
       </section>
 
+      {adaptivePlans.length > 0 && (
+        <section className="space-y-4">
+          <div>
+            <p className="text-xs font-bold tracking-wider text-emerald-700">PAZORA ADAPTIVE BASKET INTELLIGENCE</p>
+            <h2 className="mt-1 text-xl font-extrabold text-gray-950">Bütçene göre üç akıllı alışveriş planı</h2>
+            <p className="mt-1 text-sm text-gray-500">Planlar mevcut katalog ve stok verileriyle hesaplanır; ödeme öncesinde fiyat ve stok yeniden doğrulanır.</p>
+          </div>
+          <div className="grid gap-4 lg:grid-cols-3">
+            {adaptivePlans.map((plan) => (
+              <article key={plan.strategy} className="space-y-4 border border-emerald-100 bg-white p-5">
+                <div>
+                  <h3 className="text-lg font-bold text-gray-900">{plan.title}</h3>
+                  <p className="mt-1 text-xs text-gray-500">{plan.distinctProducts} ürün · {plan.distinctBusinesses} mağaza · {plan.totalQuantity} adet</p>
+                </div>
+                <div className="border-y border-gray-100 py-3">
+                  <p className="text-2xl font-extrabold text-emerald-800">{plan.total.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺</p>
+                  <p className="mt-1 text-xs text-gray-500">Kalan bütçe: {plan.remainingBudget.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺</p>
+                </div>
+                <ul className="space-y-2">
+                  {plan.items.map((item) => (
+                    <li key={item.productId} className="flex justify-between gap-3 text-sm">
+                      <span className="min-w-0 text-gray-700">{item.name} × {item.quantity}</span>
+                      <span className="shrink-0 font-semibold text-gray-900">{item.lineTotal.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-xs leading-5 text-gray-500">{plan.explanations[0]}</p>
+                <button type="button" onClick={() => void addAdaptivePlanToCart(plan)} disabled={!plan.items.length || addingPlan !== null} className="h-10 w-full bg-[#176B4D] text-sm font-bold text-white disabled:opacity-50">
+                  {addingPlan === plan.strategy ? "Sepete ekleniyor..." : "Bu planı sepete ekle"}
+                </button>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
       {error && <p role="alert" className="border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</p>}
       {loading && <p className="text-sm text-gray-500">Pazora mağazalarındaki ürünler aranıyor...</p>}
       {searched && !loading && !error && (
