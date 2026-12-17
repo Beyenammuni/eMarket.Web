@@ -18,7 +18,7 @@ export async function logout(): Promise<void> {
   await apiClient.post("/api/auth/logout");
 }
 export async function setMyIdentityNumber(identityNumber: string): Promise<void> {
-  await apiClient.put("/api/users/me/identity-number", { identityNumber });
+  await apiClient.put("/api/auth/identity-number", { identityNumber });
 }
 
 // Product nutrition
@@ -165,8 +165,16 @@ export async function markAllNotificationsAsRead(): Promise<void> {
 // Business branches, membership, permissions and ownership
 export interface BusinessBranch {
   id: string;
-  businessId: string;
+  businessId?: string;
   name: string;
+  address: string;
+  city: string;
+  district: string;
+  phoneNumber: string;
+  latitude: number | null;
+  longitude: number | null;
+  isMain: boolean;
+  isActive: boolean;
   [key: string]: unknown;
 }
 export async function getBusinessBranches(businessId: string): Promise<BusinessBranch[]> {
@@ -211,11 +219,27 @@ export interface CreateSellerPlanRequest {
   code: string;
   name: string;
   price: number;
-  currency: string;
+  currency?: string;
   durationDays: number;
+  features?: string[];
+}
+export async function getSellerPlans(activeOnly = true): Promise<unknown> {
+  const { data } = await apiClient.get("/api/admin/seller-plans", { params: { activeOnly } });
+  return data;
 }
 export async function createSellerPlan(request: CreateSellerPlanRequest): Promise<{ id: string }> {
   const { data } = await apiClient.post<{ id: string }>("/api/admin/seller-plans", request);
+  return data;
+}
+export async function updateSellerPlan(id: string, request: Omit<CreateSellerPlanRequest, "code" | "currency"> & { isActive: boolean }): Promise<void> {
+  await apiClient.put(`/api/admin/seller-plans/${id}`, { id, ...request });
+}
+export async function getSellerPlanSubscriptions(): Promise<unknown> {
+  const { data } = await apiClient.get("/api/admin/seller-plan-management/subscriptions");
+  return data;
+}
+export async function getSellerPlanPayments(): Promise<unknown> {
+  const { data } = await apiClient.get("/api/admin/seller-plan-management/payments");
   return data;
 }
 
@@ -234,6 +258,22 @@ export async function generateSubscriptionOrder(subscriptionId: string): Promise
 export async function markOrderAsPaid(orderId: string): Promise<void> {
   await apiClient.patch(`/api/orders/${orderId}/pay`);
 }
+export async function getOrderPaymentStatus(orderId: string): Promise<unknown> {
+  const { data } = await apiClient.get(`/api/payments/orders/${orderId}`);
+  return data;
+}
+export async function createOrderPayment(orderId: string, returnUrl: string): Promise<unknown> {
+  const { data } = await apiClient.post(`/api/payments/orders/${orderId}`, { returnUrl });
+  return data;
+}
+export async function createSubscriptionPayment(subscriptionId: string, returnUrl: string): Promise<unknown> {
+  const { data } = await apiClient.post(`/api/payments/subscriptions/${subscriptionId}`, { returnUrl });
+  return data;
+}
+export async function getSubscriptionCheckoutResult(token: string): Promise<unknown> {
+  const { data } = await apiClient.get("/api/payments/subscriptions/checkout-result", { params: { token } });
+  return data;
+}
 
 // Advanced seller analytics
 export async function getAdvancedInventory(businessId: string, page = 1, pageSize = 20): Promise<unknown> {
@@ -244,8 +284,8 @@ export async function getAdvancedOrderAnalytics(businessId: string, fromUtc: str
   const { data } = await apiClient.get("/api/seller/orders/advanced-analytics", { params: { businessId, fromUtc, toUtc } });
   return data;
 }
-export async function getMerchantAiInsights(businessId: string, fromUtc?: string, toUtc?: string): Promise<unknown> {
-  const { data } = await apiClient.get("/api/seller/ai/insights", { params: { businessId, fromUtc, toUtc } });
+export async function getMerchantAiInsights(branchId?: string, fromUtc?: string, toUtc?: string): Promise<unknown> {
+  const { data } = await apiClient.get("/api/seller/ai/insights", { params: { branchId, fromUtc, toUtc } });
   return data;
 }
 
