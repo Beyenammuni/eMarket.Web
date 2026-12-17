@@ -16,7 +16,8 @@ import {
   getMyBusinesses,
   getSellerPlanFeatures,
   type SellerPlanFeatures,
-} from "../../api/businesses.api";import {
+} from "../../api/businesses.api";import ProductNutritionEditor from "../../components/products/ProductNutritionEditor";
+import {
   getProducts,
   getProduct,
   deleteProduct,
@@ -1348,6 +1349,8 @@ if (!name || !sku || !description || !categoryId || price <= 0) {
             </tbody>
           </table>
         </div>
+
+        <ProductNutritionEditor productId={managingProduct.id} businessId={businessId} />
 
        {/* Option Groups */}
 <div className="mt-8 border-t border-[#E5EEE8] pt-6">
