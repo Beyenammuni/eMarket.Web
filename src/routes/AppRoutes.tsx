@@ -23,6 +23,7 @@ import SubscriptionCheckoutPage from "../Pages/payment/SubscriptionCheckoutPage"
 import CustomerOrdersPage from "../Pages/customer/CustomerOrdersPage";
 import { useAuth } from "../auth/AuthContext";
 import CustomerProfilePage from "../Pages/customer/CustomerProfilePage";
+import CustomerHealthProfilePage from "../Pages/customer/CustomerHealthProfilePage";
 import RegisterPage from "../Pages/auth/RegisterPage";
 import ForgotPasswordPage from "../Pages/auth/ForgotPasswordPage";
 import ResetPasswordPage from "../Pages/auth/ResetPasswordPage";
@@ -150,6 +151,10 @@ export default function AppRoutes() {
   path="/customer/profile"
   element={<CustomerProfilePage />}
 />
+            <Route
+              path="/customer/health-profile"
+              element={<CustomerHealthProfilePage />}
+            />
           </Route>
 
           {/* Seller / Admin area: with Sidebar */}
