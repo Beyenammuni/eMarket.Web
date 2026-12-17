@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, CheckCircle2, HeartPulse, RefreshCw, ShieldCheck } from "lucide-react";
+import { AlertTriangle, CheckCircle2, HeartPulse, RefreshCw, ShieldCheck, Wallet } from "lucide-react";
 import {
   analyzeSmartBasket,
   getSmartBasketNutrition,
   type SmartBasketAlternativesResponse,
   type SmartBasketNutritionResponse,
 } from "../../api/smart-basket.api";
+import {
+  getNutritionRecommendations,
+  type NutritionRecommendation,
+} from "../../api/customer-health.api";
 
 type LoadState<T> = {
   data: T | null;
@@ -29,6 +33,10 @@ export default function SmartBasketPanel() {
     error: null,
     loading: false,
   });
+  const [budget, setBudget] = useState("500");
+  const [budgetResults, setBudgetResults] = useState<NutritionRecommendation[] | null>(null);
+  const [budgetLoading, setBudgetLoading] = useState(false);
+  const [budgetError, setBudgetError] = useState("");
 
   const load = useCallback(async () => {
     setNutrition((current) => ({ ...current, loading: true, error: null }));
@@ -68,6 +76,26 @@ export default function SmartBasketPanel() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  const findNutritionBasket = async () => {
+    const amount = Number(budget);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setBudgetError("Lütfen sıfırdan büyük geçerli bir bütçe girin.");
+      return;
+    }
+
+    setBudgetLoading(true);
+    setBudgetError("");
+    setBudgetResults(null);
+    try {
+      const recommendations = await getNutritionRecommendations(20, amount);
+      setBudgetResults(recommendations);
+    } catch {
+      setBudgetError("Kişisel öneriler alınamadı. Sağlık profilinizde açık rıza bulunduğunu kontrol edin.");
+    } finally {
+      setBudgetLoading(false);
+    }
+  };
 
   // Wait until the backend identifies the basket contents; do not flash the
   // nutrition panel for a non-food cart during the initial request.
@@ -153,6 +181,67 @@ export default function SmartBasketPanel() {
           )}
         </div>
       )}
+
+      <div className="space-y-4 border border-emerald-100 bg-emerald-50/40 p-4">
+        <div className="flex items-center gap-2">
+          <Wallet size={18} className="text-emerald-700" />
+          <h3 className="font-bold text-gray-900">Beslenme hedeflerine ve bütçene uygun sepet</h3>
+        </div>
+        <p className="text-xs leading-5 text-gray-600">
+          Yalnızca stokta bulunan, besin profili doğrulanmış ve sağlık tercihleriyle uyumlu ürünler değerlendirilir. Girilen bütçe, önerilen ürünlerin toplamını sınırlar.
+        </p>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <label className="flex-1">
+            <span className="mb-1 block text-xs font-medium text-gray-600">Toplam bütçe (₺)</span>
+            <input
+              type="number"
+              min="0.01"
+              step="0.01"
+              value={budget}
+              onChange={(event) => setBudget(event.target.value)}
+              className="w-full border border-gray-200 bg-white px-3 py-2 text-sm"
+            />
+          </label>
+          <button
+            type="button"
+            onClick={() => void findNutritionBasket()}
+            disabled={consentRequired || budgetLoading}
+            className="self-end bg-[#176B4D] px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {budgetLoading ? "Öneriler aranıyor..." : "Akıllı sepet oluştur"}
+          </button>
+        </div>
+        {consentRequired && <p className="text-xs text-amber-800">Bu kişiselleştirilmiş öneri için sağlık profilinde açık rıza gerekir.</p>}
+        {budgetError && <p role="alert" className="text-sm text-red-700">{budgetError}</p>}
+        {budgetResults && (
+          <div className="space-y-2">
+            <p className="text-sm font-semibold text-gray-800">{budgetResults.length} ürün önerildi</p>
+            {budgetResults.length === 0 ? (
+              <p className="bg-white p-3 text-sm text-gray-600">Bu bütçede uygun ve doğrulanmış ürün bulunamadı.</p>
+            ) : (
+              <div className="divide-y divide-gray-100 border border-gray-200 bg-white">
+                {budgetResults.map((product) => (
+                  <article key={product.productId} className="flex flex-wrap items-start justify-between gap-3 p-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-gray-900">{product.productName}</p>
+                      <p className="mt-1 text-xs text-gray-500">Kaynak: {product.dataSource}</p>
+                      <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-gray-600">
+                        {product.reasons.map((reason, index) => <li key={index}>{reason}</li>)}
+                      </ul>
+                    </div>
+                    <span className="text-sm font-bold text-emerald-800">
+                      {product.price.toLocaleString("tr-TR")} {product.currency === 0 ? "₺" : String(product.currency)}
+                    </span>
+                  </article>
+                ))}
+                <p className="p-3 text-xs font-semibold text-gray-700">
+                  Toplam: {budgetResults.reduce((sum, item) => sum + item.price, 0).toLocaleString("tr-TR")} ₺
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
 
       {consentRequired && (
         <div role="status" className="border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
