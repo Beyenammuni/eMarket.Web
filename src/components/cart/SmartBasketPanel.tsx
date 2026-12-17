@@ -24,33 +24,42 @@ const formatNumber = (value: number) =>
 
 export default function SmartBasketPanel() {
   const [nutrition, setNutrition] = useState<LoadState<SmartBasketNutritionResponse>>(initialState());
-  const [analysis, setAnalysis] = useState<LoadState<SmartBasketAlternativesResponse>>(initialState());
+  const [analysis, setAnalysis] = useState<LoadState<SmartBasketAlternativesResponse>>({
+    data: null,
+    error: null,
+    loading: false,
+  });
 
   const load = useCallback(async () => {
     setNutrition((current) => ({ ...current, loading: true, error: null }));
-    setAnalysis((current) => ({ ...current, loading: true, error: null }));
+    setAnalysis({ data: null, error: null, loading: false });
 
-    const [nutritionResult, analysisResult] = await Promise.allSettled([
-      getSmartBasketNutrition(),
-      analyzeSmartBasket(),
-    ]);
+    try {
+      const nutritionResponse = await getSmartBasketNutrition();
+      setNutrition({ data: nutritionResponse, error: null, loading: false });
 
-    if (nutritionResult.status === "fulfilled") {
-      setNutrition({ data: nutritionResult.value, error: null, loading: false });
-    } else {
+      // The panel is not relevant for baskets that contain no food products.
+      if (!nutritionResponse.hasFoodItems) {
+        return;
+      }
+
+      // The personal endpoint now returns an explicit consent state instead of
+      // failing the entire panel with HTTP 400 when consent has not been granted.
+      setAnalysis((current) => ({ ...current, loading: true, error: null }));
+      try {
+        const analysisResponse = await analyzeSmartBasket();
+        setAnalysis({ data: analysisResponse, error: null, loading: false });
+      } catch {
+        setAnalysis({
+          data: null,
+          error: "Kişisel analiz şu anda alınamadı. Lütfen daha sonra tekrar deneyin.",
+          loading: false,
+        });
+      }
+    } catch {
       setNutrition({
         data: null,
         error: "Sepetinizin besin değerleri alınamadı. Lütfen tekrar deneyin.",
-        loading: false,
-      });
-    }
-
-    if (analysisResult.status === "fulfilled") {
-      setAnalysis({ data: analysisResult.value, error: null, loading: false });
-    } else {
-      setAnalysis({
-        data: null,
-        error: "Kişisel analiz alınamadı. Sağlık profilinizi ve açık rızanızı kontrol edin.",
         loading: false,
       });
     }
@@ -59,6 +68,17 @@ export default function SmartBasketPanel() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Wait until the backend identifies the basket contents; do not flash the
+  // nutrition panel for a non-food cart during the initial request.
+  if (!nutrition.data && nutrition.loading) {
+    return null;
+  }
+
+  // Do not render anything for a basket without food products.
+  if (nutrition.data && !nutrition.data.hasFoodItems) {
+    return null;
+  }
 
   const totals = nutrition.data?.nutrition.totals;
   const nutrients = totals
@@ -73,6 +93,11 @@ export default function SmartBasketPanel() {
         ["Tuz", `${formatNumber(totals.saltGrams)} g`],
       ]
     : [];
+
+  const consentRequired =
+    nutrition.data?.personalAnalysisRequiresConsent ??
+    analysis.data?.personalAnalysisRequiresConsent ??
+    false;
 
   return (
     <section className="space-y-5 border border-emerald-100 bg-white p-5 sm:p-7">
@@ -129,6 +154,15 @@ export default function SmartBasketPanel() {
         </div>
       )}
 
+      {consentRequired && (
+        <div role="status" className="border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+          <p className="font-semibold">Kişisel sağlık analizi için açık rıza gerekli.</p>
+          <p className="mt-1 leading-6">
+            Besin değerleri hesaplanmaya devam eder. Alerjen, beslenme tercihi ve kişisel alternatif analizi yalnızca sağlık profiliniz için açık rıza verdiğinizde kullanılabilir.
+          </p>
+        </div>
+      )}
+
       {analysis.loading && <p className="text-sm text-gray-500">Alerjen ve beslenme uyumu kontrol ediliyor...</p>}
       {analysis.error && (
         <div role="status" className="border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
@@ -136,7 +170,7 @@ export default function SmartBasketPanel() {
         </div>
       )}
 
-      {analysis.data && (
+      {analysis.data && !consentRequired && (
         <>
           <div>
             <h3 className="mb-3 flex items-center gap-2 font-bold text-gray-900">
@@ -165,7 +199,7 @@ export default function SmartBasketPanel() {
                 </div>
               ))}
               {analysis.data.items.length === 0 && (
-                <p className="p-4 text-sm text-gray-500">Analiz edilecek sepet ürünü bulunamadı.</p>
+                <p className="p-4 text-sm text-gray-500">Analiz edilecek gıda ürünü bulunamadı.</p>
               )}
             </div>
           </div>

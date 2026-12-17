@@ -23,6 +23,8 @@ export interface SmartBasketNutritionResponse {
     uncalculatedItems: UncalculatedBasketItem[];
     calculatedItemCount: number;
   };
+  hasFoodItems: boolean;
+  personalAnalysisRequiresConsent: boolean;
   safety: Array<{
     productId: string;
     productName: string;
@@ -53,6 +55,8 @@ export interface SmartBasketAlternativesResponse {
     reasons: string[];
   }>;
   nutritionTotalsNote: string;
+  hasFoodItems: boolean;
+  personalAnalysisRequiresConsent: boolean;
 }
 
 export async function getSmartBasketNutrition(): Promise<SmartBasketNutritionResponse> {
