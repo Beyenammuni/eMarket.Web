@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useCart } from "../../context/CartContext";
+import SmartBasketPanel from "../../components/cart/SmartBasketPanel";
 
 export default function CartPage() {
   const {
@@ -126,6 +127,10 @@ return (
         </button>
       </div>
     </section>
+
+    <div className="px-4 sm:px-8">
+      <SmartBasketPanel />
+    </div>
 
     {/* Cart Content */}
     <div className="grid items-start gap-7 xl:grid-cols-[minmax(0,1fr)_360px]">
