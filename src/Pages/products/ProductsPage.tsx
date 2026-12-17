@@ -16,7 +16,8 @@ import {
   getMyBusinesses,
   getSellerPlanFeatures,
   type SellerPlanFeatures,
-} from "../../api/businesses.api";import ProductNutritionEditor from "../../components/products/ProductNutritionEditor";
+} from "../../api/businesses.api";
+import ProductNutritionEditor from "../../components/products/ProductNutritionEditor";
 import {
   getProducts,
   getProduct,
