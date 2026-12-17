@@ -49,8 +49,30 @@ export async function setCustomerNutritionGoals(goals: NutritionGoal[]): Promise
   await apiClient.put("/api/customer/health-profile/nutrition-goals", { goals });
 }
 
-export async function getNutritionRecommendations(take = 20): Promise<unknown> {
-  const { data } = await apiClient.get("/api/customer/nutrition/recommendations", { params: { take } });
+export interface NutritionRecommendation {
+  productId: string;
+  productName: string;
+  price: number;
+  currency: number;
+  dataSource: string;
+  measurementBasis: number;
+  hasDataForAllGoals: boolean;
+  reasons: string[];
+}
+
+export async function getNutritionRecommendations(
+  take = 20,
+  maxBudget?: number,
+): Promise<NutritionRecommendation[]> {
+  const { data } = await apiClient.get<NutritionRecommendation[]>(
+    "/api/customer/nutrition/recommendations",
+    {
+      params: {
+        take,
+        ...(maxBudget !== undefined ? { maxBudget, currency: 0 } : {}),
+      },
+    },
+  );
   return data;
 }
 
