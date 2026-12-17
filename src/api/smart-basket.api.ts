@@ -23,6 +23,8 @@ export interface SmartBasketNutritionResponse {
     uncalculatedItems: UncalculatedBasketItem[];
     calculatedItemCount: number;
   };
+  hasFoodItems: boolean;
+  personalAnalysisRequiresConsent: boolean;
   safety: Array<{
     productId: string;
     productName: string;
