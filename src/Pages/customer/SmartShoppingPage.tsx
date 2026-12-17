@@ -1,0 +1,176 @@
+import { useCallback, useEffect, useState } from "react";
+import { Search, SlidersHorizontal, ShoppingBag, Store, Wallet } from "lucide-react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { getProducts, type Product } from "../../api/products.api";
+import FloatingAiAssistant from "../../components/ai/FloatingAiAssistant";
+
+export default function SmartShoppingPage() {
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [search, setSearch] = useState(searchParams.get("search") ?? "");
+  const [budget, setBudget] = useState("");
+  const [sortBy, setSortBy] = useState("price");
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [searched, setSearched] = useState(false);
+
+  const loadProducts = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    setSearched(true);
+    try {
+      const result = await getProducts(
+        undefined,
+        1,
+        100,
+        search,
+        sortBy,
+        false,
+      );
+      setProducts(result.items);
+      const next = new URLSearchParams(searchParams);
+      if (search.trim()) next.set("search", search.trim());
+      else next.delete("search");
+      setSearchParams(next, { replace: true });
+    } catch {
+      setError("Ürünler şu anda aranamadı. Lütfen tekrar deneyin.");
+      setProducts([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [search, sortBy, searchParams, setSearchParams]);
+
+  useEffect(() => {
+    const initialSearch = searchParams.get("search");
+    if (initialSearch) void loadProducts();
+  }, []);
+
+  const parsedBudget = budget.trim() ? Number(budget) : null;
+  const validBudget = parsedBudget === null ||
+    (Number.isFinite(parsedBudget) && parsedBudget > 0);
+
+  const visibleProducts = products.filter((product) =>
+    parsedBudget === null || !validBudget || product.price <= parsedBudget
+  );
+
+  return (
+    <div className="space-y-7">
+      <section className="border border-emerald-100 bg-white p-6 sm:p-8">
+        <p className="text-xs font-bold tracking-[0.18em] text-emerald-700">PAZORA SMART SHOPPING</p>
+        <h1 className="mt-2 text-2xl font-extrabold text-gray-950 sm:text-3xl">
+          İhtiyacına uygun ürünü akıllıca bul.
+        </h1>
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-gray-600">
+          Gıda dışındaki ürünler dahil tüm mağazalarda ara; bütçene, stok durumuna ve fiyat sıralamasına göre seçenekleri daralt. Pazora AI ile doğal dilde de arama yapabilirsin.
+        </p>
+      </section>
+
+      <section className="space-y-4 border border-gray-200 bg-white p-5 sm:p-6">
+        <form
+          onSubmit={(event) => { event.preventDefault(); void loadProducts(); }}
+          className="grid gap-3 md:grid-cols-[minmax(0,1fr)_180px_190px_auto]"
+        >
+          <label className="relative">
+            <span className="sr-only">Ürün ara</span>
+            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Telefon, ayakkabı, sandalye, domates..."
+              className="h-12 w-full border border-gray-200 bg-gray-50 pl-10 pr-3 text-sm outline-none focus:border-emerald-600"
+            />
+          </label>
+          <label>
+            <span className="sr-only">Maksimum bütçe</span>
+            <span className="relative block">
+              <Wallet size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <input
+                type="number"
+                min="0.01"
+                step="0.01"
+                value={budget}
+                onChange={(event) => setBudget(event.target.value)}
+                placeholder="Maks. bütçe (₺)"
+                className="h-12 w-full border border-gray-200 pl-9 pr-3 text-sm outline-none focus:border-emerald-600"
+              />
+            </span>
+          </label>
+          <label>
+            <span className="sr-only">Sıralama</span>
+            <span className="relative block">
+              <SlidersHorizontal size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <select
+                value={sortBy}
+                onChange={(event) => setSortBy(event.target.value)}
+                className="h-12 w-full appearance-none border border-gray-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-emerald-600"
+              >
+                <option value="price">Fiyata göre artan</option>
+                <option value="createdat">En yeni</option>
+                <option value="stock">Stok miktarı</option>
+              </select>
+            </span>
+          </label>
+          <button
+            type="submit"
+            disabled={loading || !validBudget}
+            className="h-12 bg-[#176B4D] px-6 text-sm font-bold text-white hover:bg-[#12563E] disabled:opacity-50"
+          >
+            {loading ? "Aranıyor..." : "Ürünleri bul"}
+          </button>
+        </form>
+        {!validBudget && <p role="alert" className="text-xs text-red-600">Bütçe sıfırdan büyük bir sayı olmalıdır.</p>}
+        {budget && validBudget && <p className="text-xs text-gray-500">Gösterilen ürünler en fazla {Number(budget).toLocaleString("tr-TR")} ₺ fiyat sınırındadır.</p>}
+      </section>
+
+      {error && <p role="alert" className="border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</p>}
+      {loading && <p className="text-sm text-gray-500">Pazora mağazalarındaki ürünler aranıyor...</p>}
+      {searched && !loading && !error && (
+        <section className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-bold text-gray-900">Arama sonuçları</h2>
+            <span className="text-xs text-gray-500">{visibleProducts.length} ürün</span>
+          </div>
+          {visibleProducts.length === 0 ? (
+            <div className="border border-gray-200 bg-white p-8 text-center">
+              <ShoppingBag className="mx-auto text-gray-300" size={30} />
+              <p className="mt-3 text-sm text-gray-600">Bu ölçütlerle eşleşen ürün bulunamadı.</p>
+            </div>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {visibleProducts.map((product) => (
+                <article key={product.id} className="overflow-hidden border border-gray-200 bg-white">
+                  <div className="flex h-44 items-center justify-center bg-gray-50">
+                    {product.imageUrl
+                      ? <img src={product.imageUrl} alt={product.name} className="h-full w-full object-contain p-4" />
+                      : <ShoppingBag size={34} className="text-gray-300" />}
+                  </div>
+                  <div className="space-y-3 p-4">
+                    <div>
+                      <h3 className="font-semibold text-gray-900">{product.name}</h3>
+                      <p className="mt-1 line-clamp-2 text-xs leading-5 text-gray-500">{product.description}</p>
+                    </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-lg font-extrabold text-emerald-800">{product.price.toLocaleString("tr-TR")} ₺</span>
+                      <span className={product.stockQuantity > 0 ? "text-xs text-emerald-700" : "text-xs text-red-600"}>
+                        {product.stockQuantity > 0 ? `Stokta ${product.stockQuantity}` : "Stokta yok"}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/customer/businesses/${product.businessId}`)}
+                      className="flex h-10 w-full items-center justify-center gap-2 border border-gray-200 text-sm font-semibold text-gray-700 hover:border-emerald-600 hover:text-emerald-700"
+                    >
+                      <Store size={15} /> Mağazaya git
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+      <FloatingAiAssistant mode="shopping" contextName="Tüm mağazalar" />
+    </div>
+  );
+}
