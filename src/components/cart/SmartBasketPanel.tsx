@@ -69,6 +69,12 @@ export default function SmartBasketPanel() {
     void load();
   }, [load]);
 
+  // Wait until the backend identifies the basket contents; do not flash the
+  // nutrition panel for a non-food cart during the initial request.
+  if (!nutrition.data && nutrition.loading) {
+    return null;
+  }
+
   // Do not render anything for a basket without food products.
   if (nutrition.data && !nutrition.data.hasFoodItems) {
     return null;
