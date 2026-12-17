@@ -24,6 +24,7 @@ import CustomerOrdersPage from "../Pages/customer/CustomerOrdersPage";
 import { useAuth } from "../auth/AuthContext";
 import CustomerProfilePage from "../Pages/customer/CustomerProfilePage";
 import CustomerHealthProfilePage from "../Pages/customer/CustomerHealthProfilePage";
+import NutritionRecipesPage from "../Pages/customer/NutritionRecipesPage";
 import RegisterPage from "../Pages/auth/RegisterPage";
 import ForgotPasswordPage from "../Pages/auth/ForgotPasswordPage";
 import ResetPasswordPage from "../Pages/auth/ResetPasswordPage";
@@ -154,6 +155,10 @@ export default function AppRoutes() {
             <Route
               path="/customer/health-profile"
               element={<CustomerHealthProfilePage />}
+            />
+            <Route
+              path="/customer/nutrition-recipes"
+              element={<NutritionRecipesPage />}
             />
           </Route>
 
