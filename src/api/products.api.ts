@@ -18,6 +18,7 @@ export interface Product {
   name: string;
   description: string; // جديد
   price: number;
+  currency?: number | string;
   imageUrl: string | null;
   stockQuantity: number;
   status: string;
