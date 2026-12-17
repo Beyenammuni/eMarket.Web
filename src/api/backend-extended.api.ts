@@ -62,18 +62,26 @@ export interface UpdateProductNutritionRequest {
   cholesterolMg: number | null;
   ingredients: string | null;
 }
-export async function getProductNutrition(productId: string): Promise<ProductNutritionProfile> {
-  const { data } = await apiClient.get<ProductNutritionProfile>(`/api/products/${productId}/nutrition`);
+export async function getProductNutrition(productId: string, businessId: string): Promise<ProductNutritionProfile> {
+  const { data } = await apiClient.get<ProductNutritionProfile>(`/api/products/${productId}/nutrition`, {
+    headers: { "X-Business-Id": businessId },
+  });
   return data;
 }
-export async function updateProductNutrition(productId: string, request: UpdateProductNutritionRequest): Promise<void> {
-  await apiClient.put(`/api/products/${productId}/nutrition`, request);
+export async function updateProductNutrition(productId: string, request: UpdateProductNutritionRequest, businessId: string): Promise<void> {
+  await apiClient.put(`/api/products/${productId}/nutrition`, request, {
+    headers: { "X-Business-Id": businessId },
+  });
 }
-export async function verifyProductNutrition(productId: string): Promise<void> {
-  await apiClient.patch(`/api/products/${productId}/nutrition/verify`);
+export async function verifyProductNutrition(productId: string, businessId: string): Promise<void> {
+  await apiClient.patch(`/api/products/${productId}/nutrition/verify`, {}, {
+    headers: { "X-Business-Id": businessId },
+  });
 }
-export async function importProductNutritionByBarcode(productId: string, barcode: string): Promise<void> {
-  await apiClient.post(`/api/products/${productId}/nutrition/import`, { barcode });
+export async function importProductNutritionByBarcode(productId: string, barcode: string, businessId: string): Promise<void> {
+  await apiClient.post(`/api/products/${productId}/nutrition/import`, { barcode }, {
+    headers: { "X-Business-Id": businessId },
+  });
 }
 
 // Customer health profile and nutrition
