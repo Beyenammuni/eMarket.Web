@@ -10,6 +10,7 @@ import {
 import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import { apiClient } from "../../api/client";
+import BusinessBranchesPanel from "../../components/businesses/BusinessBranchesPanel";
 import {
   getBusinessSubscriptions,
   cancelSubscription,
@@ -1810,6 +1811,8 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
     </div>
   </div>
 </div>
+
+      <BusinessBranchesPanel businessId={businessId!} />
 
       {/* Tabs */}
       <div className="rounded-2xl border border-gray-200 bg-white shadow-sm">
