@@ -14,6 +14,8 @@ import {
   Crown,
   ChartNoAxesCombined,
   TicketPercent,
+  ShieldCheck,
+  BookOpen,
 } from "lucide-react";
 
 import { useEffect } from "react";
@@ -141,6 +143,18 @@ const customerMenuItems = [
     label: "Aboneliklerim",
     description: "Aktif abonelikleriniz",
     icon: Repeat,
+  },
+  {
+    to: "/customer/health-profile",
+    label: "Sağlık Profilim",
+    description: "Alerji ve beslenme tercihleri",
+    icon: ShieldCheck,
+  },
+  {
+    to: "/customer/nutrition-recipes",
+    label: "Tariflerim",
+    description: "Tarif ve haftalık yemek planı",
+    icon: BookOpen,
   },
 ];
 
