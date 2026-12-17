@@ -55,6 +55,8 @@ export interface SmartBasketAlternativesResponse {
     reasons: string[];
   }>;
   nutritionTotalsNote: string;
+  hasFoodItems: boolean;
+  personalAnalysisRequiresConsent: boolean;
 }
 
 export async function getSmartBasketNutrition(): Promise<SmartBasketNutritionResponse> {
