@@ -50,9 +50,31 @@ export default function SmartShoppingPage() {
   const validBudget = parsedBudget === null ||
     (Number.isFinite(parsedBudget) && parsedBudget > 0);
 
-  const visibleProducts = products.filter((product) =>
-    parsedBudget === null || !validBudget || product.price <= parsedBudget
-  );
+  const visibleProducts = products.filter((product) => {
+    if (parsedBudget === null || !validBudget) return true;
+    // The budget control is explicitly denominated in TRY. Exclude products
+    // whose catalog currency is not TRY instead of comparing unlike currencies.
+    return (product.currency === 0 || product.currency === "TRY") &&
+      product.price <= parsedBudget;
+  });
+
+  const formatPrice = (product: Product) => {
+    const currencyCode = typeof product.currency === "string"
+      ? product.currency
+      : product.currency === 1 ? "USD"
+      : product.currency === 2 ? "EUR"
+      : product.currency === 3 ? "GBP"
+      : product.currency === 4 ? "SAR"
+      : product.currency === 5 ? "AED"
+      : product.currency === 6 ? "JOD"
+      : product.currency === 7 ? "EGP"
+      : "TRY";
+    return new Intl.NumberFormat("tr-TR", {
+      style: "currency",
+      currency: currencyCode,
+      maximumFractionDigits: 2,
+    }).format(product.price);
+  };
 
   return (
     <div className="space-y-7">
@@ -120,7 +142,7 @@ export default function SmartShoppingPage() {
           </button>
         </form>
         {!validBudget && <p role="alert" className="text-xs text-red-600">Bütçe sıfırdan büyük bir sayı olmalıdır.</p>}
-        {budget && validBudget && <p className="text-xs text-gray-500">Gösterilen ürünler en fazla {Number(budget).toLocaleString("tr-TR")} ₺ fiyat sınırındadır.</p>}
+        {budget && validBudget && <p className="text-xs text-gray-500">Bütçe karşılaştırması yalnızca TRY para birimindeki ürünlere uygulanır.</p>}
       </section>
 
       {error && <p role="alert" className="border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</p>}
@@ -151,7 +173,7 @@ export default function SmartShoppingPage() {
                       <p className="mt-1 line-clamp-2 text-xs leading-5 text-gray-500">{product.description}</p>
                     </div>
                     <div className="flex items-center justify-between gap-3">
-                      <span className="text-lg font-extrabold text-emerald-800">{product.price.toLocaleString("tr-TR")} ₺</span>
+                      <span className="text-lg font-extrabold text-emerald-800">{formatPrice(product)}</span>
                       <span className={product.stockQuantity > 0 ? "text-xs text-emerald-700" : "text-xs text-red-600"}>
                         {product.stockQuantity > 0 ? `Stokta ${product.stockQuantity}` : "Stokta yok"}
                       </span>
