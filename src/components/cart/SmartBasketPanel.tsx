@@ -1,0 +1,198 @@
+import { useCallback, useEffect, useState } from "react";
+import { AlertTriangle, CheckCircle2, HeartPulse, RefreshCw, ShieldCheck } from "lucide-react";
+import {
+  analyzeSmartBasket,
+  getSmartBasketNutrition,
+  type SmartBasketAlternativesResponse,
+  type SmartBasketNutritionResponse,
+} from "../../api/smart-basket.api";
+
+type LoadState<T> = {
+  data: T | null;
+  error: string | null;
+  loading: boolean;
+};
+
+const initialState = <T,>(): LoadState<T> => ({
+  data: null,
+  error: null,
+  loading: true,
+});
+
+const formatNumber = (value: number) =>
+  new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1 }).format(value);
+
+export default function SmartBasketPanel() {
+  const [nutrition, setNutrition] = useState<LoadState<SmartBasketNutritionResponse>>(initialState());
+  const [analysis, setAnalysis] = useState<LoadState<SmartBasketAlternativesResponse>>(initialState());
+
+  const load = useCallback(async () => {
+    setNutrition((current) => ({ ...current, loading: true, error: null }));
+    setAnalysis((current) => ({ ...current, loading: true, error: null }));
+
+    const [nutritionResult, analysisResult] = await Promise.allSettled([
+      getSmartBasketNutrition(),
+      analyzeSmartBasket(),
+    ]);
+
+    if (nutritionResult.status === "fulfilled") {
+      setNutrition({ data: nutritionResult.value, error: null, loading: false });
+    } else {
+      setNutrition({
+        data: null,
+        error: "Sepetinizin besin değerleri alınamadı. Lütfen tekrar deneyin.",
+        loading: false,
+      });
+    }
+
+    if (analysisResult.status === "fulfilled") {
+      setAnalysis({ data: analysisResult.value, error: null, loading: false });
+    } else {
+      setAnalysis({
+        data: null,
+        error: "Kişisel analiz alınamadı. Sağlık profilinizi ve açık rızanızı kontrol edin.",
+        loading: false,
+      });
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const totals = nutrition.data?.nutrition.totals;
+  const nutrients = totals
+    ? [
+        ["Enerji", `${formatNumber(totals.energyKcal)} kcal`],
+        ["Protein", `${formatNumber(totals.proteinGrams)} g`],
+        ["Karbonhidrat", `${formatNumber(totals.carbohydratesGrams)} g`],
+        ["Şeker", `${formatNumber(totals.sugarsGrams)} g`],
+        ["Yağ", `${formatNumber(totals.fatGrams)} g`],
+        ["Doymuş yağ", `${formatNumber(totals.saturatedFatGrams)} g`],
+        ["Lif", `${formatNumber(totals.fiberGrams)} g`],
+        ["Tuz", `${formatNumber(totals.saltGrams)} g`],
+      ]
+    : [];
+
+  return (
+    <section className="space-y-5 border border-emerald-100 bg-white p-5 sm:p-7">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center bg-emerald-50 text-emerald-700">
+            <HeartPulse size={22} />
+          </div>
+          <div>
+            <p className="text-xs font-bold tracking-[0.16em] text-emerald-700">PAZORA SMART BASKET</p>
+            <h2 className="mt-1 text-xl font-bold text-gray-900">Akıllı Sepet Analizi</h2>
+            <p className="mt-1 text-sm text-gray-500">Besin değerleri, alerjenler ve beslenme uyumu.</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => void load()}
+          disabled={nutrition.loading || analysis.loading}
+          className="inline-flex items-center gap-2 border border-gray-200 px-3 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-50 disabled:opacity-50"
+        >
+          <RefreshCw size={15} /> Yenile
+        </button>
+      </div>
+
+      {nutrition.loading && <p className="text-sm text-gray-500">Besin değerleri hesaplanıyor...</p>}
+      {nutrition.error && <p role="alert" className="text-sm text-red-600">{nutrition.error}</p>}
+
+      {totals && (
+        <div>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-bold text-gray-900">Sepetin toplam besin değerleri</h3>
+            <span className="text-xs text-gray-500">{nutrition.data?.nutrition.calculatedItemCount} ürün hesaplandı</span>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {nutrients.map(([label, value]) => (
+              <div key={label} className="bg-gray-50 p-3">
+                <p className="text-xs text-gray-500">{label}</p>
+                <p className="mt-1 text-lg font-bold text-gray-900">{value}</p>
+              </div>
+            ))}
+          </div>
+          {(nutrition.data?.nutrition.uncalculatedItems.length ?? 0) > 0 && (
+            <div className="mt-4 space-y-2 border border-amber-200 bg-amber-50 p-4">
+              <p className="flex items-center gap-2 text-sm font-bold text-amber-800">
+                <AlertTriangle size={16} /> Hesaplamaya dahil edilmeyen ürünler
+              </p>
+              {nutrition.data?.nutrition.uncalculatedItems.map((item) => (
+                <p key={item.productId} className="text-xs leading-5 text-amber-800">
+                  <strong>{item.productName}:</strong> {item.reason}
+                </p>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {analysis.loading && <p className="text-sm text-gray-500">Alerjen ve beslenme uyumu kontrol ediliyor...</p>}
+      {analysis.error && (
+        <div role="status" className="border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+          {analysis.error}
+        </div>
+      )}
+
+      {analysis.data && (
+        <>
+          <div>
+            <h3 className="mb-3 flex items-center gap-2 font-bold text-gray-900">
+              <ShieldCheck size={18} className="text-emerald-700" /> Ürün güvenliği ve uyumu
+            </h3>
+            <div className="divide-y divide-gray-100 border border-gray-100">
+              {analysis.data.items.map((item) => (
+                <div key={item.productId} className="flex flex-wrap items-start justify-between gap-3 p-3">
+                  <div>
+                    <p className="text-sm font-semibold text-gray-900">{item.productName}</p>
+                    <p className="mt-1 text-xs text-gray-600">Alerjen: {item.allergenStatus}</p>
+                    <p className="mt-1 text-xs text-gray-600">
+                      Beslenme uyumu: {item.dietaryStatuses.length ? item.dietaryStatuses.join(", ") : "Kayıtlı tercih yok"}
+                    </p>
+                    <p className="mt-1 text-xs text-gray-500">
+                      Besin verisi: {item.isNutritionDataVerified ? "Doğrulanmış" : "Doğrulanmamış"} ·
+                      {" "}Stok: {item.isAvailable ? "Mevcut" : "Mevcut değil"}
+                    </p>
+                  </div>
+                  <span className={item.needsReview
+                    ? "inline-flex items-center gap-1 bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-800"
+                    : "inline-flex items-center gap-1 bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-800"}>
+                    {item.needsReview ? <AlertTriangle size={13} /> : <CheckCircle2 size={13} />}
+                    {item.needsReview ? "Kontrol gerekli" : "Uygun görünüyor"}
+                  </span>
+                </div>
+              ))}
+              {analysis.data.items.length === 0 && (
+                <p className="p-4 text-sm text-gray-500">Analiz edilecek sepet ürünü bulunamadı.</p>
+              )}
+            </div>
+          </div>
+
+          <div>
+            <h3 className="mb-3 font-bold text-gray-900">Güvenli ürün alternatifleri</h3>
+            {analysis.data.safeAlternatives.length === 0 ? (
+              <p className="border border-gray-100 bg-gray-50 p-4 text-sm text-gray-500">
+                Şu anda uygun ve doğrulanmış alternatif bulunamadı.
+              </p>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {analysis.data.safeAlternatives.map((product) => (
+                  <article key={product.productId} className="border border-gray-200 p-4">
+                    <p className="font-semibold text-gray-900">{product.productName}</p>
+                    <p className="mt-2 text-xs text-gray-500">Veri kaynağı: {product.dataSource}</p>
+                    <ul className="mt-2 list-disc space-y-1 pl-4 text-xs leading-5 text-gray-600">
+                      {product.reasons.map((reason, index) => <li key={index}>{reason}</li>)}
+                    </ul>
+                  </article>
+                ))}
+              </div>
+            )}
+          </div>
+          <p className="text-xs leading-5 text-gray-500">{analysis.data.nutritionTotalsNote}</p>
+        </>
+      )}
+    </section>
+  );
+}
