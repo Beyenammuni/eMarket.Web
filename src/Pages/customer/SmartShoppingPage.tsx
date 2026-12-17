@@ -3,12 +3,19 @@ import { Search, SlidersHorizontal, ShoppingBag, Store, Wallet } from "lucide-re
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { getProducts, type Product } from "../../api/products.api";
 import FloatingAiAssistant from "../../components/ai/FloatingAiAssistant";
+import { addToCart as addCartItemApi } from "../../api/cart.api";
+import { useCart } from "../../context/CartContext";
 
 export default function SmartShoppingPage() {
   const navigate = useNavigate();
+  const { addToCart: addCartItemLocally } = useCart();
   const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState(searchParams.get("search") ?? "");
   const [budget, setBudget] = useState("");
+  const [selectedQuantities, setSelectedQuantities] = useState<Record<string, number>>({});
+  const [addingToCart, setAddingToCart] = useState(false);
+  const [cartMessage, setCartMessage] = useState("");
+  const [cartError, setCartError] = useState("");
   const [sortBy, setSortBy] = useState("price");
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(false);
@@ -57,6 +64,53 @@ export default function SmartShoppingPage() {
     return (product.currency === 0 || product.currency === "TRY") &&
       product.price <= parsedBudget;
   });
+
+  const selectedProducts = visibleProducts.filter((product) => (selectedQuantities[product.id] ?? 0) > 0);
+  const plannedTotal = selectedProducts.reduce((sum, product) => sum + product.price * (selectedQuantities[product.id] ?? 0), 0);
+  const remainingBudget = parsedBudget === null ? null : parsedBudget - plannedTotal;
+
+  const setProductQuantity = (product: Product, quantity: number) => {
+    setCartMessage("");
+    setCartError("");
+    setSelectedQuantities((current) => {
+      const next = { ...current };
+      if (quantity <= 0) delete next[product.id];
+      else next[product.id] = Math.min(quantity, product.stockQuantity);
+      return next;
+    });
+  };
+
+  const addBudgetBasketToCart = async () => {
+    if (selectedProducts.length === 0 || parsedBudget === null || !validBudget) return;
+    if (plannedTotal > parsedBudget) {
+      setCartError("Seçilen ürünlerin toplamı bütçeyi aşıyor.");
+      return;
+    }
+    setAddingToCart(true);
+    setCartError("");
+    setCartMessage("");
+    try {
+      for (const product of selectedProducts) {
+        const quantity = selectedQuantities[product.id] ?? 0;
+        await addCartItemApi(product.id, quantity);
+        addCartItemLocally({
+          productId: product.id,
+          businessId: product.businessId,
+          name: product.name,
+          price: product.price,
+          imageUrl: product.imageUrl,
+          quantity,
+          stockQuantity: product.stockQuantity,
+        });
+      }
+      setCartMessage("Seçtiğiniz ürünler sepetinize eklendi.");
+      setSelectedQuantities({});
+    } catch {
+      setCartError("Sepete ekleme sırasında hata oluştu. Sepetinizi kontrol edip tekrar deneyin.");
+    } finally {
+      setAddingToCart(false);
+    }
+  };
 
   const formatPrice = (product: Product) => {
     const currencyCode = typeof product.currency === "string"
@@ -113,7 +167,7 @@ export default function SmartShoppingPage() {
                 step="0.01"
                 value={budget}
                 onChange={(event) => setBudget(event.target.value)}
-                placeholder="Maks. bütçe (₺)"
+                placeholder="Toplam bütçe (₺)"
                 className="h-12 w-full border border-gray-200 pl-9 pr-3 text-sm outline-none focus:border-emerald-600"
               />
             </span>
@@ -142,7 +196,16 @@ export default function SmartShoppingPage() {
           </button>
         </form>
         {!validBudget && <p role="alert" className="text-xs text-red-600">Bütçe sıfırdan büyük bir sayı olmalıdır.</p>}
-        {budget && validBudget && <p className="text-xs text-gray-500">Bütçe karşılaştırması yalnızca TRY para birimindeki ürünlere uygulanır.</p>}
+        {budget && validBudget && (
+          <div className="grid gap-3 border-t border-gray-100 pt-4 sm:grid-cols-3">
+            <div><p className="text-xs text-gray-500">Sepet toplamı</p><p className="mt-1 text-lg font-bold text-gray-900">{plannedTotal.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺</p></div>
+            <div><p className="text-xs text-gray-500">Kalan bütçe</p><p className={remainingBudget !== null && remainingBudget < 0 ? "mt-1 text-lg font-bold text-red-700" : "mt-1 text-lg font-bold text-emerald-700"}>{remainingBudget?.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺</p></div>
+            <div><p className="text-xs text-gray-500">Seçilen miktar</p><p className="mt-1 text-lg font-bold text-gray-900">{selectedProducts.reduce((sum, product) => sum + (selectedQuantities[product.id] ?? 0), 0)} adet</p></div>
+          </div>
+        )}
+        {budget && validBudget && <p className="text-xs text-gray-500">Bütçe, seçtiğiniz tüm ürün ve adetlerin toplamına uygulanır. Karşılaştırma yalnızca TRY para birimindeki ürünlerde yapılır.</p>}
+        {cartError && <p role="alert" className="text-sm text-red-700">{cartError}</p>}
+        {cartMessage && <p role="status" className="text-sm text-emerald-700">{cartMessage}</p>}
       </section>
 
       {error && <p role="alert" className="border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</p>}
@@ -178,6 +241,16 @@ export default function SmartShoppingPage() {
                         {product.stockQuantity > 0 ? `Stokta ${product.stockQuantity}` : "Stokta yok"}
                       </span>
                     </div>
+                    {budget && validBudget && (
+                      <div className="flex items-center justify-between gap-3 border-t border-gray-100 pt-3">
+                        <span className="text-xs font-medium text-gray-600">Sepete dahil et</span>
+                        <div className="flex items-center gap-2">
+                          <button type="button" onClick={() => setProductQuantity(product, (selectedQuantities[product.id] ?? 0) - 1)} disabled={!selectedQuantities[product.id]} className="h-8 w-8 border border-gray-200 disabled:opacity-40">−</button>
+                          <span className="min-w-6 text-center text-sm font-semibold">{selectedQuantities[product.id] ?? 0}</span>
+                          <button type="button" onClick={() => setProductQuantity(product, (selectedQuantities[product.id] ?? 0) + 1)} disabled={product.stockQuantity <= (selectedQuantities[product.id] ?? 0) || (remainingBudget !== null && product.price > remainingBudget)} className="h-8 w-8 border border-gray-200 disabled:opacity-40">+</button>
+                        </div>
+                      </div>
+                    )}
                     <button
                       type="button"
                       onClick={() => navigate(`/customer/businesses/${product.businessId}`)}
@@ -191,6 +264,12 @@ export default function SmartShoppingPage() {
             </div>
           )}
         </section>
+      )}
+      {budget && validBudget && selectedProducts.length > 0 && (
+        <div className="flex flex-col gap-3 border border-emerald-100 bg-emerald-50/50 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div><p className="text-sm font-semibold text-gray-900">Bütçene uygun alışveriş sepetin hazır</p><p className="mt-1 text-xs text-gray-600">{selectedProducts.length} farklı ürün · {plannedTotal.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺ / {parsedBudget?.toLocaleString("tr-TR")} ₺</p></div>
+          <button type="button" onClick={() => void addBudgetBasketToCart()} disabled={addingToCart || plannedTotal > (parsedBudget ?? 0)} className="h-11 bg-[#176B4D] px-5 text-sm font-bold text-white disabled:opacity-50">{addingToCart ? "Sepete ekleniyor..." : "Seçilenleri sepete ekle"}</button>
+        </div>
       )}
       <FloatingAiAssistant mode="shopping" contextName="Tüm mağazalar" />
     </div>
