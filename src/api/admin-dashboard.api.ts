@@ -287,3 +287,54 @@ export async function getPlatformRevenueSummary(
   );
   return response.data;
 }
+
+export interface B2BRefundablePayment {
+  paymentId: string;
+  purchaseOrderId: string;
+  originalAmount: number;
+  currency: string;
+  reservedOrRefundedAmount: number;
+  refundableAmount: number;
+  paymentCreatedAtUtc: string;
+}
+
+export interface B2BRefundHistoryItem {
+  refundId: string;
+  paymentId: string;
+  purchaseOrderId: string;
+  amount: number;
+  currency: string;
+  status: "Pending" | "Succeeded" | "Failed" | string;
+  providerReference: string | null;
+  errorCode: string | null;
+  platformCommissionReversalAmount: number;
+  createdAtUtc: string;
+  completedAtUtc: string | null;
+}
+
+export interface B2BRefundManagementResponse {
+  refundablePayments: B2BRefundablePayment[];
+  refundHistory: B2BRefundHistoryItem[];
+}
+
+export async function getB2BRefundManagement(
+  take = 50
+): Promise<B2BRefundManagementResponse> {
+  const response = await apiClient.get<B2BRefundManagementResponse>(
+    "/api/admin/b2b/refunds",
+    { params: { take } }
+  );
+  return response.data;
+}
+
+export async function createB2BPurchaseOrderRefund(
+  purchaseOrderId: string,
+  amount: number,
+  idempotencyKey: string
+): Promise<{ id: string; status: string; amount: number; currency: string }> {
+  const response = await apiClient.post(
+    `/api/admin/b2b/purchase-orders/${purchaseOrderId}/refund`,
+    { amount, idempotencyKey }
+  );
+  return response.data;
+}
