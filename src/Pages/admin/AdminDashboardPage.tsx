@@ -981,6 +981,13 @@ return (
                     <span className={`border px-2.5 py-1.5 ${batch.bankReconciliationStatus === "Matched" ? "border-green-200 bg-green-50 text-green-700" : "border-amber-200 bg-amber-50 text-amber-700"}`}>
                       Banka: {batch.bankReconciliationStatus}
                     </span>
+                    <button
+                      type="button"
+                      onClick={() => void handleToggleSettlementDetails(batch.id)}
+                      className="border border-gray-300 px-2.5 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                    >
+                      {expandedSettlementBatchId === batch.id ? "Satırları gizle" : "Satırları incele"}
+                    </button>
                   </div>
                 </div>
 
@@ -1072,6 +1079,53 @@ return (
                     </p>
                   )}
                 </div>
+
+                {expandedSettlementBatchId === batch.id && (
+                  <div className="mt-4 border-t border-gray-100 pt-4">
+                    {settlementDetailLoadingId === batch.id ? (
+                      <p className="py-4 text-sm text-gray-500">İşlem satırları yükleniyor…</p>
+                    ) : !settlementDetails[batch.id] ? (
+                      <p className="py-4 text-sm text-gray-500">Satır detayları alınamadı.</p>
+                    ) : (
+                      <div className="overflow-x-auto">
+                        <table className="min-w-full divide-y divide-gray-200 text-left text-xs">
+                          <thead className="bg-gray-50 uppercase tracking-wide text-gray-500">
+                            <tr>
+                              <th className="px-3 py-2">Satır</th>
+                              <th className="px-3 py-2">Tür</th>
+                              <th className="px-3 py-2">iyzico işlem ID</th>
+                              <th className="px-3 py-2 text-right">Ödenen</th>
+                              <th className="px-3 py-2 text-right">Komisyon</th>
+                              <th className="px-3 py-2 text-right">Ödeme</th>
+                              <th className="px-3 py-2">Eşleşme</th>
+                              <th className="px-3 py-2">Açıklama</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-gray-100">
+                            {settlementDetails[batch.id].lines.map((line) => (
+                              <tr key={line.id}>
+                                <td className="px-3 py-2 tabular-nums">{line.rowNumber}</td>
+                                <td className="px-3 py-2">{line.transactionType}</td>
+                                <td className="px-3 py-2 font-mono">{line.paymentTransactionId ?? "—"}</td>
+                                <td className="px-3 py-2 text-right tabular-nums">
+                                  {line.paidPrice === null ? "—" : formatSellerCurrency(line.paidPrice, line.currency)}
+                                </td>
+                                <td className="px-3 py-2 text-right tabular-nums">
+                                  {line.iyzicoCommissionFee === null ? "—" : formatSellerCurrency(line.iyzicoCommissionFee, line.currency)}
+                                </td>
+                                <td className="px-3 py-2 text-right tabular-nums">
+                                  {line.settlementAmount === null ? "—" : formatSellerCurrency(line.settlementAmount, line.currency)}
+                                </td>
+                                <td className="px-3 py-2">{line.matchStatus}</td>
+                                <td className="max-w-xs px-3 py-2 text-gray-500">{line.matchNote ?? "—"}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             );
           })}
