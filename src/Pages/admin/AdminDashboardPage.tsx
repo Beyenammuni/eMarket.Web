@@ -31,6 +31,10 @@ import {
   type B2BCommissionPolicy,
   getPlatformRevenueSummary,
   type PlatformRevenueSummary,
+  getB2BRefundManagement,
+  createB2BPurchaseOrderRefund,
+  type B2BRefundManagementResponse,
+  type B2BRefundablePayment,
 } from "../../api/admin-dashboard.api";
 import PazoraLogo from "../../components/brand/PazoraLogo";
 
@@ -71,6 +75,13 @@ const [b2bPolicyNotice, setB2bPolicyNotice] = useState<string | null>(null);
 const [platformRevenue, setPlatformRevenue] = useState<PlatformRevenueSummary | null>(null);
 const [platformRevenueLoading, setPlatformRevenueLoading] = useState(true);
 const [platformRevenueError, setPlatformRevenueError] = useState<string | null>(null);
+const [b2bRefundManagement, setB2bRefundManagement] = useState<B2BRefundManagementResponse | null>(null);
+const [b2bRefundLoading, setB2bRefundLoading] = useState(true);
+const [b2bRefundError, setB2bRefundError] = useState<string | null>(null);
+const [b2bRefundNotice, setB2bRefundNotice] = useState<string | null>(null);
+const [refundAmounts, setRefundAmounts] = useState<Record<string, string>>({});
+const [refundRequestKeys, setRefundRequestKeys] = useState<Record<string, string>>({});
+const [refundBusyId, setRefundBusyId] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -184,6 +195,24 @@ useEffect(() => {
   return () => { cancelled = true; };
 }, []);
 
+useEffect(() => {
+  let cancelled = false;
+  async function loadB2BRefundManagement() {
+    try {
+      setB2bRefundLoading(true);
+      setB2bRefundError(null);
+      const data = await getB2BRefundManagement(50);
+      if (!cancelled) setB2bRefundManagement(data);
+    } catch {
+      if (!cancelled) setB2bRefundError("B2B iade kayıtları yüklenemedi.");
+    } finally {
+      if (!cancelled) setB2bRefundLoading(false);
+    }
+  }
+  void loadB2BRefundManagement();
+  return () => { cancelled = true; };
+}, []);
+
 const handleSaveB2BCommissionPolicy = async () => {
   const rate = Number(b2bRateInput);
   if (!Number.isFinite(rate) || rate < 0 || rate > 100) {
@@ -293,6 +322,57 @@ const handleEditSellerPlan = (plan: SellerPlan) => {
     durationDays: plan.durationDays,
     isActive: plan.isActive,
   });
+};
+
+const handleCreateB2BRefund = async (payment: B2BRefundablePayment) => {
+  const amount = Number(refundAmounts[payment.purchaseOrderId] ?? payment.refundableAmount.toFixed(2));
+  if (!Number.isFinite(amount) || amount <= 0 || amount > payment.refundableAmount ||
+      amount !== Math.round(amount * 100) / 100) {
+    setB2bRefundError("İade tutarı kalan iade edilebilir bakiyeyi aşmamalı ve iki ondalık basamaklı olmalıdır.");
+    return;
+  }
+
+  if (!window.confirm(`${payment.purchaseOrderId} numaralı B2B sipariş için ${formatSellerCurrency(amount, payment.currency)} iade edilsin mi?`)) {
+    return;
+  }
+
+  const requestKey = `${payment.purchaseOrderId}:${amount.toFixed(2)}`;
+  const idempotencyKey = refundRequestKeys[requestKey] ?? crypto.randomUUID();
+  setRefundRequestKeys((current) => ({ ...current, [requestKey]: idempotencyKey }));
+  setRefundBusyId(payment.purchaseOrderId);
+  setB2bRefundError(null);
+  setB2bRefundNotice(null);
+
+  try {
+    const result = await createB2BPurchaseOrderRefund(
+      payment.purchaseOrderId,
+      amount,
+      idempotencyKey
+    );
+    setB2bRefundNotice(
+      result.status === "Succeeded"
+        ? "İade iyzico tarafından onaylandı ve finansal deftere işlendi."
+        : "İade isteği beklemede. Aynı isteği tekrarlamayın; durum mutabakatla netleştirilecek."
+    );
+    const refreshed = await getB2BRefundManagement(50);
+    setB2bRefundManagement(refreshed);
+    if (result.status === "Succeeded") {
+      setRefundRequestKeys((current) => {
+        const next = { ...current };
+        delete next[requestKey];
+        return next;
+      });
+      setRefundAmounts((current) => {
+        const next = { ...current };
+        delete next[payment.purchaseOrderId];
+        return next;
+      });
+    }
+  } catch {
+    setB2bRefundError("İade sonucu doğrulanamadı. Aynı tutar için tekrar denerseniz aynı istek anahtarı kullanılacaktır.");
+  } finally {
+    setRefundBusyId(null);
+  }
 };
 
 const handleSaveSellerPlan = async () => {
