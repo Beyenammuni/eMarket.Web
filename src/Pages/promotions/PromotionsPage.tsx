@@ -15,6 +15,7 @@ import {
 
 import {
   getProducts,
+  getProduct,
   type Product,
 } from "../../api/products.api";
 import {
@@ -166,32 +167,50 @@ const [promotionForm, setPromotionForm] = useState({
   useEffect(() => {
     if (!surplusProductId || !businessId || loading) return;
 
-    const product = products.find((item) => item.id === surplusProductId);
-    if (!product) {
-      setError("Seçilen ürün bu mağazanın ürün kataloğunda bulunamadı.");
+    let cancelled = false;
+
+    const prepareCampaignDraft = async () => {
+      let product = products.find((item) => item.id === surplusProductId);
+
+      if (!product) {
+        try {
+          product = await getProduct(businessId, surplusProductId);
+        } catch {
+          if (cancelled) return;
+          setError("Seçilen ürün bu mağazanın ürün kataloğunda bulunamadı.");
+          setSearchParams({}, { replace: true });
+          return;
+        }
+      }
+
+      if (cancelled) return;
+
+      const startsAt = getLocalDateTimeValue();
+      const endsAtDate = new Date();
+      endsAtDate.setDate(endsAtDate.getDate() + 3);
+      endsAtDate.setMinutes(endsAtDate.getMinutes() - endsAtDate.getTimezoneOffset());
+      const endsAt = endsAtDate.toISOString().slice(0, 16);
+
+      setPromotionForm({
+        name: `Fazla Stok Değerlendirme - ${product.name}`,
+        description: "Kampanya oluşturmadan önce ürünün gerçek şube stoğunu, parti/lot bilgisini, son kullanma tarihini ve saklama koşullarını doğrulayın. Bu öneri tek başına ürünün bozulmaya yakın olduğunu kanıtlamaz.",
+        startsAt,
+        endsAt,
+        discountType: 1,
+        discountValue: "",
+        selectedProductIds: [product.id],
+      });
+      setProductSearch(product.name);
+      setEditingPromotionId(null);
+      setShowCreateForm(true);
       setSearchParams({}, { replace: true });
-      return;
-    }
+    };
 
-    const startsAt = getLocalDateTimeValue();
-    const endsAtDate = new Date();
-    endsAtDate.setDate(endsAtDate.getDate() + 3);
-    endsAtDate.setMinutes(endsAtDate.getMinutes() - endsAtDate.getTimezoneOffset());
-    const endsAt = endsAtDate.toISOString().slice(0, 16);
+    void prepareCampaignDraft();
 
-    setPromotionForm({
-      name: `Fazla Stok Değerlendirme - ${product.name}`,
-      description: "Kampanya oluşturmadan önce ürünün gerçek şube stoğunu, parti/lot bilgisini, son kullanma tarihini ve saklama koşullarını doğrulayın. Bu öneri tek başına ürünün bozulmaya yakın olduğunu kanıtlamaz.",
-      startsAt,
-      endsAt,
-      discountType: 1,
-      discountValue: "",
-      selectedProductIds: [product.id],
-    });
-    setProductSearch(product.name);
-    setEditingPromotionId(null);
-    setShowCreateForm(true);
-    setSearchParams({}, { replace: true });
+    return () => {
+      cancelled = true;
+    };
   }, [businessId, loading, products, surplusProductId, setSearchParams]);
 
   const refreshPromotions = async () => {
