@@ -19,7 +19,7 @@ interface RefreshResponse {
   accessToken: string;
 }
 
-const baseURL = import.meta.env.VITE_API_URL;
+const baseURL = import.meta.env.VITE_API_URL ?? undefined;
 
 export const apiClient = axios.create({
   baseURL,

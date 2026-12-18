@@ -37,7 +37,7 @@ export default function NutritionRecipesPage() {
     const payload = {
       name: name.trim(), servings,
       ingredients: ingredients.map(x => ({
-        name: x.name.trim(), quantity: Number(x.quantity), unit: Number(x.unit),
+        name: x.name.trim(), quantity: Number(x.quantity), unit: x.unit,
         productId: x.productId?.trim() || null,
       })),
     };
