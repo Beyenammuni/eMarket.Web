@@ -1,6 +1,7 @@
 
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import ReportsPage from "../Pages/businesses/ReportsPage";
+import MerchantSurplusPage from "../Pages/businesses/MerchantSurplusPage";
 import LoginPage from "../Pages/auth/LoginPage";
 import DashboardPage from "../Pages/dashboard/DashboardPage";
 import ProtectedRoute from "./ProtectedRoute";
@@ -214,6 +215,10 @@ export default function AppRoutes() {
             <Route 
   path="/reports"
   element={<ReportsPage />}
+/>
+            <Route
+  path="/surplus-opportunities"
+  element={<MerchantSurplusPage />}
 />
             <Route
   path="/staff"
