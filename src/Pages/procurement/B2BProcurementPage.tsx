@@ -4,6 +4,7 @@ import {
   AlertCircle,
   CheckCircle2,
   Crown,
+  CreditCard,
   PackageCheck,
   RefreshCw,
   ShoppingBasket,
@@ -19,6 +20,7 @@ import {
   acceptB2BSupplierPurchaseOrder,
   cancelB2BSupplierPurchaseOrder,
   createB2BSupplierPurchaseOrder,
+  createB2BPurchaseOrderCheckout,
   getB2BProcurementAnalytics,
   getB2BSupplierPurchaseOrders,
   getB2BSupplyOffers,
@@ -70,6 +72,11 @@ export default function B2BProcurementPage() {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [ordersLoaded, setOrdersLoaded] = useState(false);
+  const [paymentReturn, setPaymentReturn] = useState<{
+    status: string;
+    purchaseOrderId: string;
+  } | null>(null);
 
   const loadData = useCallback(async () => {
     if (!businessId) {
@@ -81,6 +88,7 @@ export default function B2BProcurementPage() {
       return;
     }
     setLoading(true);
+    setOrdersLoaded(false);
     setError("");
     try {
       const [branchRows, offerRows, orderRows] = await Promise.all([
@@ -97,6 +105,7 @@ export default function B2BProcurementPage() {
       );
       setOffers(offerRows);
       setOrders(orderRows);
+      setOrdersLoaded(true);
       try {
         const result = await getB2BProcurementAnalytics(businessId);
         setAnalytics(result);
@@ -112,6 +121,43 @@ export default function B2BProcurementPage() {
       setLoading(false);
     }
   }, [businessId]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const paymentStatus = params.get("paymentStatus");
+    const purchaseOrderId = params.get("purchaseOrderId");
+    if (paymentStatus && purchaseOrderId) {
+      setPaymentReturn({ status: paymentStatus, purchaseOrderId });
+    }
+    if (paymentStatus) {
+      params.delete("paymentStatus");
+      params.delete("purchaseOrderId");
+      const query = params.toString();
+      window.history.replaceState({}, "", query ? `${window.location.pathname}?${query}` : window.location.pathname);
+    }
+  }, []);
+
+  // The redirect query is untrusted. Only the persisted order state can confirm payment.
+  useEffect(() => {
+    if (!paymentReturn || !businessId || !ordersLoaded || loading) return;
+
+    const returnedOrder = orders.find((order) => order.id === paymentReturn.purchaseOrderId);
+    if (returnedOrder?.paymentConfirmedAtUtc) {
+      setError("");
+      setNotice("B2B satın alma ödemesi sunucuda doğrulandı ve siparişe kaydedildi.");
+    } else if (paymentReturn.status === "success") {
+      setNotice("");
+      setError("iyzico dönüşü alındı ancak siparişin ödeme onayı henüz sunucuda görünmüyor. Siparişleri yenileyerek tekrar kontrol edin.");
+    } else if (paymentReturn.status === "failed") {
+      setNotice("");
+      setError("B2B ödeme işlemi başarısız oldu. Siparişin ödeme durumunu yenileyerek kontrol edin.");
+    } else {
+      setError("");
+      setNotice("Ödeme henüz sunucuda doğrulanmadı. Birkaç dakika sonra siparişleri yenileyin.");
+    }
+
+    setPaymentReturn(null);
+  }, [paymentReturn, businessId, ordersLoaded, loading, orders]);
 
   useEffect(() => {
     let cancelled = false;
@@ -183,6 +229,25 @@ export default function B2BProcurementPage() {
         storageCondition: draft.storageCondition.trim() || null,
       }
     ), "Teslimat kaydedildi. Yeni parti, saklama koşulları doğrulanana kadar satış önerilerine dahil edilmez.");
+  };
+
+
+  const payOrder = async (order: B2BSupplierPurchaseOrder) => {
+    setBusy(`pay-${order.id}`);
+    setError("");
+    setNotice("");
+    try {
+      const checkout = await createB2BPurchaseOrderCheckout(order.id);
+      window.location.assign(checkout.paymentUrl);
+    } catch (actionError) {
+      const apiMessage = axios.isAxiosError(actionError)
+        ? (actionError.response?.data as { detail?: string; error?: string } | undefined)
+        : undefined;
+      setError(apiMessage?.detail ?? apiMessage?.error ??
+        "iyzico ödeme oturumu oluşturulamadı. Tedarikçi ödeme ayarlarını kontrol edin.");
+    } finally {
+      setBusy("");
+    }
   };
 
   const isBuyer = (order: B2BSupplierPurchaseOrder) => order.buyerBusinessId === businessId;
@@ -332,6 +397,17 @@ export default function B2BProcurementPage() {
                         </div>;
                       })()}
                     </div>
+                  )}
+
+                  {isBuyer(order) && order.status === "Received" && !order.paymentConfirmedAtUtc && (
+                    <button
+                      disabled={busy === `pay-${order.id}`}
+                      onClick={() => void payOrder(order)}
+                      className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                    >
+                      <CreditCard size={14} />
+                      {busy === `pay-${order.id}` ? "iyzico açılıyor…" : "iyzico ile öde"}
+                    </button>
                   )}
                   {canCancel(order) && <button disabled={busy === `cancel-${order.id}`} onClick={() => void runAction(`cancel-${order.id}`, () => cancelB2BSupplierPurchaseOrder(order.id, businessId), "Sipariş iptal edildi.")}
                     className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600">İptal et</button>}
