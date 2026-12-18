@@ -31,6 +31,10 @@ import {
   type B2BCommissionPolicy,
   getPlatformRevenueSummary,
   type PlatformRevenueSummary,
+  getB2BRefundManagement,
+  createB2BPurchaseOrderRefund,
+  type B2BRefundManagementResponse,
+  type B2BRefundablePayment,
 } from "../../api/admin-dashboard.api";
 import PazoraLogo from "../../components/brand/PazoraLogo";
 
@@ -71,6 +75,13 @@ const [b2bPolicyNotice, setB2bPolicyNotice] = useState<string | null>(null);
 const [platformRevenue, setPlatformRevenue] = useState<PlatformRevenueSummary | null>(null);
 const [platformRevenueLoading, setPlatformRevenueLoading] = useState(true);
 const [platformRevenueError, setPlatformRevenueError] = useState<string | null>(null);
+const [b2bRefundManagement, setB2bRefundManagement] = useState<B2BRefundManagementResponse | null>(null);
+const [b2bRefundLoading, setB2bRefundLoading] = useState(true);
+const [b2bRefundError, setB2bRefundError] = useState<string | null>(null);
+const [b2bRefundNotice, setB2bRefundNotice] = useState<string | null>(null);
+const [refundAmounts, setRefundAmounts] = useState<Record<string, string>>({});
+const [refundRequestKeys, setRefundRequestKeys] = useState<Record<string, string>>({});
+const [refundBusyId, setRefundBusyId] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -184,6 +195,24 @@ useEffect(() => {
   return () => { cancelled = true; };
 }, []);
 
+useEffect(() => {
+  let cancelled = false;
+  async function loadB2BRefundManagement() {
+    try {
+      setB2bRefundLoading(true);
+      setB2bRefundError(null);
+      const data = await getB2BRefundManagement(50);
+      if (!cancelled) setB2bRefundManagement(data);
+    } catch {
+      if (!cancelled) setB2bRefundError("B2B iade kayıtları yüklenemedi.");
+    } finally {
+      if (!cancelled) setB2bRefundLoading(false);
+    }
+  }
+  void loadB2BRefundManagement();
+  return () => { cancelled = true; };
+}, []);
+
 const handleSaveB2BCommissionPolicy = async () => {
   const rate = Number(b2bRateInput);
   if (!Number.isFinite(rate) || rate < 0 || rate > 100) {
@@ -293,6 +322,66 @@ const handleEditSellerPlan = (plan: SellerPlan) => {
     durationDays: plan.durationDays,
     isActive: plan.isActive,
   });
+};
+
+const handleCreateB2BRefund = async (payment: B2BRefundablePayment) => {
+  const amount = Number(refundAmounts[payment.purchaseOrderId] ?? payment.refundableAmount.toFixed(2));
+  if (!Number.isFinite(amount) || amount <= 0 || amount > payment.refundableAmount ||
+      amount !== Math.round(amount * 100) / 100) {
+    setB2bRefundError("İade tutarı kalan iade edilebilir bakiyeyi aşmamalı ve iki ondalık basamaklı olmalıdır.");
+    return;
+  }
+
+  if (!window.confirm(`${payment.purchaseOrderId} numaralı B2B sipariş için ${formatSellerCurrency(amount, payment.currency)} iade edilsin mi?`)) {
+    return;
+  }
+
+  const requestKey = `${payment.purchaseOrderId}:${amount.toFixed(2)}`;
+  const idempotencyKey = refundRequestKeys[requestKey] ?? crypto.randomUUID();
+  setRefundRequestKeys((current) => ({ ...current, [requestKey]: idempotencyKey }));
+  setRefundBusyId(payment.purchaseOrderId);
+  setB2bRefundError(null);
+  setB2bRefundNotice(null);
+
+  try {
+    const result = await createB2BPurchaseOrderRefund(
+      payment.purchaseOrderId,
+      amount,
+      idempotencyKey
+    );
+    setB2bRefundNotice(
+      result.status === "Succeeded"
+        ? "İade iyzico tarafından onaylandı ve finansal deftere işlendi."
+        : "İade isteği beklemede. Aynı isteği tekrarlamayın; durum mutabakatla netleştirilecek."
+    );
+    const refreshed = await getB2BRefundManagement(50);
+    setB2bRefundManagement(refreshed);
+    if (result.status === "Succeeded") {
+      setRefundRequestKeys((current) => {
+        const next = { ...current };
+        delete next[requestKey];
+        return next;
+      });
+      setRefundAmounts((current) => {
+        const next = { ...current };
+        delete next[payment.purchaseOrderId];
+        return next;
+      });
+    }
+  } catch (error: any) {
+    if (error.response?.status === 502) {
+      setRefundRequestKeys((current) => {
+        const next = { ...current };
+        delete next[requestKey];
+        return next;
+      });
+      setB2bRefundError("iyzico iade isteğini başarısız olarak yanıtladı. Yeni bir deneme başlatabilirsiniz.");
+    } else {
+      setB2bRefundError("İade sonucu doğrulanamadı. Aynı tutar için tekrar denerseniz aynı istek anahtarı kullanılacaktır.");
+    }
+  } finally {
+    setRefundBusyId(null);
+  }
 };
 
 const handleSaveSellerPlan = async () => {
@@ -526,6 +615,167 @@ return (
           </p>
         </>
       )}
+    </section>
+
+    {/* B2B refund management */}
+    <section className="space-y-5 border border-gray-200 bg-white p-5 sm:p-6">
+      <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+        <div>
+          <h2 className="text-lg font-semibold text-gray-950">B2B iade yönetimi</h2>
+          <p className="mt-1 text-sm text-gray-500">
+            Yalnızca iyzico tarafından doğrulanmış B2B sipariş ödemeleri için iade oluşturun ve önceki denemeleri izleyin.
+          </p>
+        </div>
+        <span className="text-xs text-gray-500">
+          {b2bRefundManagement?.refundHistory.length ?? 0} son iade kaydı
+        </span>
+      </div>
+
+      {b2bRefundNotice && (
+        <div role="status" className="border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
+          {b2bRefundNotice}
+        </div>
+      )}
+      {b2bRefundError && (
+        <div role="alert" className="border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {b2bRefundError}
+        </div>
+      )}
+
+      <div>
+        <h3 className="mb-3 text-sm font-semibold text-gray-900">İade edilebilir B2B ödemeleri</h3>
+        {b2bRefundLoading ? (
+          <p className="py-6 text-sm text-gray-500">İade bakiyeleri yükleniyor...</p>
+        ) : !b2bRefundManagement || b2bRefundManagement.refundablePayments.length === 0 ? (
+          <p className="border border-dashed border-gray-200 px-4 py-8 text-center text-sm text-gray-500">
+            Şu anda iade edilebilir B2B ödeme bulunmuyor.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-gray-200 text-left text-sm">
+              <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
+                <tr>
+                  <th className="px-3 py-3 font-semibold">B2B sipariş</th>
+                  <th className="px-3 py-3 text-right font-semibold">Ödenen</th>
+                  <th className="px-3 py-3 text-right font-semibold">İade / bekleyen</th>
+                  <th className="px-3 py-3 text-right font-semibold">Kalan</th>
+                  <th className="px-3 py-3 font-semibold">Yeni iade tutarı</th>
+                  <th className="px-3 py-3 text-right font-semibold">İşlem</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {b2bRefundManagement.refundablePayments.map((payment) => (
+                  <tr key={payment.paymentId}>
+                    <td className="px-3 py-3">
+                      <p className="font-medium text-gray-900">{payment.purchaseOrderId}</p>
+                      <p className="mt-1 text-xs text-gray-400">{formatSellerDate(payment.paymentCreatedAtUtc)}</p>
+                    </td>
+                    <td className="px-3 py-3 text-right tabular-nums text-gray-700">
+                      {formatSellerCurrency(payment.originalAmount, payment.currency)}
+                    </td>
+                    <td className="px-3 py-3 text-right tabular-nums text-gray-600">
+                      {formatSellerCurrency(payment.reservedOrRefundedAmount, payment.currency)}
+                    </td>
+                    <td className="px-3 py-3 text-right font-semibold tabular-nums text-gray-950">
+                      {formatSellerCurrency(payment.refundableAmount, payment.currency)}
+                    </td>
+                    <td className="px-3 py-3">
+                      <input
+                        type="number"
+                        min="0.01"
+                        max={payment.refundableAmount}
+                        step="0.01"
+                        value={refundAmounts[payment.purchaseOrderId] ?? payment.refundableAmount.toFixed(2)}
+                        onChange={(event) => setRefundAmounts((current) => ({
+                          ...current,
+                          [payment.purchaseOrderId]: event.target.value,
+                        }))}
+                        className="w-32 border border-gray-300 px-2 py-2 text-right tabular-nums outline-none focus:border-green-600"
+                        aria-label={`İade tutarı ${payment.purchaseOrderId}`}
+                      />
+                    </td>
+                    <td className="px-3 py-3 text-right">
+                      <button
+                        type="button"
+                        disabled={refundBusyId !== null}
+                        onClick={() => void handleCreateB2BRefund(payment)}
+                        className="border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {refundBusyId === payment.purchaseOrderId ? "İşleniyor..." : "İade et"}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      <div>
+        <h3 className="mb-3 text-sm font-semibold text-gray-900">İade geçmişi</h3>
+        {b2bRefundLoading ? (
+          <p className="py-4 text-sm text-gray-500">İade geçmişi yükleniyor...</p>
+        ) : !b2bRefundManagement || b2bRefundManagement.refundHistory.length === 0 ? (
+          <p className="py-4 text-sm text-gray-500">Henüz B2B iade denemesi bulunmuyor.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-gray-200 text-left text-sm">
+              <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
+                <tr>
+                  <th className="px-3 py-3 font-semibold">Sipariş</th>
+                  <th className="px-3 py-3 text-right font-semibold">Tutar</th>
+                  <th className="px-3 py-3 font-semibold">Durum</th>
+                  <th className="px-3 py-3 font-semibold">İşlem zamanı</th>
+                  <th className="px-3 py-3 font-semibold">iyzico referansı</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {b2bRefundManagement.refundHistory.map((refund) => {
+                  const statusStyle =
+                    refund.status === "Succeeded"
+                      ? "border-green-200 bg-green-50 text-green-700"
+                      : refund.status === "Pending"
+                        ? "border-amber-200 bg-amber-50 text-amber-700"
+                        : "border-red-200 bg-red-50 text-red-700";
+                  const statusLabel =
+                    refund.status === "Succeeded"
+                      ? "Başarılı"
+                      : refund.status === "Pending"
+                        ? "Beklemede"
+                        : refund.status === "Failed"
+                          ? "Başarısız"
+                          : refund.status;
+
+                  return (
+                    <tr key={refund.refundId}>
+                      <td className="px-3 py-3 font-medium text-gray-800">{refund.purchaseOrderId}</td>
+                      <td className="px-3 py-3 text-right tabular-nums text-gray-700">
+                        {formatSellerCurrency(refund.amount, refund.currency)}
+                      </td>
+                      <td className="px-3 py-3">
+                        <span className={`inline-flex border px-2 py-1 text-xs font-semibold ${statusStyle}`}>
+                          {statusLabel}
+                        </span>
+                        {refund.errorCode && (
+                          <p className="mt-1 text-xs text-red-600">{refund.errorCode}</p>
+                        )}
+                      </td>
+                      <td className="px-3 py-3 text-gray-600">{formatSellerDate(refund.createdAtUtc)}</td>
+                      <td className="px-3 py-3 text-xs text-gray-500">{refund.providerReference ?? "—"}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      <p className="text-xs leading-5 text-amber-700">
+        Bu ekran şu anda B2B sipariş iadelerini yönetir. B2C ürün bazlı iadeler ve Pazora Pro abonelik iadeleri bu akışta etkin değildir.
+        Bekleyen iadeler bakiyeyi rezerve eder; sonuç netleşmeden aynı işlemi yeni bir anahtarla tekrar göndermeyin.
+      </p>
     </section>
 
     {/* Loading */}
