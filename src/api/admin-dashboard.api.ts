@@ -223,3 +223,30 @@ export async function getCurrentSellerPlanSubscription(
     throw error;
   }
 }
+export interface B2BCommissionPolicy {
+  id: string;
+  rate: number;
+  effectiveFromUtc: string;
+  createdAtUtc: string;
+  createdByUserId: string;
+}
+
+export async function getB2BCommissionPolicy(): Promise<B2BCommissionPolicy | null> {
+  try {
+    const response = await apiClient.get<B2BCommissionPolicy>(
+      "/api/admin/marketplace/b2b-commission-policy"
+    );
+    return response.data;
+  } catch (error: any) {
+    if (error.response?.status === 404) return null;
+    throw error;
+  }
+}
+
+export async function updateB2BCommissionPolicy(rate: number): Promise<B2BCommissionPolicy> {
+  const response = await apiClient.put<B2BCommissionPolicy>(
+    "/api/admin/marketplace/b2b-commission-policy",
+    { rate }
+  );
+  return response.data;
+}
