@@ -368,8 +368,17 @@ const handleCreateB2BRefund = async (payment: B2BRefundablePayment) => {
         return next;
       });
     }
-  } catch {
-    setB2bRefundError("İade sonucu doğrulanamadı. Aynı tutar için tekrar denerseniz aynı istek anahtarı kullanılacaktır.");
+  } catch (error: any) {
+    if (error.response?.status === 502) {
+      setRefundRequestKeys((current) => {
+        const next = { ...current };
+        delete next[requestKey];
+        return next;
+      });
+      setB2bRefundError("iyzico iade isteğini başarısız olarak yanıtladı. Yeni bir deneme başlatabilirsiniz.");
+    } else {
+      setB2bRefundError("İade sonucu doğrulanamadı. Aynı tutar için tekrar denerseniz aynı istek anahtarı kullanılacaktır.");
+    }
   } finally {
     setRefundBusyId(null);
   }
