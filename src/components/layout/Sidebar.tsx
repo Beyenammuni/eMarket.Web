@@ -67,6 +67,12 @@ const sellerMenuItems = [
     icon: ChartNoAxesCombined,
   },
   {
+    to: "/surplus-opportunities",
+    label: "Fazla Stok Fırsatları",
+    description: "Elde kalma riski taşıyan ürünler",
+    icon: Leaf,
+  },
+  {
     to: "/staff",
     label: "Personel Yönetimi",
     description: "Ekip ve yetki yönetimi",
