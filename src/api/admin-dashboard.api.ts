@@ -426,3 +426,112 @@ export async function createSellerPlanRefund(
   );
   return response.data;
 }
+
+
+export interface IyzicoSettlementBatchSummary {
+  id: string;
+  fileName: string;
+  fileSha256: string;
+  currency: string;
+  netAmount: number | null;
+  totalMerchantPayoutAmount: number | null;
+  settlementReferenceCode: string | null;
+  bankReferenceCode: string | null;
+  bankName: string | null;
+  settlementDateUtc: string | null;
+  rowCount: number;
+  matchedCount: number;
+  unmatchedCount: number;
+  discrepancyCount: number;
+  providerReconciliationStatus: string;
+  bankReconciliationStatus: string;
+  bankStatementReference: string | null;
+  bankStatementAmount: number | null;
+  bankStatementCurrency: string | null;
+  bankStatementDateUtc: string | null;
+  importedAtUtc: string;
+}
+
+export interface IyzicoSettlementImportResult {
+  duplicate: boolean;
+  batch: IyzicoSettlementBatchSummary;
+}
+
+export async function getIyzicoSettlementBatches(
+  take = 50
+): Promise<IyzicoSettlementBatchSummary[]> {
+  const response = await apiClient.get<IyzicoSettlementBatchSummary[]>(
+    "/api/admin/revenue/settlements",
+    { params: { take } }
+  );
+  return response.data;
+}
+
+export async function importIyzicoSettlementFile(
+  file: File
+): Promise<IyzicoSettlementImportResult> {
+  const formData = new FormData();
+  formData.append("file", file);
+  const response = await apiClient.post<IyzicoSettlementImportResult>(
+    "/api/admin/revenue/settlements/iyzico/import",
+    formData
+  );
+  return response.data;
+}
+
+export async function confirmIyzicoBankSettlementMatch(
+  batchId: string,
+  request: {
+    bankReferenceCode: string;
+    amount: number;
+    currency: string;
+    statementDateUtc: string;
+  }
+): Promise<IyzicoSettlementBatchSummary> {
+  const response = await apiClient.post<IyzicoSettlementBatchSummary>(
+    `/api/admin/revenue/settlements/${batchId}/bank-match`,
+    request
+  );
+  return response.data;
+}
+
+
+export interface IyzicoSettlementLineSummary {
+  id: string;
+  rowNumber: number;
+  transactionDateUtc: string | null;
+  transactionType: string;
+  transactionStatus: string | null;
+  paymentTransactionId: string | null;
+  providerPaymentId: string | null;
+  conversationId: string | null;
+  currency: string;
+  price: number | null;
+  paidPrice: number | null;
+  iyzicoCommissionFee: number | null;
+  settlementAmount: number | null;
+  subMerchantPayout: number | null;
+  settlementReferenceCode: string | null;
+  settlementDateUtc: string | null;
+  matchStatus: string;
+  matchedPaymentId: string | null;
+  matchedSellerPlanPaymentId: string | null;
+  matchedRefundId: string | null;
+  expectedAmount: number | null;
+  differenceAmount: number | null;
+  matchNote: string | null;
+}
+
+export interface IyzicoSettlementBatchDetail {
+  batch: IyzicoSettlementBatchSummary;
+  lines: IyzicoSettlementLineSummary[];
+}
+
+export async function getIyzicoSettlementBatch(
+  batchId: string
+): Promise<IyzicoSettlementBatchDetail> {
+  const response = await apiClient.get<IyzicoSettlementBatchDetail>(
+    `/api/admin/revenue/settlements/${batchId}`
+  );
+  return response.data;
+}
