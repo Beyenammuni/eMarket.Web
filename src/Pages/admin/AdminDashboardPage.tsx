@@ -35,6 +35,13 @@ import {
   createB2BPurchaseOrderRefund,
   type B2BRefundManagementResponse,
   type B2BRefundablePayment,
+  getB2CRefundManagement,
+  createB2CPaymentRefund,
+  type B2CRefundManagementResponse,
+  type B2CRefundableItem,
+  getSellerPlanRefunds,
+  createSellerPlanRefund,
+  type SellerPlanRefundHistoryItem,
 } from "../../api/admin-dashboard.api";
 import PazoraLogo from "../../components/brand/PazoraLogo";
 
@@ -82,6 +89,19 @@ const [b2bRefundNotice, setB2bRefundNotice] = useState<string | null>(null);
 const [refundAmounts, setRefundAmounts] = useState<Record<string, string>>({});
 const [refundRequestKeys, setRefundRequestKeys] = useState<Record<string, string>>({});
 const [refundBusyId, setRefundBusyId] = useState<string | null>(null);
+const [b2cRefundManagement, setB2cRefundManagement] = useState<B2CRefundManagementResponse | null>(null);
+const [b2cRefundLoading, setB2cRefundLoading] = useState(true);
+const [b2cRefundError, setB2cRefundError] = useState<string | null>(null);
+const [b2cRefundNotice, setB2cRefundNotice] = useState<string | null>(null);
+const [b2cRefundAmounts, setB2cRefundAmounts] = useState<Record<string, string>>({});
+const [b2cRefundRequestKeys, setB2cRefundRequestKeys] = useState<Record<string, string>>({});
+const [b2cRefundBusyId, setB2cRefundBusyId] = useState<string | null>(null);
+const [sellerPlanRefunds, setSellerPlanRefunds] = useState<SellerPlanRefundHistoryItem[]>([]);
+const [sellerPlanRefundLoading, setSellerPlanRefundLoading] = useState(true);
+const [sellerPlanRefundError, setSellerPlanRefundError] = useState<string | null>(null);
+const [sellerPlanRefundNotice, setSellerPlanRefundNotice] = useState<string | null>(null);
+const [sellerPlanRefundKeys, setSellerPlanRefundKeys] = useState<Record<string, string>>({});
+const [sellerPlanRefundBusyId, setSellerPlanRefundBusyId] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -192,6 +212,42 @@ useEffect(() => {
     }
   }
   void loadPlatformRevenue();
+  return () => { cancelled = true; };
+}, []);
+
+useEffect(() => {
+  let cancelled = false;
+  async function loadB2CRefundManagement() {
+    try {
+      setB2cRefundLoading(true);
+      setB2cRefundError(null);
+      const data = await getB2CRefundManagement(50);
+      if (!cancelled) setB2cRefundManagement(data);
+    } catch {
+      if (!cancelled) setB2cRefundError("B2C iade kayıtları yüklenemedi.");
+    } finally {
+      if (!cancelled) setB2cRefundLoading(false);
+    }
+  }
+  void loadB2CRefundManagement();
+  return () => { cancelled = true; };
+}, []);
+
+useEffect(() => {
+  let cancelled = false;
+  async function loadSellerPlanRefunds() {
+    try {
+      setSellerPlanRefundLoading(true);
+      setSellerPlanRefundError(null);
+      const data = await getSellerPlanRefunds();
+      if (!cancelled) setSellerPlanRefunds(data);
+    } catch {
+      if (!cancelled) setSellerPlanRefundError("Pazora Pro iade kayıtları yüklenemedi.");
+    } finally {
+      if (!cancelled) setSellerPlanRefundLoading(false);
+    }
+  }
+  void loadSellerPlanRefunds();
   return () => { cancelled = true; };
 }, []);
 
