@@ -6,6 +6,7 @@ import FloatingAiAssistant from "../../components/ai/FloatingAiAssistant";
 import { addToCart as addCartItemApi } from "../../api/cart.api";
 import { useCart } from "../../context/CartContext";
 import { createAdaptiveBasketPlans, type AdaptiveBasketPlan } from "../../api/adaptive-basket.api";
+import { createPazoraDecisionPlan, getPazoraDecisionBranches, type PazoraDecisionBranch, type PazoraDecisionPlanResponse } from "../../api/pazora-decision.api";
 
 export default function SmartShoppingPage() {
   const navigate = useNavigate();
@@ -26,6 +27,13 @@ export default function SmartShoppingPage() {
   const [planning, setPlanning] = useState(false);
   const [planningError, setPlanningError] = useState("");
   const [addingPlan, setAddingPlan] = useState<string | null>(null);
+  const [decisionBranches, setDecisionBranches] = useState<PazoraDecisionBranch[]>([]);
+  const [selectedBranchIds, setSelectedBranchIds] = useState<string[]>([]);
+  const [decisionBranchesError, setDecisionBranchesError] = useState("");
+  const [decisionPlan, setDecisionPlan] = useState<PazoraDecisionPlanResponse | null>(null);
+  const [decisionPlanning, setDecisionPlanning] = useState(false);
+  const [decisionError, setDecisionError] = useState("");
+  const [minimumShelfLifeDays, setMinimumShelfLifeDays] = useState("1");
 
   const loadProducts = useCallback(async () => {
     setLoading(true);
@@ -56,6 +64,9 @@ export default function SmartShoppingPage() {
   useEffect(() => {
     const initialSearch = searchParams.get("search");
     if (initialSearch) void loadProducts();
+    getPazoraDecisionBranches()
+      .then((items) => setDecisionBranches(items))
+      .catch(() => setDecisionBranchesError("Mağaza şubeleri yüklenemedi."));
   }, []);
 
   const parsedBudget = budget.trim() ? Number(budget) : null;
@@ -135,6 +146,54 @@ export default function SmartShoppingPage() {
       setAdaptivePlans([]);
     } finally {
       setPlanning(false);
+    }
+  };
+
+  const generateUnifiedDecisionPlan = async () => {
+    if (parsedBudget === null || !validBudget) {
+      setDecisionError("Önce geçerli bir TRY bütçesi girin.");
+      return;
+    }
+    if (selectedBranchIds.length === 0) {
+      setDecisionError("En az bir mağaza şubesi seçin.");
+      return;
+    }
+    if (selectedProducts.length === 0) {
+      setDecisionError("Önce ürünleri arayıp aile ihtiyacınız olan ürün ve adetleri seçin.");
+      return;
+    }
+    const shelfLife = Number(minimumShelfLifeDays);
+    if (!Number.isInteger(shelfLife) || shelfLife < 0 || shelfLife > 365) {
+      setDecisionError("Minimum kalan raf ömrü 0–365 gün arasında tam sayı olmalıdır.");
+      return;
+    }
+
+    setDecisionPlanning(true);
+    setDecisionError("");
+    setDecisionPlan(null);
+    try {
+      const result = await createPazoraDecisionPlan({
+        branchIds: selectedBranchIds,
+        plan: {
+          budget: parsedBudget,
+          currency: "TRY",
+          planningDays: 7,
+          minimumRemainingShelfLifeDays: shelfLife,
+          needs: selectedProducts.map((product) => ({
+            productId: product.id,
+            requiredUnits: selectedQuantities[product.id] ?? 0,
+            priority: 0,
+          })),
+          retailPlanningHorizonDays: 14,
+          nearExpiryWindowDays: 7,
+          preferLocalProducers: true,
+        },
+      });
+      setDecisionPlan(result);
+    } catch {
+      setDecisionError("Üç kaynaklı karar planı oluşturulamadı. API bağlantısını ve seçilen şubeleri kontrol edin.");
+    } finally {
+      setDecisionPlanning(false);
     }
   };
 
@@ -265,6 +324,116 @@ export default function SmartShoppingPage() {
           </div>
         )}
         {planningError && <p role="alert" className="text-sm text-red-700">{planningError}</p>}
+        <div className="space-y-4 border-t border-gray-100 pt-4">
+          <div>
+            <p className="text-xs font-bold tracking-wider text-emerald-700">PAZORA UNIFIED DECISION ENGINE</p>
+            <h2 className="mt-1 text-lg font-extrabold text-gray-950">Aile bütçesi + gerçek parti stoğu + yerel tedarik</h2>
+            <p className="mt-1 text-xs leading-5 text-gray-500">Bir veya daha fazla aktif mağaza şubesi seçin. Yukarıda ürün ve adetleri belirleyin; sistem doğrulanmış parti, satış geçmişi ve onaylı üretici tekliflerini birlikte değerlendirir.</p>
+          </div>
+          {decisionBranchesError && <p role="alert" className="text-sm text-red-700">{decisionBranchesError}</p>}
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {decisionBranches.map((branch) => {
+              const checked = selectedBranchIds.includes(branch.branchId);
+              return (
+                <label key={branch.branchId} className={checked ? "flex cursor-pointer items-start gap-3 border border-emerald-600 bg-emerald-50 p-3" : "flex cursor-pointer items-start gap-3 border border-gray-200 bg-white p-3"}>
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={(event) => setSelectedBranchIds((current) =>
+                      event.target.checked
+                        ? [...current, branch.branchId]
+                        : current.filter((id) => id !== branch.branchId))}
+                    className="mt-1 accent-emerald-700"
+                  />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold text-gray-900">{branch.businessName}</span>
+                    <span className="mt-0.5 block text-xs text-gray-600">{branch.branchName}</span>
+                    <span className="mt-0.5 block text-xs text-gray-500">{[branch.district, branch.city].filter(Boolean).join(", ")}</span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+          {decisionBranches.length === 0 && !decisionBranchesError && <p className="text-xs text-gray-500">Aktif şubeler yükleniyor...</p>}
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <label className="w-full sm:max-w-56">
+              <span className="mb-1 block text-xs font-medium text-gray-600">Minimum kalan raf ömrü (gün)</span>
+              <input type="number" min="0" max="365" step="1" value={minimumShelfLifeDays}
+                onChange={(event) => setMinimumShelfLifeDays(event.target.value)}
+                className="h-11 w-full border border-gray-200 px-3 text-sm outline-none focus:border-emerald-600" />
+            </label>
+            <button type="button" onClick={() => void generateUnifiedDecisionPlan()}
+              disabled={decisionPlanning || decisionBranches.length === 0}
+              className="h-11 bg-[#123D2D] px-5 text-sm font-bold text-white disabled:opacity-50">
+              {decisionPlanning ? "Üç kaynak analiz ediliyor..." : "Üç kaynakla karar planı oluştur"}
+            </button>
+          </div>
+          {decisionError && <p role="alert" className="text-sm text-red-700">{decisionError}</p>}
+          {decisionPlan && (
+            <div className="space-y-4 border border-emerald-200 bg-white p-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs font-bold text-emerald-700">KARAR PLANI HAZIR</p>
+                  <p className="mt-1 text-sm text-gray-600">{decisionPlan.message}</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-xs text-gray-500">Önerilen aile sepeti</p>
+                  <p className="text-2xl font-extrabold text-emerald-800">{decisionPlan.decision.householdBasketTotal.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺</p>
+                  <p className="text-xs text-gray-500">Kalan: {decisionPlan.decision.remainingHouseholdBudget.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺</p>
+                </div>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="bg-gray-50 p-3"><p className="text-xs text-gray-500">Partiden ayrılan ürün</p><p className="mt-1 text-lg font-bold">{decisionPlan.decision.householdBasket.reduce((sum, item) => sum + item.quantity, 0)} adet</p></div>
+                <div className="bg-gray-50 p-3"><p className="text-xs text-gray-500">Yakın tarihli partiler</p><p className="mt-1 text-lg font-bold">{decisionPlan.decision.nearExpiryReviews.length}</p></div>
+                <div className="bg-gray-50 p-3"><p className="text-xs text-gray-500">Talep serisi</p><p className="mt-1 text-lg font-bold">{decisionPlan.decision.demandForecasts.length} ürün/şube</p></div>
+              </div>
+              <div>
+                <h3 className="mb-2 text-sm font-bold text-gray-900">Aile sepeti — FEFO parti dağılımı</h3>
+                {decisionPlan.decision.householdBasket.length === 0 ? <p className="text-sm text-gray-500">Raf ömrü ve depolama doğrulaması yapılmış uygun parti bulunamadı.</p> : (
+                  <div className="divide-y divide-gray-100 border border-gray-100">
+                    {decisionPlan.decision.householdBasket.map((item) => (
+                      <div key={item.lotId} className="flex flex-wrap justify-between gap-2 p-3 text-sm">
+                        <span className="text-gray-700">{products.find((product) => product.id === item.productId)?.name ?? item.productId} × {item.quantity}<span className="ml-2 text-xs text-gray-500">Parti {item.lotCode}</span></span>
+                        <span className="font-semibold">{item.lineTotal.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div>
+                <h3 className="mb-2 text-sm font-bold text-gray-900">الاحتياجات غير المغطاة / Eksik aile ihtiyaçları</h3>
+                <div className="space-y-1">
+                  {decisionPlan.decision.householdNeeds.filter((item) => item.unfulfilledUnits > 0).map((item) => (
+                    <p key={item.productId} className="text-xs text-amber-800">{products.find((product) => product.id === item.productId)?.name ?? item.productId}: {item.unfulfilledUnits} adet karşılanamadı.</p>
+                  ))}
+                  {decisionPlan.decision.householdNeeds.every((item) => item.unfulfilledUnits === 0) && <p className="text-xs text-emerald-700">Seçilen ihtiyaçların tamamı karşılandı.</p>}
+                </div>
+              </div>
+              <div>
+                <h3 className="mb-2 text-sm font-bold text-gray-900">Yakın tarihli stok partileri</h3>
+                {decisionPlan.decision.nearExpiryReviews.length === 0 ? <p className="text-xs text-gray-500">İnceleme gerektiren yakın tarihli parti bulunamadı.</p> : decisionPlan.decision.nearExpiryReviews.map((lot) => (
+                  <p key={lot.lotId} className="text-xs text-gray-700">{lot.lotCode} · {lot.availableUnits} adet · {lot.daysUntilExpiry} gün kaldı. {lot.action}</p>
+                ))}
+              </div>
+              <div>
+                <h3 className="mb-2 text-sm font-bold text-gray-900">Talep ve üretici tedarik önerileri</h3>
+                {decisionPlan.decision.procurementNeeds.length === 0 ? <p className="text-xs text-gray-500">Yeterli satış geçmişi bulunmadığı için tedarik tahmini üretilmedi.</p> : decisionPlan.decision.procurementNeeds.map((need) => (
+                  <div key={need.productId} className="border-t border-gray-100 py-2 text-xs text-gray-700">
+                    <p>Ürün {need.productId}: tahmini talep {need.forecastDemandUnits} · önerilen tedarik {need.suggestedProcurementUnits} · açık {need.uncoveredUnits}</p>
+                    {need.allocations.map((allocation, index) => <p key={index} className="mt-1 text-emerald-700">{allocation.quantity} adet · {allocation.isLocal ? "Yerel üretici" : "Tedarikçi"} · {allocation.leadTimeDays} gün teslimat</p>)}
+                  </div>
+                ))}
+              </div>
+              {decisionPlan.decision.warnings.length > 0 && (
+                <div className="border border-amber-200 bg-amber-50 p-3">
+                  <p className="text-xs font-bold text-amber-900">Veri ve güvenlik uyarıları</p>
+                  {decisionPlan.decision.warnings.map((warning, index) => <p key={index} className="mt-1 text-xs leading-5 text-amber-800">{warning}</p>)}
+                </div>
+              )}
+              <p className="border-t border-gray-100 pt-3 text-xs leading-5 text-gray-500">Bu çıktı bir planlama önerisidir; stok rezerve edilmedi ve sipariş oluşturulmadı. Tahmin, son 7 takvim gününün ortalamasıdır; doğruluğu henüz ölçülmemiştir.</p>
+            </div>
+          )}
+        </div>
         {cartError && <p role="alert" className="text-sm text-red-700">{cartError}</p>}
         {cartMessage && <p role="status" className="text-sm text-emerald-700">{cartMessage}</p>}
       </section>
