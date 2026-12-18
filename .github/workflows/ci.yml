@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, feature/pazora-surplus-merchant-ui]
   pull_request:
-    branches: [main]
+    branches: [main, feature/pazora-unified-decision-planning-ui]
 
 permissions:
   contents: read
