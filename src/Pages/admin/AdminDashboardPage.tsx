@@ -875,6 +875,186 @@ return (
       )}
     </section>
 
+    {/* iyzico settlement and bank reconciliation */}
+    <section className="space-y-5 border border-gray-200 bg-white p-5 sm:p-6">
+      <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+        <div>
+          <h2 className="text-lg font-semibold text-gray-950">iyzico mutabakat ve banka eşleştirme</h2>
+          <p className="mt-1 max-w-3xl text-sm leading-6 text-gray-500">
+            iyzico SFTP alanından indirdiğiniz settlement CSV dosyasını yükleyin. Sistem işlem satırlarını Pazora ödeme/iade kayıtlarıyla eşleştirir. Banka eşleşmesi, gerçek banka ekstresini kontrol ettikten sonra ayrıca onaylanır.
+          </p>
+        </div>
+        <span className="text-xs text-gray-500">{settlementBatches.length} mutabakat dosyası</span>
+      </div>
+
+      {settlementNotice && (
+        <div role="status" className="border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
+          {settlementNotice}
+        </div>
+      )}
+      {settlementError && (
+        <div role="alert" className="border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {settlementError}
+        </div>
+      )}
+
+      <div className="flex flex-col gap-3 border border-gray-200 bg-gray-50 p-4 sm:flex-row sm:items-end">
+        <label className="min-w-0 flex-1 text-xs font-semibold text-gray-700">
+          iyzico settlement CSV dosyası (maks. 10 MB)
+          <input
+            type="file"
+            accept=".csv,text/csv"
+            onChange={(event) => setSettlementFile(event.target.files?.[0] ?? null)}
+            className="mt-2 block w-full border border-gray-300 bg-white px-3 py-2 text-sm font-normal text-gray-700"
+          />
+        </label>
+        <button
+          type="button"
+          disabled={!settlementFile || settlementImporting}
+          onClick={() => void handleImportSettlementFile()}
+          className="shrink-0 bg-green-700 px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {settlementImporting ? "İçe aktarılıyor…" : "Dosyayı eşleştir"}
+        </button>
+      </div>
+
+      <p className="text-xs leading-5 text-amber-700">
+        Aynı dosya SHA-256 özetiyle yalnızca bir kez içe aktarılır. Eski B2C ödemelerinde ürün işlem kimliği yoksa satır otomatik eşleştirilmez. İçe aktarma banka hesabına para geçtiğini tek başına kanıtlamaz.
+      </p>
+
+      {settlementLoading ? (
+        <p className="py-6 text-sm text-gray-500">Mutabakat kayıtları yükleniyor…</p>
+      ) : settlementBatches.length === 0 ? (
+        <p className="border border-dashed border-gray-200 px-4 py-8 text-center text-sm text-gray-500">
+          Henüz iyzico settlement dosyası içe aktarılmadı.
+        </p>
+      ) : (
+        <div className="space-y-4">
+          {settlementBatches.map((batch) => {
+            const expectedAmount = batch.totalMerchantPayoutAmount ?? batch.netAmount;
+            const input = bankMatchInputs[batch.id] ?? {
+              reference: batch.bankReferenceCode ?? "",
+              amount: expectedAmount === null ? "" : expectedAmount.toFixed(2),
+              currency: batch.currency,
+              date: new Date().toISOString().slice(0, 10),
+            };
+            return (
+              <div key={batch.id} className="border border-gray-200 p-4">
+                <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-start">
+                  <div className="min-w-0">
+                    <p className="break-all text-sm font-semibold text-gray-900">{batch.fileName}</p>
+                    <p className="mt-1 text-xs text-gray-500">
+                      {formatSellerDate(batch.importedAtUtc)} · {batch.rowCount} işlem · {batch.currency}
+                    </p>
+                    <p className="mt-2 text-xs text-gray-500">
+                      SHA-256: <span className="break-all font-mono">{batch.fileSha256}</span>
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2 text-xs font-semibold">
+                    <span className="border border-gray-200 bg-gray-50 px-2.5 py-1.5 text-gray-700">
+                      iyzico: {batch.providerReconciliationStatus}
+                    </span>
+                    <span className={`border px-2.5 py-1.5 ${batch.bankReconciliationStatus === "Matched" ? "border-green-200 bg-green-50 text-green-700" : "border-amber-200 bg-amber-50 text-amber-700"}`}>
+                      Banka: {batch.bankReconciliationStatus}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <div className="bg-gray-50 p-3">
+                    <p className="text-xs text-gray-500">Eşleşen</p>
+                    <p className="mt-1 text-lg font-semibold text-green-700">{batch.matchedCount}</p>
+                  </div>
+                  <div className="bg-gray-50 p-3">
+                    <p className="text-xs text-gray-500">Eşleşmeyen</p>
+                    <p className="mt-1 text-lg font-semibold text-amber-700">{batch.unmatchedCount}</p>
+                  </div>
+                  <div className="bg-gray-50 p-3">
+                    <p className="text-xs text-gray-500">Farklı kayıt</p>
+                    <p className="mt-1 text-lg font-semibold text-red-700">{batch.discrepancyCount}</p>
+                  </div>
+                  <div className="bg-gray-50 p-3">
+                    <p className="text-xs text-gray-500">Beklenen ödeme</p>
+                    <p className="mt-1 text-lg font-semibold text-gray-950">
+                      {expectedAmount === null ? "—" : formatSellerCurrency(expectedAmount, batch.currency)}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-4 border-t border-gray-100 pt-4">
+                  <p className="mb-3 text-sm font-semibold text-gray-900">Banka ekstresiyle doğrula</p>
+                  {batch.bankReconciliationStatus === "Matched" ? (
+                    <p className="text-sm text-green-700">
+                      Banka referansı {batch.bankStatementReference} · {batch.bankStatementAmount === null ? "—" : formatSellerCurrency(batch.bankStatementAmount, batch.bankStatementCurrency ?? batch.currency)} · {batch.bankStatementDateUtc ? formatSellerDate(batch.bankStatementDateUtc) : "—"}
+                    </p>
+                  ) : (
+                    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+                      <input
+                        value={input.reference}
+                        onChange={(event) => setBankMatchInputs((current) => ({
+                          ...current,
+                          [batch.id]: { ...input, reference: event.target.value },
+                        }))}
+                        placeholder="Banka referansı"
+                        aria-label="Banka referansı"
+                        className="min-w-0 border border-gray-300 px-2.5 py-2 text-sm"
+                      />
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={input.amount}
+                        onChange={(event) => setBankMatchInputs((current) => ({
+                          ...current,
+                          [batch.id]: { ...input, amount: event.target.value },
+                        }))}
+                        placeholder="Tutar"
+                        aria-label="Banka tutarı"
+                        className="min-w-0 border border-gray-300 px-2.5 py-2 text-sm"
+                      />
+                      <input
+                        value={input.currency}
+                        onChange={(event) => setBankMatchInputs((current) => ({
+                          ...current,
+                          [batch.id]: { ...input, currency: event.target.value },
+                        }))}
+                        maxLength={3}
+                        aria-label="Banka para birimi"
+                        className="min-w-0 border border-gray-300 px-2.5 py-2 text-sm uppercase"
+                      />
+                      <input
+                        type="date"
+                        value={input.date}
+                        onChange={(event) => setBankMatchInputs((current) => ({
+                          ...current,
+                          [batch.id]: { ...input, date: event.target.value },
+                        }))}
+                        aria-label="Banka ekstresi tarihi"
+                        className="min-w-0 border border-gray-300 px-2.5 py-2 text-sm"
+                      />
+                      <button
+                        type="button"
+                        disabled={bankMatchBusyId !== null || !batch.bankReferenceCode}
+                        onClick={() => void handleConfirmBankMatch(batch)}
+                        className="bg-gray-900 px-3 py-2 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        {bankMatchBusyId === batch.id ? "Kaydediliyor…" : "Banka eşleşmesini doğrula"}
+                      </button>
+                    </div>
+                  )}
+                  {!batch.bankReferenceCode && (
+                    <p className="mt-2 text-xs text-amber-700">
+                      Bu dosyanın özetinde banka referansı bulunmadığı için otomatik banka eşleşmesi açılamaz.
+                    </p>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+
     {/* B2C item-level refund management */}
     <section className="space-y-5 border border-gray-200 bg-white p-5 sm:p-6">
       <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
