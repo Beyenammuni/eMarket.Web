@@ -782,6 +782,139 @@ return (
       )}
     </section>
 
+    {/* B2C item-level refund management */}
+    <section className="space-y-5 border border-gray-200 bg-white p-5 sm:p-6">
+      <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+        <div>
+          <h2 className="text-lg font-semibold text-gray-950">B2C ürün bazlı iade yönetimi</h2>
+          <p className="mt-1 text-sm text-gray-500">
+            Her ürün için iyzico paymentTransactionId ve kalan iade bakiyesi üzerinden işlem yapın.
+          </p>
+        </div>
+        <span className="text-xs text-gray-500">
+          {b2cRefundManagement?.refundHistory.length ?? 0} son iade kaydı
+        </span>
+      </div>
+
+      {b2cRefundNotice && (
+        <div role="status" className="border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
+          {b2cRefundNotice}
+        </div>
+      )}
+      {b2cRefundError && (
+        <div role="alert" className="border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {b2cRefundError}
+        </div>
+      )}
+
+      {b2cRefundLoading ? (
+        <p className="py-6 text-sm text-gray-500">B2C iade bakiyeleri yükleniyor…</p>
+      ) : !b2cRefundManagement || b2cRefundManagement.refundableItems.length === 0 ? (
+        <p className="border border-dashed border-gray-200 px-4 py-8 text-center text-sm text-gray-500">
+          Şu anda iade edilebilir B2C ürün ödemesi bulunmuyor. Eski ödemelerde ürün işlem kimliği kayıtlı değilse iade burada açılmaz.
+        </p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-gray-200 text-left text-sm">
+            <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
+              <tr>
+                <th className="px-3 py-3 font-semibold">Sipariş / Ürün</th>
+                <th className="px-3 py-3 text-right font-semibold">Ödenen</th>
+                <th className="px-3 py-3 text-right font-semibold">İade / Bekleyen</th>
+                <th className="px-3 py-3 text-right font-semibold">Kalan</th>
+                <th className="px-3 py-3 font-semibold">İade tutarı</th>
+                <th className="px-3 py-3 text-right font-semibold">İşlem</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {b2cRefundManagement.refundableItems.map((item) => (
+                <tr key={item.providerTransactionId}>
+                  <td className="px-3 py-3">
+                    <p className="font-medium text-gray-900">{item.orderId}</p>
+                    <p className="mt-1 text-xs text-gray-500">Ürün: {item.itemId}</p>
+                    <p className="mt-1 text-[11px] text-gray-400">{item.providerTransactionId}</p>
+                  </td>
+                  <td className="px-3 py-3 text-right tabular-nums text-gray-700">
+                    {formatSellerCurrency(item.originalPaidAmount, item.currency)}
+                  </td>
+                  <td className="px-3 py-3 text-right tabular-nums text-gray-600">
+                    {formatSellerCurrency(item.reservedOrRefundedAmount, item.currency)}
+                  </td>
+                  <td className="px-3 py-3 text-right font-semibold tabular-nums text-gray-950">
+                    {formatSellerCurrency(item.refundableAmount, item.currency)}
+                  </td>
+                  <td className="px-3 py-3">
+                    <input
+                      type="number"
+                      min="0.01"
+                      max={item.refundableAmount}
+                      step="0.01"
+                      value={b2cRefundAmounts[item.providerTransactionId] ?? item.refundableAmount.toFixed(2)}
+                      onChange={(event) => setB2cRefundAmounts((current) => ({
+                        ...current,
+                        [item.providerTransactionId]: event.target.value,
+                      }))}
+                      className="w-32 border border-gray-300 px-2 py-2 text-right tabular-nums outline-none focus:border-green-600"
+                      aria-label={`B2C iade tutarı ${item.orderId} ${item.itemId}`}
+                    />
+                  </td>
+                  <td className="px-3 py-3 text-right">
+                    <button
+                      type="button"
+                      disabled={b2cRefundBusyId !== null}
+                      onClick={() => void handleCreateB2CRefund(item)}
+                      className="border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {b2cRefundBusyId === item.providerTransactionId ? "İşleniyor…" : "Ürünü iade et"}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <div>
+        <h3 className="mb-3 text-sm font-semibold text-gray-900">B2C iade geçmişi</h3>
+        {b2cRefundLoading ? (
+          <p className="py-4 text-sm text-gray-500">İade geçmişi yükleniyor…</p>
+        ) : !b2cRefundManagement || b2cRefundManagement.refundHistory.length === 0 ? (
+          <p className="py-4 text-sm text-gray-500">Henüz B2C iade denemesi bulunmuyor.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-gray-200 text-left text-sm">
+              <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
+                <tr>
+                  <th className="px-3 py-3 font-semibold">Sipariş / İşlem</th>
+                  <th className="px-3 py-3 text-right font-semibold">Tutar</th>
+                  <th className="px-3 py-3 font-semibold">Durum</th>
+                  <th className="px-3 py-3 font-semibold">iyzico referansı</th>
+                  <th className="px-3 py-3 font-semibold">Tarih</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {b2cRefundManagement.refundHistory.map((refund) => (
+                  <tr key={refund.refundId}>
+                    <td className="px-3 py-3">
+                      <p className="font-medium text-gray-900">{refund.orderId}</p>
+                      <p className="mt-1 text-xs text-gray-400">{refund.providerTransactionId ?? "İşlem kimliği yok"}</p>
+                    </td>
+                    <td className="px-3 py-3 text-right tabular-nums text-gray-700">
+                      {formatSellerCurrency(refund.amount, refund.currency)}
+                    </td>
+                    <td className="px-3 py-3 text-gray-700">{refund.status}</td>
+                    <td className="px-3 py-3 text-xs text-gray-500">{refund.providerReference ?? refund.errorCode ?? "—"}</td>
+                    <td className="px-3 py-3 text-gray-600">{formatSellerDate(refund.createdAtUtc)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </section>
+
     {/* B2B refund management */}
     <section className="space-y-5 border border-gray-200 bg-white p-5 sm:p-6">
       <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
