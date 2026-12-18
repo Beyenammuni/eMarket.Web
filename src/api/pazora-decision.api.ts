@@ -113,3 +113,113 @@ export async function createPazoraDecisionPlan(
   );
   return data;
 }
+
+export interface PazoraSellerBranch {
+  id: string;
+  name: string;
+  city: string;
+  district: string;
+  isMain: boolean;
+  isActive: boolean;
+}
+
+export interface PazoraInventoryLot {
+  id: string;
+  branchId: string;
+  productId: string;
+  lotCode: string;
+  receivedAtUtc: string;
+  expiryDate: string | null;
+  quantityReceived: number;
+  quantityRemaining: number;
+  reservedQuantity: number;
+  availableQuantity: number;
+  storageCondition: string | null;
+  storageVerifiedAtUtc: string | null;
+  isBlocked: boolean;
+  blockReason: string | null;
+}
+
+export interface PazoraProducerOffer {
+  id: string;
+  productId: string;
+  availableUnits: number;
+  unitPrice: number;
+  currency: string;
+  leadTimeDays: number;
+  isLocal: boolean;
+  isVerified: boolean;
+  verifiedAtUtc: string | null;
+}
+
+export async function getPazoraSellerBranches(businessId: string): Promise<PazoraSellerBranch[]> {
+  const { data } = await apiClient.get<PazoraSellerBranch[]>(
+    `/api/businesses/${businessId}/branches`
+  );
+  return data;
+}
+
+export async function getPazoraInventoryLots(
+  businessId: string,
+  branchId?: string
+): Promise<PazoraInventoryLot[]> {
+  const { data } = await apiClient.get<{ businessId: string; lots: PazoraInventoryLot[] }>(
+    "/api/seller/inventory/lots",
+    { params: { businessId, ...(branchId ? { branchId } : {}) } }
+  );
+  return data.lots;
+}
+
+export async function receivePazoraInventoryLot(request: {
+  businessId: string;
+  branchId: string;
+  productId: string;
+  lotCode: string;
+  quantity: number;
+  expiryDate: string | null;
+  storageCondition: string | null;
+  variantId: string | null;
+}): Promise<void> {
+  await apiClient.post("/api/seller/inventory/lots", request);
+}
+
+export async function verifyPazoraInventoryLotStorage(
+  lotId: string,
+  businessId: string,
+  verificationNote: string
+): Promise<void> {
+  await apiClient.post(
+    `/api/seller/inventory/lots/${lotId}/verify-storage`,
+    { verificationNote },
+    { params: { businessId } }
+  );
+}
+
+export async function blockPazoraInventoryLot(
+  lotId: string,
+  businessId: string,
+  reason: string
+): Promise<void> {
+  await apiClient.post(
+    `/api/seller/inventory/lots/${lotId}/block`,
+    { reason },
+    { params: { businessId } }
+  );
+}
+
+export async function getPazoraProducerOffers(businessId: string): Promise<PazoraProducerOffer[]> {
+  const { data } = await apiClient.get<{ businessId: string; offers: PazoraProducerOffer[] }>(
+    "/api/seller/producers/offers",
+    { params: { businessId } }
+  );
+  return data.offers;
+}
+
+export async function createPazoraProducerOffer(request: {
+  businessId: string;
+  productId: string;
+  availableUnits: number;
+  leadTimeDays: number;
+}): Promise<void> {
+  await apiClient.post("/api/seller/producers/offers", request);
+}
