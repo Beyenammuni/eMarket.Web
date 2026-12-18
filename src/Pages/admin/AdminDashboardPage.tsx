@@ -46,6 +46,8 @@ import {
   importIyzicoSettlementFile,
   confirmIyzicoBankSettlementMatch,
   type IyzicoSettlementBatchSummary,
+  getIyzicoSettlementBatch,
+  type IyzicoSettlementBatchDetail,
 } from "../../api/admin-dashboard.api";
 import PazoraLogo from "../../components/brand/PazoraLogo";
 
@@ -114,6 +116,9 @@ const [settlementFile, setSettlementFile] = useState<File | null>(null);
 const [settlementImporting, setSettlementImporting] = useState(false);
 const [bankMatchInputs, setBankMatchInputs] = useState<Record<string, { reference: string; amount: string; currency: string; date: string }>>({});
 const [bankMatchBusyId, setBankMatchBusyId] = useState<string | null>(null);
+const [expandedSettlementBatchId, setExpandedSettlementBatchId] = useState<string | null>(null);
+const [settlementDetails, setSettlementDetails] = useState<Record<string, IyzicoSettlementBatchDetail>>({});
+const [settlementDetailLoadingId, setSettlementDetailLoadingId] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -639,6 +644,25 @@ const handleConfirmBankMatch = async (batch: IyzicoSettlementBatchSummary) => {
     setSettlementError(error.response?.data?.error ?? "Banka mutabakatı kaydedilemedi.");
   } finally {
     setBankMatchBusyId(null);
+  }
+};
+
+const handleToggleSettlementDetails = async (batchId: string) => {
+  if (expandedSettlementBatchId === batchId) {
+    setExpandedSettlementBatchId(null);
+    return;
+  }
+  setExpandedSettlementBatchId(batchId);
+  if (settlementDetails[batchId]) return;
+
+  setSettlementDetailLoadingId(batchId);
+  try {
+    const detail = await getIyzicoSettlementBatch(batchId);
+    setSettlementDetails((current) => ({ ...current, [batchId]: detail }));
+  } catch {
+    setSettlementError("Mutabakat satırlarının ayrıntıları yüklenemedi.");
+  } finally {
+    setSettlementDetailLoadingId(null);
   }
 };
 
