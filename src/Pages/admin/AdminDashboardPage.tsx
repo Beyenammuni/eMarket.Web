@@ -365,6 +365,7 @@ const getSellerPaymentStatus = (status: string) => {
     Pending: "Bekliyor",
     Failed: "Başarısız",
     Cancelled: "İptal edildi",
+    Refunded: "İade edildi",
   };
 
   return statuses[status] ?? status;
@@ -1831,25 +1832,26 @@ return (
           <th className="px-6 py-4">Durum</th>
           <th className="px-6 py-4">Ödeme Tarihi</th>
           <th className="px-6 py-4">Doğrulama Tarihi</th>
+          <th className="px-6 py-4 text-right">İşlem</th>
         </tr>
       </thead>
 
       <tbody className="divide-y divide-gray-100">
         {sellerPlansLoading ? (
           <tr>
-            <td colSpan={6} className="px-6 py-12 text-center text-gray-500">
+            <td colSpan={7} className="px-6 py-12 text-center text-gray-500">
               Ödeme kayıtları yükleniyor...
             </td>
           </tr>
         ) : sellerPlansError ? (
           <tr>
-            <td colSpan={6} className="px-6 py-12 text-center text-red-600">
+            <td colSpan={7} className="px-6 py-12 text-center text-red-600">
               Ödeme kayıtları yüklenemedi.
             </td>
           </tr>
         ) : sellerPayments.length === 0 ? (
           <tr>
-            <td colSpan={6} className="px-6 py-12 text-center">
+            <td colSpan={7} className="px-6 py-12 text-center">
               <div className="mx-auto flex h-12 w-12 items-center justify-center bg-green-50 text-green-700">
                 <CreditCard size={22} />
               </div>
@@ -1908,6 +1910,17 @@ return (
                     ? formatSellerDate(payment.verifiedAt)
                     : "—"}
                 </td>
+                <td className="px-6 py-4 text-right">
+                  <button
+                    type="button"
+                    disabled={payment.status.toLowerCase() !== "paid" || sellerPlanRefundBusyId !== null}
+                    onClick={() => void handleCreateSellerPlanRefund(payment)}
+                    className="border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    {sellerPlanRefundBusyId === payment.id ? "İşleniyor…" :
+                      payment.status.toLowerCase() === "refunded" ? "İade edildi" : "Tam iade"}
+                  </button>
+                </td>
               </tr>
             );
           })
@@ -1921,6 +1934,63 @@ return (
       Toplam kayıt: {sellerPayments.length} · Pazora Pro abonelik ödemeleri
     </p>
   </div>
+</section>
+
+<section className="space-y-4 border border-gray-200 bg-white p-5 sm:p-6">
+  <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+    <div>
+      <h2 className="text-lg font-semibold text-gray-950">Pazora Pro iade geçmişi</h2>
+      <p className="mt-1 text-sm text-gray-500">
+        Tamamı iyzico tarafından onaylanan Pro ödeme iadeleri ve erişim iptalleri.
+      </p>
+    </div>
+    <span className="text-xs text-gray-500">{sellerPlanRefunds.length} iade kaydı</span>
+  </div>
+  {sellerPlanRefundNotice && (
+    <div role="status" className="border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
+      {sellerPlanRefundNotice}
+    </div>
+  )}
+  {sellerPlanRefundError && (
+    <div role="alert" className="border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+      {sellerPlanRefundError}
+    </div>
+  )}
+  {sellerPlanRefundLoading ? (
+    <p className="py-5 text-sm text-gray-500">Pazora Pro iade kayıtları yükleniyor…</p>
+  ) : sellerPlanRefunds.length === 0 ? (
+    <p className="py-5 text-sm text-gray-500">Henüz Pazora Pro iadesi bulunmuyor.</p>
+  ) : (
+    <div className="overflow-x-auto">
+      <table className="min-w-full divide-y divide-gray-200 text-left text-sm">
+        <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
+          <tr>
+            <th className="px-3 py-3 font-semibold">Mağaza</th>
+            <th className="px-3 py-3 text-right font-semibold">Tutar</th>
+            <th className="px-3 py-3 font-semibold">Durum</th>
+            <th className="px-3 py-3 font-semibold">iyzico referansı</th>
+            <th className="px-3 py-3 font-semibold">Tarih</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-gray-100">
+          {sellerPlanRefunds.map((refund) => (
+            <tr key={refund.id}>
+              <td className="px-3 py-3">
+                <p className="font-medium text-gray-900">{refund.businessName}</p>
+                <p className="mt-1 text-xs text-gray-400">{refund.sellerPlanPaymentId}</p>
+              </td>
+              <td className="px-3 py-3 text-right tabular-nums text-gray-700">
+                {formatSellerCurrency(refund.amount, refund.currency)}
+              </td>
+              <td className="px-3 py-3 text-gray-700">{refund.status}</td>
+              <td className="px-3 py-3 text-xs text-gray-500">{refund.providerReference ?? refund.errorCode ?? "—"}</td>
+              <td className="px-3 py-3 text-gray-600">{formatSellerDate(refund.createdAtUtc)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )}
 </section>
 
   </div>
