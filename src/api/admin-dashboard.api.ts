@@ -338,3 +338,91 @@ export async function createB2BPurchaseOrderRefund(
   );
   return response.data;
 }
+
+
+export interface B2CRefundableItem {
+  paymentId: string;
+  orderId: string;
+  itemId: string;
+  providerTransactionId: string;
+  originalPaidAmount: number;
+  reservedOrRefundedAmount: number;
+  refundableAmount: number;
+  currency: string;
+  paymentCreatedAtUtc: string;
+}
+
+export interface B2CRefundHistoryItem {
+  refundId: string;
+  paymentId: string;
+  orderId: string;
+  providerTransactionId: string | null;
+  amount: number;
+  currency: string;
+  status: string;
+  providerReference: string | null;
+  errorCode: string | null;
+  platformCommissionReversalAmount: number;
+  createdAtUtc: string;
+  completedAtUtc: string | null;
+}
+
+export interface B2CRefundManagementResponse {
+  refundableItems: B2CRefundableItem[];
+  refundHistory: B2CRefundHistoryItem[];
+}
+
+export async function getB2CRefundManagement(
+  take = 50
+): Promise<B2CRefundManagementResponse> {
+  const response = await apiClient.get<B2CRefundManagementResponse>(
+    "/api/admin/b2c/refunds",
+    { params: { take } }
+  );
+  return response.data;
+}
+
+export async function createB2CPaymentRefund(
+  paymentId: string,
+  providerTransactionId: string,
+  amount: number,
+  idempotencyKey: string
+): Promise<{ id: string; status: string; amount: number; currency: string }> {
+  const response = await apiClient.post(
+    `/api/admin/b2c/payments/${paymentId}/refunds`,
+    { providerTransactionId, amount, idempotencyKey }
+  );
+  return response.data;
+}
+
+export interface SellerPlanRefundHistoryItem {
+  id: string;
+  sellerPlanPaymentId: string;
+  businessId: string;
+  businessName: string;
+  amount: number;
+  currency: string;
+  status: string;
+  providerReference: string | null;
+  errorCode: string | null;
+  createdAtUtc: string;
+  completedAtUtc: string | null;
+}
+
+export async function getSellerPlanRefunds(): Promise<SellerPlanRefundHistoryItem[]> {
+  const response = await apiClient.get<SellerPlanRefundHistoryItem[]>(
+    "/api/admin/seller-plan-management/refunds"
+  );
+  return response.data;
+}
+
+export async function createSellerPlanRefund(
+  paymentId: string,
+  idempotencyKey: string
+): Promise<{ id: string; status: string; amount: number; currency: string }> {
+  const response = await apiClient.post(
+    `/api/admin/seller-plan-management/payments/${paymentId}/refund`,
+    { idempotencyKey }
+  );
+  return response.data;
+}
