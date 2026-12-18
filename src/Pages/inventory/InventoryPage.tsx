@@ -616,7 +616,7 @@ useEffect(() => {
                 </div>
               ))}
             </div>}
-          {lots.some((lot) => !lot.storageVerifiedAtUtc && !lot.isBlocked) && (
+          {lots.some((lot) => !lot.isBlocked) && (
             <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
               <label>
                 <span className="mb-1 block text-xs font-medium text-gray-600">Depolama doğrulama notu</span>
