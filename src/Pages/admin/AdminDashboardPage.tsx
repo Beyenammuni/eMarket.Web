@@ -26,6 +26,11 @@ import {
   type SellerPlanSubscription,
   type SellerPlanPayment,
   type AdminDashboardResponse,
+  getB2BCommissionPolicy,
+  updateB2BCommissionPolicy,
+  type B2BCommissionPolicy,
+  getPlatformRevenueSummary,
+  type PlatformRevenueSummary,
 } from "../../api/admin-dashboard.api";
 import PazoraLogo from "../../components/brand/PazoraLogo";
 
@@ -57,6 +62,15 @@ const [sellerPayments, setSellerPayments] =
   useState<SellerPlanPayment[]>([]);
 const [sellerPlansLoading, setSellerPlansLoading] = useState(true);
 const [sellerPlansError, setSellerPlansError] = useState<string | null>(null);
+const [b2bPolicy, setB2bPolicy] = useState<B2BCommissionPolicy | null>(null);
+const [b2bRateInput, setB2bRateInput] = useState("");
+const [b2bPolicyLoading, setB2bPolicyLoading] = useState(true);
+const [b2bPolicySaving, setB2bPolicySaving] = useState(false);
+const [b2bPolicyError, setB2bPolicyError] = useState<string | null>(null);
+const [b2bPolicyNotice, setB2bPolicyNotice] = useState<string | null>(null);
+const [platformRevenue, setPlatformRevenue] = useState<PlatformRevenueSummary | null>(null);
+const [platformRevenueLoading, setPlatformRevenueLoading] = useState(true);
+const [platformRevenueError, setPlatformRevenueError] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -127,6 +141,69 @@ useEffect(() => {
     cancelled = true;
   };
 }, []);
+
+
+useEffect(() => {
+  let cancelled = false;
+  async function loadB2BCommissionPolicy() {
+    try {
+      setB2bPolicyLoading(true);
+      const policy = await getB2BCommissionPolicy();
+      if (!cancelled) {
+        setB2bPolicy(policy);
+        setB2bRateInput(policy ? String(policy.rate) : "");
+      }
+    } catch {
+      if (!cancelled) setB2bPolicyError("B2B komisyon politikası yüklenemedi.");
+    } finally {
+      if (!cancelled) setB2bPolicyLoading(false);
+    }
+  }
+  void loadB2BCommissionPolicy();
+  return () => { cancelled = true; };
+}, []);
+
+
+useEffect(() => {
+  let cancelled = false;
+  async function loadPlatformRevenue() {
+    try {
+      setPlatformRevenueLoading(true);
+      setPlatformRevenueError(null);
+      const to = new Date();
+      const from = new Date(to.getTime() - 30 * 24 * 60 * 60 * 1000);
+      const summary = await getPlatformRevenueSummary(from.toISOString(), to.toISOString());
+      if (!cancelled) setPlatformRevenue(summary);
+    } catch {
+      if (!cancelled) setPlatformRevenueError("Gelir defteri özeti yüklenemedi.");
+    } finally {
+      if (!cancelled) setPlatformRevenueLoading(false);
+    }
+  }
+  void loadPlatformRevenue();
+  return () => { cancelled = true; };
+}, []);
+
+const handleSaveB2BCommissionPolicy = async () => {
+  const rate = Number(b2bRateInput);
+  if (!Number.isFinite(rate) || rate < 0 || rate > 100) {
+    setB2bPolicyError("Komisyon oranı 0 ile 100 arasında olmalıdır.");
+    return;
+  }
+  setB2bPolicySaving(true);
+  setB2bPolicyError(null);
+  setB2bPolicyNotice(null);
+  try {
+    const policy = await updateB2BCommissionPolicy(rate);
+    setB2bPolicy(policy);
+    setB2bRateInput(String(policy.rate));
+    setB2bPolicyNotice("Yeni B2B komisyon politikası kaydedildi. Önceki siparişlerin oranı değişmedi.");
+  } catch {
+    setB2bPolicyError("B2B komisyon oranı kaydedilemedi.");
+  } finally {
+    setB2bPolicySaving(false);
+  }
+};
 
   const formatCurrency = (amount: number) =>
     amount.toLocaleString("tr-TR", {
@@ -304,6 +381,151 @@ return (
 
       <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full border border-white/10" />
       <div className="pointer-events-none absolute -right-4 -top-12 h-52 w-52 rounded-full border border-white/10" />
+    </section>
+
+
+    {/* B2B commission policy */}
+    <section className="border border-gray-200 bg-white p-5 sm:p-6">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="max-w-2xl">
+          <div className="flex items-center gap-2">
+            <Truck size={19} className="text-green-700" />
+            <h2 className="text-lg font-semibold text-gray-950">B2B tedarik komisyonu</h2>
+          </div>
+          <p className="mt-2 text-sm leading-6 text-gray-500">
+            Tedarikçi ile mağaza arasındaki yeni satın alma siparişlerine uygulanacak platform komisyonunu belirleyin.
+            Her sipariş kullanılan oranı ve politika sürümünü saklar; bu değişiklik geçmiş siparişleri etkilemez.
+          </p>
+          <p className="mt-2 text-xs text-amber-700">
+            Komisyon tutarı, teslim alınan ürünler üzerinden hesaplanır. Ödeme doğrulanmadan platform geliri olarak kabul edilmez.
+          </p>
+        </div>
+        <div className="w-full max-w-md">
+          <label className="block text-xs font-semibold text-gray-600">
+            B2B komisyon oranı (%)
+            <div className="mt-2 flex gap-2">
+              <input
+                type="number"
+                min="0"
+                max="100"
+                step="0.01"
+                value={b2bRateInput}
+                onChange={(event) => setB2bRateInput(event.target.value)}
+                disabled={b2bPolicySaving || b2bPolicyLoading}
+                placeholder="Örn. 2"
+                className="min-w-0 flex-1 border border-gray-300 px-3 py-2.5 text-sm text-gray-900 outline-none focus:border-green-700"
+              />
+              <button
+                type="button"
+                onClick={() => void handleSaveB2BCommissionPolicy()}
+                disabled={b2bPolicySaving || b2bPolicyLoading || !b2bRateInput.trim()}
+                className="shrink-0 bg-green-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+              >
+                {b2bPolicySaving ? "Kaydediliyor…" : b2bPolicy ? "Oranı güncelle" : "Oranı etkinleştir"}
+              </button>
+            </div>
+          </label>
+          <p className="mt-2 text-xs text-gray-500">
+            {b2bPolicyLoading ? "Mevcut politika yükleniyor…" :
+              b2bPolicy ? `Aktif oran: %${b2bPolicy.rate} · ${new Date(b2bPolicy.effectiveFromUtc).toLocaleString("tr-TR")}` :
+              "Henüz aktif politika yok. Oran tanımlanana kadar B2B satın alma talepleri oluşturulamaz."}
+          </p>
+        </div>
+      </div>
+      {b2bPolicyError && <p role="alert" className="mt-3 text-sm text-red-700">{b2bPolicyError}</p>}
+      {b2bPolicyNotice && <p role="status" className="mt-3 text-sm text-green-700">{b2bPolicyNotice}</p>}
+    </section>
+
+
+    {/* Unified platform revenue ledger */}
+    <section className="space-y-5 border border-gray-200 bg-white p-5 sm:p-6">
+      <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+        <div>
+          <div className="flex items-center gap-2">
+            <ChartNoAxesCombined size={19} className="text-green-700" />
+            <h2 className="text-lg font-semibold text-gray-950">Pazora gelir defteri</h2>
+          </div>
+          <p className="mt-1 text-sm text-gray-500">
+            Son 30 günün doğrulanmış platform gelirleri. Tutarlar para birimine göre ayrı gösterilir.
+          </p>
+        </div>
+        <span className="text-xs text-gray-500">
+          {platformRevenue ? `${platformRevenue.entryCount} finansal kayıt` : ""}
+        </span>
+      </div>
+
+      {platformRevenueLoading ? (
+        <p className="py-6 text-sm text-gray-500">Gelir kayıtları yükleniyor…</p>
+      ) : platformRevenueError ? (
+        <p role="alert" className="py-4 text-sm text-red-700">{platformRevenueError}</p>
+      ) : !platformRevenue || platformRevenue.byCurrency.length === 0 ? (
+        <p className="py-6 text-sm text-gray-500">
+          Bu dönemde gelir defterine kaydedilmiş doğrulanmış gelir bulunmuyor.
+        </p>
+      ) : (
+        <>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {platformRevenue.byCurrency.map((item) => (
+              <div key={item.currency} className="border border-gray-200 p-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                  Net platform geliri · {item.currency}
+                </p>
+                <p className="mt-2 text-2xl font-semibold text-gray-950">
+                  {formatSellerCurrency(item.netRevenue, item.currency)}
+                </p>
+                <div className="mt-3 space-y-1 text-xs text-gray-500">
+                  <p>Brüt platform geliri: {formatSellerCurrency(item.recognizedRevenue, item.currency)}</p>
+                  <p>İade/ters kayıt: {formatSellerCurrency(item.reversedRevenue, item.currency)}</p>
+                  <p>İşlem hacmi: {formatSellerCurrency(item.grossTransactionValue, item.currency)}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-gray-200 text-left text-sm">
+              <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
+                <tr>
+                  <th className="px-3 py-3 font-semibold">Gelir kaynağı</th>
+                  <th className="px-3 py-3 font-semibold">Para birimi</th>
+                  <th className="px-3 py-3 text-right font-semibold">Kayıt</th>
+                  <th className="px-3 py-3 text-right font-semibold">Brüt gelir</th>
+                  <th className="px-3 py-3 text-right font-semibold">İade</th>
+                  <th className="px-3 py-3 text-right font-semibold">Net gelir</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {platformRevenue.byCategory.map((item) => (
+                  <tr key={item.category + item.currency}>
+                    <td className="px-3 py-3 font-medium text-gray-800">
+                      {item.category === "B2CMarketplaceCommission" ? "B2C komisyonu" :
+                       item.category === "B2BSupplierCommission" ? "B2B tedarik komisyonu" :
+                       item.category === "SellerProSubscription" ? "Pazora Pro aboneliği" :
+                       item.category === "AdvancedAnalyticsSubscription" ? "Gelişmiş analiz" :
+                       item.category === "LogisticsServiceFee" ? "Lojistik hizmeti" : item.category}
+                    </td>
+                    <td className="px-3 py-3 text-gray-600">{item.currency}</td>
+                    <td className="px-3 py-3 text-right tabular-nums text-gray-600">{item.entries}</td>
+                    <td className="px-3 py-3 text-right tabular-nums text-gray-700">
+                      {formatSellerCurrency(item.recognizedRevenue, item.currency)}
+                    </td>
+                    <td className="px-3 py-3 text-right tabular-nums text-gray-600">
+                      {formatSellerCurrency(item.reversedRevenue, item.currency)}
+                    </td>
+                    <td className="px-3 py-3 text-right font-semibold tabular-nums text-gray-950">
+                      {formatSellerCurrency(item.netRevenue, item.currency)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-xs leading-5 text-amber-700">
+            Bu rapor tahsilatı doğrulanmış ve deftere kaydedilmiş platform gelirlerini gösterir; banka mutabakatı,
+            iyzico kesintileri ve henüz ödeme alınmamış B2B komisyonları bu toplama dahil değildir.
+          </p>
+        </>
+      )}
     </section>
 
     {/* Loading */}

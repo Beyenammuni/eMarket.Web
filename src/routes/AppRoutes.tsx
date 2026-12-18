@@ -36,6 +36,7 @@ import SellerPlansPage from "../Pages/businesses/SellerPlansPage";
 import StaffPage from "../Pages/staff/StaffPage";
 import PromotionsPage from "../Pages/promotions/PromotionsPage";
 import NutritionAiPage from "../Pages/nutrition-ai/NutritionAiPage";
+import B2BProcurementPage from "../Pages/procurement/B2BProcurementPage";
 function SuperAdminRoute() {
   const { role } = useAuth();
 
@@ -211,6 +212,10 @@ export default function AppRoutes() {
             <Route
               path="/inventory"
               element={<InventoryPage />}
+            />
+            <Route
+              path="/procurement"
+              element={<B2BProcurementPage />}
             />
             <Route
               path="/surplus-opportunities"

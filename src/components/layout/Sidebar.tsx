@@ -16,6 +16,7 @@ import {
   TicketPercent,
   ShieldCheck,
   BookOpen,
+  Truck,
 } from "lucide-react";
 
 import { useEffect } from "react";
@@ -47,6 +48,12 @@ const sellerMenuItems = [
     label: "Siparişler",
     description: "Sipariş ve satış yönetimi",
     icon: ShoppingCart,
+  },
+  {
+    to: "/procurement",
+    label: "Tedarik ve Satın Alma",
+    description: "B2B tedarikçi ve sipariş yönetimi",
+    icon: Truck,
   },
   {
     to: "/inventory",

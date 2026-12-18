@@ -223,3 +223,67 @@ export async function getCurrentSellerPlanSubscription(
     throw error;
   }
 }
+export interface B2BCommissionPolicy {
+  id: string;
+  rate: number;
+  effectiveFromUtc: string;
+  createdAtUtc: string;
+  createdByUserId: string;
+}
+
+export async function getB2BCommissionPolicy(): Promise<B2BCommissionPolicy | null> {
+  try {
+    const response = await apiClient.get<B2BCommissionPolicy>(
+      "/api/admin/marketplace/b2b-commission-policy"
+    );
+    return response.data;
+  } catch (error: any) {
+    if (error.response?.status === 404) return null;
+    throw error;
+  }
+}
+
+export async function updateB2BCommissionPolicy(rate: number): Promise<B2BCommissionPolicy> {
+  const response = await apiClient.put<B2BCommissionPolicy>(
+    "/api/admin/marketplace/b2b-commission-policy",
+    { rate }
+  );
+  return response.data;
+}
+
+export interface PlatformRevenueCategorySummary {
+  category: string;
+  currency: string;
+  entries: number;
+  grossTransactionValue: number;
+  recognizedRevenue: number;
+  reversedRevenue: number;
+  netRevenue: number;
+}
+
+export interface PlatformRevenueCurrencySummary {
+  currency: string;
+  grossTransactionValue: number;
+  recognizedRevenue: number;
+  reversedRevenue: number;
+  netRevenue: number;
+}
+
+export interface PlatformRevenueSummary {
+  fromUtc: string;
+  toUtc: string;
+  entryCount: number;
+  byCategory: PlatformRevenueCategorySummary[];
+  byCurrency: PlatformRevenueCurrencySummary[];
+}
+
+export async function getPlatformRevenueSummary(
+  fromUtc: string,
+  toUtc: string
+): Promise<PlatformRevenueSummary> {
+  const response = await apiClient.get<PlatformRevenueSummary>(
+    "/api/admin/revenue/summary",
+    { params: { fromUtc, toUtc } }
+  );
+  return response.data;
+}
