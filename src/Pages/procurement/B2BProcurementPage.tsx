@@ -72,6 +72,11 @@ export default function B2BProcurementPage() {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [ordersLoaded, setOrdersLoaded] = useState(false);
+  const [paymentReturn, setPaymentReturn] = useState<{
+    status: string;
+    purchaseOrderId: string;
+  } | null>(null);
 
   const loadData = useCallback(async () => {
     if (!businessId) {
@@ -83,6 +88,7 @@ export default function B2BProcurementPage() {
       return;
     }
     setLoading(true);
+    setOrdersLoaded(false);
     setError("");
     try {
       const [branchRows, offerRows, orderRows] = await Promise.all([
@@ -99,6 +105,7 @@ export default function B2BProcurementPage() {
       );
       setOffers(offerRows);
       setOrders(orderRows);
+      setOrdersLoaded(true);
       try {
         const result = await getB2BProcurementAnalytics(businessId);
         setAnalytics(result);
@@ -118,12 +125,9 @@ export default function B2BProcurementPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const paymentStatus = params.get("paymentStatus");
-    if (paymentStatus === "success") {
-      setNotice("B2B satın alma ödemesi iyzico tarafından doğrulandı.");
-    } else if (paymentStatus === "failed") {
-      setError("B2B ödeme işlemi başarısız oldu. Siparişinizin ödeme durumunu yenileyerek kontrol edin.");
-    } else if (paymentStatus === "pending") {
-      setNotice("Ödeme henüz doğrulanmadı. Birkaç dakika sonra siparişleri yenileyin.");
+    const purchaseOrderId = params.get("purchaseOrderId");
+    if (paymentStatus && purchaseOrderId) {
+      setPaymentReturn({ status: paymentStatus, purchaseOrderId });
     }
     if (paymentStatus) {
       params.delete("paymentStatus");
@@ -132,6 +136,28 @@ export default function B2BProcurementPage() {
       window.history.replaceState({}, "", query ? `${window.location.pathname}?${query}` : window.location.pathname);
     }
   }, []);
+
+  // The redirect query is untrusted. Only the persisted order state can confirm payment.
+  useEffect(() => {
+    if (!paymentReturn || !businessId || !ordersLoaded || loading) return;
+
+    const returnedOrder = orders.find((order) => order.id === paymentReturn.purchaseOrderId);
+    if (returnedOrder?.paymentConfirmedAtUtc) {
+      setError("");
+      setNotice("B2B satın alma ödemesi sunucuda doğrulandı ve siparişe kaydedildi.");
+    } else if (paymentReturn.status === "success") {
+      setNotice("");
+      setError("iyzico dönüşü alındı ancak siparişin ödeme onayı henüz sunucuda görünmüyor. Siparişleri yenileyerek tekrar kontrol edin.");
+    } else if (paymentReturn.status === "failed") {
+      setNotice("");
+      setError("B2B ödeme işlemi başarısız oldu. Siparişin ödeme durumunu yenileyerek kontrol edin.");
+    } else {
+      setError("");
+      setNotice("Ödeme henüz sunucuda doğrulanmadı. Birkaç dakika sonra siparişleri yenileyin.");
+    }
+
+    setPaymentReturn(null);
+  }, [paymentReturn, businessId, ordersLoaded, loading, orders]);
 
   useEffect(() => {
     let cancelled = false;
