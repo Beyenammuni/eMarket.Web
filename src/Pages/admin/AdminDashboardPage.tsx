@@ -580,6 +580,68 @@ const handleCreateSellerPlanRefund = async (payment: SellerPlanPayment) => {
   }
 };
 
+const handleImportSettlementFile = async () => {
+  if (!settlementFile || settlementImporting) return;
+  setSettlementImporting(true);
+  setSettlementError(null);
+  setSettlementNotice(null);
+  try {
+    const result = await importIyzicoSettlementFile(settlementFile);
+    setSettlementNotice(
+      result.duplicate
+        ? "Bu iyzico dosyası daha önce içe aktarılmış; yinelenen kayıt oluşturulmadı."
+        : `Mutabakat dosyası alındı: ${result.batch.matchedCount}/${result.batch.rowCount} satır eşleşti. Banka ekstresi onayı hâlâ gereklidir.`
+    );
+    setSettlementFile(null);
+    const refreshed = await getIyzicoSettlementBatches(50);
+    setSettlementBatches(refreshed);
+  } catch (error: any) {
+    setSettlementError(error.response?.data?.error ?? "iyzico mutabakat dosyası içe aktarılamadı.");
+  } finally {
+    setSettlementImporting(false);
+  }
+};
+
+const handleConfirmBankMatch = async (batch: IyzicoSettlementBatchSummary) => {
+  const input = bankMatchInputs[batch.id] ?? {
+    reference: batch.bankReferenceCode ?? "",
+    amount: String(batch.totalMerchantPayoutAmount ?? batch.netAmount ?? ""),
+    currency: batch.currency,
+    date: new Date().toISOString().slice(0, 10),
+  };
+  const amount = Number(input.amount);
+  if (!input.reference.trim() || !Number.isFinite(amount) || amount < 0 ||
+      !input.currency.trim() || input.currency.trim().length !== 3 || !input.date) {
+    setSettlementError("Banka referansı, tutar, para birimi ve ekstre tarihi gereklidir.");
+    return;
+  }
+  if (!window.confirm("Bu bilgilerin banka ekstresindeki gerçek kayıtla karşılaştırıldığını onaylıyor musunuz?")) {
+    return;
+  }
+
+  setBankMatchBusyId(batch.id);
+  setSettlementError(null);
+  setSettlementNotice(null);
+  try {
+    const updated = await confirmIyzicoBankSettlementMatch(batch.id, {
+      bankReferenceCode: input.reference.trim(),
+      amount,
+      currency: input.currency.trim().toUpperCase(),
+      statementDateUtc: new Date(`${input.date}T00:00:00.000Z`).toISOString(),
+    });
+    setSettlementBatches((current) => current.map((item) => item.id === updated.id ? updated : item));
+    setSettlementNotice(
+      updated.bankReconciliationStatus === "Matched"
+        ? "Banka ekstresi ile iyzico ödeme referansı, para birimi ve tutar eşleşti."
+        : "Banka ekstresi bilgileri kaydedildi ancak iyzico mutabakat özetiyle uyuşmuyor; kayıt inceleme gerektiriyor."
+    );
+  } catch (error: any) {
+    setSettlementError(error.response?.data?.error ?? "Banka mutabakatı kaydedilemedi.");
+  } finally {
+    setBankMatchBusyId(null);
+  }
+};
+
 const handleSaveSellerPlan = async () => {
   if (!editingSellerPlan || savingSellerPlan) return;
 
