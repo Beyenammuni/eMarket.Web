@@ -2,7 +2,7 @@ name: Frontend CI
 
 on:
   push:
-    branches: [main, feature/pazora-surplus-merchant-ui]
+    branches: [main, feature/pazora-surplus-merchant-ui, feature/pazora-b2b-procurement-ui]
   pull_request:
     branches: [main]
 
