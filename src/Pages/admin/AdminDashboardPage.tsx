@@ -42,6 +42,10 @@ import {
   getSellerPlanRefunds,
   createSellerPlanRefund,
   type SellerPlanRefundHistoryItem,
+  getIyzicoSettlementBatches,
+  importIyzicoSettlementFile,
+  confirmIyzicoBankSettlementMatch,
+  type IyzicoSettlementBatchSummary,
 } from "../../api/admin-dashboard.api";
 import PazoraLogo from "../../components/brand/PazoraLogo";
 
@@ -102,6 +106,14 @@ const [sellerPlanRefundError, setSellerPlanRefundError] = useState<string | null
 const [sellerPlanRefundNotice, setSellerPlanRefundNotice] = useState<string | null>(null);
 const [sellerPlanRefundKeys, setSellerPlanRefundKeys] = useState<Record<string, string>>({});
 const [sellerPlanRefundBusyId, setSellerPlanRefundBusyId] = useState<string | null>(null);
+const [settlementBatches, setSettlementBatches] = useState<IyzicoSettlementBatchSummary[]>([]);
+const [settlementLoading, setSettlementLoading] = useState(true);
+const [settlementError, setSettlementError] = useState<string | null>(null);
+const [settlementNotice, setSettlementNotice] = useState<string | null>(null);
+const [settlementFile, setSettlementFile] = useState<File | null>(null);
+const [settlementImporting, setSettlementImporting] = useState(false);
+const [bankMatchInputs, setBankMatchInputs] = useState<Record<string, { reference: string; amount: string; currency: string; date: string }>>({});
+const [bankMatchBusyId, setBankMatchBusyId] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -230,6 +242,24 @@ useEffect(() => {
     }
   }
   void loadB2CRefundManagement();
+  return () => { cancelled = true; };
+}, []);
+
+useEffect(() => {
+  let cancelled = false;
+  async function loadSettlementBatches() {
+    try {
+      setSettlementLoading(true);
+      setSettlementError(null);
+      const data = await getIyzicoSettlementBatches(50);
+      if (!cancelled) setSettlementBatches(data);
+    } catch {
+      if (!cancelled) setSettlementError("iyzico mutabakat kayıtları yüklenemedi.");
+    } finally {
+      if (!cancelled) setSettlementLoading(false);
+    }
+  }
+  void loadSettlementBatches();
   return () => { cancelled = true; };
 }, []);
 
