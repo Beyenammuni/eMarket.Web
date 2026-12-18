@@ -401,7 +401,7 @@ export default function SmartShoppingPage() {
                 )}
               </div>
               <div>
-                <h3 className="mb-2 text-sm font-bold text-gray-900">الاحتياجات غير المغطاة / Eksik aile ihtiyaçları</h3>
+                <h3 className="mb-2 text-sm font-bold text-gray-900">Karşılanamayan aile ihtiyaçları</h3>
                 <div className="space-y-1">
                   {decisionPlan.decision.householdNeeds.filter((item) => item.unfulfilledUnits > 0).map((item) => (
                     <p key={item.productId} className="text-xs text-amber-800">{products.find((product) => product.id === item.productId)?.name ?? item.productId}: {item.unfulfilledUnits} adet karşılanamadı.</p>
