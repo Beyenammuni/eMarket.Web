@@ -494,3 +494,44 @@ export async function confirmIyzicoBankSettlementMatch(
   );
   return response.data;
 }
+
+
+export interface IyzicoSettlementLineSummary {
+  id: string;
+  rowNumber: number;
+  transactionDateUtc: string | null;
+  transactionType: string;
+  transactionStatus: string | null;
+  paymentTransactionId: string | null;
+  providerPaymentId: string | null;
+  conversationId: string | null;
+  currency: string;
+  price: number | null;
+  paidPrice: number | null;
+  iyzicoCommissionFee: number | null;
+  settlementAmount: number | null;
+  subMerchantPayout: number | null;
+  settlementReferenceCode: string | null;
+  settlementDateUtc: string | null;
+  matchStatus: string;
+  matchedPaymentId: string | null;
+  matchedSellerPlanPaymentId: string | null;
+  matchedRefundId: string | null;
+  expectedAmount: number | null;
+  differenceAmount: number | null;
+  matchNote: string | null;
+}
+
+export interface IyzicoSettlementBatchDetail {
+  batch: IyzicoSettlementBatchSummary;
+  lines: IyzicoSettlementLineSummary[];
+}
+
+export async function getIyzicoSettlementBatch(
+  batchId: string
+): Promise<IyzicoSettlementBatchDetail> {
+  const response = await apiClient.get<IyzicoSettlementBatchDetail>(
+    `/api/admin/revenue/settlements/${batchId}`
+  );
+  return response.data;
+}
