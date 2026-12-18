@@ -116,6 +116,24 @@ export default function B2BProcurementPage() {
   }, [businessId]);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const paymentStatus = params.get("paymentStatus");
+    if (paymentStatus === "success") {
+      setNotice("B2B satın alma ödemesi iyzico tarafından doğrulandı.");
+    } else if (paymentStatus === "failed") {
+      setError("B2B ödeme işlemi başarısız oldu. Siparişinizin ödeme durumunu yenileyerek kontrol edin.");
+    } else if (paymentStatus === "pending") {
+      setNotice("Ödeme henüz doğrulanmadı. Birkaç dakika sonra siparişleri yenileyin.");
+    }
+    if (paymentStatus) {
+      params.delete("paymentStatus");
+      params.delete("purchaseOrderId");
+      const query = params.toString();
+      window.history.replaceState({}, "", query ? `${window.location.pathname}?${query}` : window.location.pathname);
+    }
+  }, []);
+
+  useEffect(() => {
     let cancelled = false;
     getMyBusinesses()
       .then((rows) => {
