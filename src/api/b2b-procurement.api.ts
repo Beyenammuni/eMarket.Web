@@ -148,3 +148,20 @@ export async function getB2BProcurementAnalytics(
   );
   return data;
 }
+
+export interface B2BPurchaseOrderCheckoutResponse {
+  paymentId: string;
+  purchaseOrderId: string;
+  amount: number;
+  currency: string;
+  paymentUrl: string;
+}
+
+export async function createB2BPurchaseOrderCheckout(
+  purchaseOrderId: string
+): Promise<B2BPurchaseOrderCheckoutResponse> {
+  const { data } = await apiClient.post<B2BPurchaseOrderCheckoutResponse>(
+    `/api/b2b/purchase-orders/${purchaseOrderId}/checkout`
+  );
+  return data;
+}
