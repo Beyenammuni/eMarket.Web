@@ -55,6 +55,12 @@ const sellerMenuItems = [
     icon: Boxes,
   },
   {
+    to: "/surplus-opportunities",
+    label: "Fazla Stok Fırsatları",
+    description: "Fazla stok inceleme önerileri",
+    icon: Leaf,
+  },
+  {
     to: "/promotions",
     label: "Kampanyalar",
     description: "İndirim ve promosyon yönetimi",
