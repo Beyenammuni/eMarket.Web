@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   Plus,
   RefreshCw,
@@ -53,6 +54,8 @@ const getLocalDateTimeValue = () => {
   return now.toISOString().slice(0, 16);
 };
 export default function PromotionsPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const surplusProductId = searchParams.get("surplusProductId");
   const [businessId, setBusinessId] = useState("");
   const [businesses, setBusinesses] = useState<
     { id: string; name: string }[]
@@ -157,6 +160,39 @@ const [promotionForm, setPromotionForm] = useState({
       cancelled = true;
     };
   }, [businessId]);
+
+  // A surplus candidate can open a prefilled campaign draft, but the seller
+  // must verify expiry/storage and choose the discount before saving.
+  useEffect(() => {
+    if (!surplusProductId || !businessId || loading) return;
+
+    const product = products.find((item) => item.id === surplusProductId);
+    if (!product) {
+      setError("Seçilen ürün bu mağazanın ürün kataloğunda bulunamadı.");
+      setSearchParams({}, { replace: true });
+      return;
+    }
+
+    const startsAt = getLocalDateTimeValue();
+    const endsAtDate = new Date();
+    endsAtDate.setDate(endsAtDate.getDate() + 3);
+    endsAtDate.setMinutes(endsAtDate.getMinutes() - endsAtDate.getTimezoneOffset());
+    const endsAt = endsAtDate.toISOString().slice(0, 16);
+
+    setPromotionForm({
+      name: `Fazla Stok Değerlendirme - ${product.name}`,
+      description: "Kampanya oluşturmadan önce ürünün gerçek şube stoğunu, parti/lot bilgisini, son kullanma tarihini ve saklama koşullarını doğrulayın. Bu öneri tek başına ürünün bozulmaya yakın olduğunu kanıtlamaz.",
+      startsAt,
+      endsAt,
+      discountType: 1,
+      discountValue: "",
+      selectedProductIds: [product.id],
+    });
+    setProductSearch(product.name);
+    setEditingPromotionId(null);
+    setShowCreateForm(true);
+    setSearchParams({}, { replace: true });
+  }, [businessId, loading, products, surplusProductId, setSearchParams]);
 
   const refreshPromotions = async () => {
     if (!businessId) return;
