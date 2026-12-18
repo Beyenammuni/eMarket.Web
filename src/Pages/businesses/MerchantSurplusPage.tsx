@@ -37,6 +37,12 @@ function OpportunityCard({ item }: { item: MerchantSurplusOpportunity }) {
           <p className="text-xs text-gray-500">14 günlük tahmini talep</p>
           <p className="mt-1 text-xl font-bold text-gray-900">{numberFormat.format(item.estimated14DayDemand)}</p>
         </div>
+        <div className="rounded-xl bg-gray-50 p-3">
+          <p className="text-xs text-gray-500">Tahmini stok kapsamı</p>
+          <p className="mt-1 text-xl font-bold text-gray-900">
+            {item.estimatedStockCoverDays == null ? "—" : `${numberFormat.format(item.estimatedStockCoverDays)} gün`}
+          </p>
+        </div>
         <div className="col-span-2 rounded-xl bg-amber-50 p-3 sm:col-span-1">
           <p className="text-xs text-amber-800">İncelenecek fazla miktar</p>
           <p className="mt-1 text-xl font-bold text-amber-900">{numberFormat.format(item.estimatedExcessUnits)}</p>
@@ -131,7 +137,7 @@ export default function MerchantSurplusPage() {
           <RefreshCw size={18} className="animate-spin text-emerald-600" />
           Fırsatlar hesaplanıyor...
         </div>
-      ) : !error && items.length === 0 ? (
+      ) : error ? null : items.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-14 text-center">
           <Package size={30} className="mx-auto text-gray-400" />
           <h2 className="mt-3 font-semibold text-gray-900">Şu anda incelenecek fırsat bulunamadı</h2>
