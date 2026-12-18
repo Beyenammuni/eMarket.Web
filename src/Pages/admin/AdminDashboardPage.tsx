@@ -440,6 +440,115 @@ const handleCreateB2BRefund = async (payment: B2BRefundablePayment) => {
   }
 };
 
+const handleCreateB2CRefund = async (item: B2CRefundableItem) => {
+  const amount = Number(b2cRefundAmounts[item.providerTransactionId] ?? item.refundableAmount.toFixed(2));
+  if (!Number.isFinite(amount) || amount <= 0 || amount > item.refundableAmount ||
+      amount !== Math.round(amount * 100) / 100) {
+    setB2cRefundError("İade tutarı ürünün kalan iade edilebilir bakiyesini aşmamalı ve iki ondalık basamaklı olmalıdır.");
+    return;
+  }
+
+  if (!window.confirm(`Sipariş ${item.orderId} içindeki ${item.itemId} ürünü için ${formatSellerCurrency(amount, item.currency)} iade edilsin mi?`)) {
+    return;
+  }
+
+  const requestKey = `${item.paymentId}:${item.providerTransactionId}:${amount.toFixed(2)}`;
+  const idempotencyKey = b2cRefundRequestKeys[requestKey] ?? crypto.randomUUID();
+  setB2cRefundRequestKeys((current) => ({ ...current, [requestKey]: idempotencyKey }));
+  setB2cRefundBusyId(item.providerTransactionId);
+  setB2cRefundError(null);
+  setB2cRefundNotice(null);
+
+  try {
+    const result = await createB2CPaymentRefund(
+      item.paymentId,
+      item.providerTransactionId,
+      amount,
+      idempotencyKey
+    );
+    setB2cRefundNotice(
+      result.status === "Succeeded"
+        ? "B2C ürün iadesi iyzico tarafından onaylandı ve komisyon ters kaydı oluşturuldu."
+        : "B2C iade isteği beklemede. Aynı istek anahtarını değiştirmeyin; sonuç mutabakatla netleştirilecek."
+    );
+    const refreshed = await getB2CRefundManagement(50);
+    setB2cRefundManagement(refreshed);
+    if (result.status === "Succeeded") {
+      setB2cRefundRequestKeys((current) => {
+        const next = { ...current };
+        delete next[requestKey];
+        return next;
+      });
+      setB2cRefundAmounts((current) => {
+        const next = { ...current };
+        delete next[item.providerTransactionId];
+        return next;
+      });
+    }
+  } catch (error: any) {
+    if (error.response?.status === 502) {
+      setB2cRefundRequestKeys((current) => {
+        const next = { ...current };
+        delete next[requestKey];
+        return next;
+      });
+      setB2cRefundError("iyzico ürün iadesini başarısız olarak yanıtladı. Yeni bir deneme başlatabilirsiniz.");
+    } else {
+      setB2cRefundError("İade sonucu doğrulanamadı. Tekrar denerseniz aynı istek anahtarı kullanılacaktır.");
+    }
+  } finally {
+    setB2cRefundBusyId(null);
+  }
+};
+
+const handleCreateSellerPlanRefund = async (payment: SellerPlanPayment) => {
+  if (payment.status.toLowerCase() !== "paid") return;
+  if (!window.confirm(
+    `${payment.businessName} mağazasının ${formatSellerCurrency(payment.amount, payment.currency)} tutarındaki Pazora Pro ödemesinin tamamı iade edilecek ve ilgili Pro erişimi sona erecek. Devam edilsin mi?`
+  )) return;
+
+  const idempotencyKey = sellerPlanRefundKeys[payment.id] ?? crypto.randomUUID();
+  setSellerPlanRefundKeys((current) => ({ ...current, [payment.id]: idempotencyKey }));
+  setSellerPlanRefundBusyId(payment.id);
+  setSellerPlanRefundError(null);
+  setSellerPlanRefundNotice(null);
+
+  try {
+    const result = await createSellerPlanRefund(payment.id, idempotencyKey);
+    setSellerPlanRefundNotice(
+      result.status === "Succeeded"
+        ? "Pazora Pro ödemesi iade edildi, abonelik erişimi sonlandırıldı ve gelir defterine ters kayıt eklendi."
+        : "Pazora Pro iadesi beklemede. Aynı ödeme için yeni bir istek oluşturmayın; önce mutabakat yapılmalıdır."
+    );
+    const [refunds, payments] = await Promise.all([
+      getSellerPlanRefunds(),
+      getSellerPlanPayments(),
+    ]);
+    setSellerPlanRefunds(refunds);
+    setSellerPayments(payments);
+    if (result.status === "Succeeded") {
+      setSellerPlanRefundKeys((current) => {
+        const next = { ...current };
+        delete next[payment.id];
+        return next;
+      });
+    }
+  } catch (error: any) {
+    if (error.response?.status === 502) {
+      setSellerPlanRefundKeys((current) => {
+        const next = { ...current };
+        delete next[payment.id];
+        return next;
+      });
+      setSellerPlanRefundError("iyzico Pazora Pro iadesini başarısız olarak yanıtladı. Yeni bir deneme başlatabilirsiniz.");
+    } else {
+      setSellerPlanRefundError("Pazora Pro iadesinin sonucu doğrulanamadı. Tekrar denerseniz aynı istek anahtarı kullanılacaktır.");
+    }
+  } finally {
+    setSellerPlanRefundBusyId(null);
+  }
+};
+
 const handleSaveSellerPlan = async () => {
   if (!editingSellerPlan || savingSellerPlan) return;
 
