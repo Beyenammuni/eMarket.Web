@@ -18,6 +18,7 @@ export interface Product {
   name: string;
   description: string; // جديد
   price: number;
+  currency?: number | string;
   imageUrl: string | null;
   stockQuantity: number;
   status: string;
@@ -33,17 +34,23 @@ export interface GetProductsResponse {
 }
 
 export async function getProducts(
-  businessId: string,
+  businessId?: string,
   page = 1,
-  pageSize = 10
+  pageSize = 10,
+  search?: string,
+  sortBy?: string,
+  sortDescending = false
 ): Promise<GetProductsResponse> {
   const response = await apiClient.get<GetProductsResponse>(
     "/api/products",
     {
       params: {
-        businessId,
+        ...(businessId ? { businessId } : {}),
         page,
         pageSize,
+        ...(search?.trim() ? { search: search.trim() } : {}),
+        ...(sortBy ? { sortBy } : {}),
+        sortDescending,
       },
     }
   );

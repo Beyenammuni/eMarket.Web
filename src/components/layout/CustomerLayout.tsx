@@ -48,6 +48,11 @@ const navItems = [
     icon: Store,
   },
   {
+    to: "/customer/smart-shopping",
+    label: "Akıllı Alışveriş",
+    icon: Search,
+  },
+  {
     to: "/customer/cart",
     label: "Sepetim",
     icon: ShoppingCart,
