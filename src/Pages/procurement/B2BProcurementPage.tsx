@@ -4,6 +4,7 @@ import {
   AlertCircle,
   CheckCircle2,
   Crown,
+  CreditCard,
   PackageCheck,
   RefreshCw,
   ShoppingBasket,
@@ -19,6 +20,7 @@ import {
   acceptB2BSupplierPurchaseOrder,
   cancelB2BSupplierPurchaseOrder,
   createB2BSupplierPurchaseOrder,
+  createB2BPurchaseOrderCheckout,
   getB2BProcurementAnalytics,
   getB2BSupplierPurchaseOrders,
   getB2BSupplyOffers,
@@ -185,6 +187,25 @@ export default function B2BProcurementPage() {
     ), "Teslimat kaydedildi. Yeni parti, saklama koşulları doğrulanana kadar satış önerilerine dahil edilmez.");
   };
 
+
+  const payOrder = async (order: B2BSupplierPurchaseOrder) => {
+    setBusy(`pay-${order.id}`);
+    setError("");
+    setNotice("");
+    try {
+      const checkout = await createB2BPurchaseOrderCheckout(order.id);
+      window.location.assign(checkout.paymentUrl);
+    } catch (actionError) {
+      const apiMessage = axios.isAxiosError(actionError)
+        ? (actionError.response?.data as { detail?: string; error?: string } | undefined)
+        : undefined;
+      setError(apiMessage?.detail ?? apiMessage?.error ??
+        "iyzico ödeme oturumu oluşturulamadı. Tedarikçi ödeme ayarlarını kontrol edin.");
+    } finally {
+      setBusy("");
+    }
+  };
+
   const isBuyer = (order: B2BSupplierPurchaseOrder) => order.buyerBusinessId === businessId;
   const canCancel = (order: B2BSupplierPurchaseOrder) =>
     !["Received", "Rejected", "Cancelled"].includes(order.status) && !order.paymentConfirmedAtUtc;
@@ -332,6 +353,17 @@ export default function B2BProcurementPage() {
                         </div>;
                       })()}
                     </div>
+                  )}
+
+                  {isBuyer(order) && order.status === "Received" && !order.paymentConfirmedAtUtc && (
+                    <button
+                      disabled={busy === `pay-${order.id}`}
+                      onClick={() => void payOrder(order)}
+                      className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                    >
+                      <CreditCard size={14} />
+                      {busy === `pay-${order.id}` ? "iyzico açılıyor…" : "iyzico ile öde"}
+                    </button>
                   )}
                   {canCancel(order) && <button disabled={busy === `cancel-${order.id}`} onClick={() => void runAction(`cancel-${order.id}`, () => cancelB2BSupplierPurchaseOrder(order.id, businessId), "Sipariş iptal edildi.")}
                     className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600">İptal et</button>}
