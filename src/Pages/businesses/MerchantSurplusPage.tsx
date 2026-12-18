@@ -60,6 +60,12 @@ function OpportunityCard({ item }: { item: MerchantSurplusOpportunity }) {
           İndirim veya bağış kararı vermeden önce parti/son kullanma tarihi, saklama koşulları ve gerçek şube stoğu manuel doğrulanmalıdır.
         </p>
       )}
+      <Link
+        to={`/promotions?surplusProductId=${encodeURIComponent(item.productId)}`}
+        className="mt-4 inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800"
+      >
+        Bu ürün için kampanya taslağı oluştur <ArrowRight size={16} />
+      </Link>
     </article>
   );
 }
