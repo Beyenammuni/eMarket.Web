@@ -11,6 +11,7 @@ import BusinessDetailsPage from "../Pages/businesses/BusinessDetailsPage";
 import ProductsPage from "../Pages/products/ProductsPage";
 import OrdersPage from "../Pages/orders/OrdersPage";
 import InventoryPage from "../Pages/inventory/InventoryPage";
+import SurplusOpportunitiesPage from "../Pages/inventory/SurplusOpportunitiesPage";
 import CustomerSubscriptionsPage from "../Pages/customer/CustomerSubscriptionsPage";
 import CustomerHomePage from "../Pages/customer/CustomerHomePage";
 import CustomerBusinessesPage from "../Pages/customer/CustomerBusinessesPage";
@@ -210,6 +211,10 @@ export default function AppRoutes() {
             <Route
               path="/inventory"
               element={<InventoryPage />}
+            />
+            <Route
+              path="/surplus-opportunities"
+              element={<SurplusOpportunitiesPage />}
             />
             <Route 
   path="/reports"
