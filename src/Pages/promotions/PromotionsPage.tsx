@@ -185,11 +185,18 @@ const [promotionForm, setPromotionForm] = useState({
 
       if (cancelled) return;
 
-      const startsAt = getLocalDateTimeValue();
-      const endsAtDate = new Date();
+      const startsAtDate = new Date();
+      startsAtDate.setMinutes(startsAtDate.getMinutes() + 2, 0, 0);
+      const toLocalDateTimeInput = (date: Date) => {
+        const localDate = new Date(
+          date.getTime() - date.getTimezoneOffset() * 60_000
+        );
+        return localDate.toISOString().slice(0, 16);
+      };
+      const startsAt = toLocalDateTimeInput(startsAtDate);
+      const endsAtDate = new Date(startsAtDate);
       endsAtDate.setDate(endsAtDate.getDate() + 3);
-      endsAtDate.setMinutes(endsAtDate.getMinutes() - endsAtDate.getTimezoneOffset());
-      const endsAt = endsAtDate.toISOString().slice(0, 16);
+      const endsAt = toLocalDateTimeInput(endsAtDate);
 
       setPromotionForm({
         name: `Fazla Stok Değerlendirme - ${product.name}`,
