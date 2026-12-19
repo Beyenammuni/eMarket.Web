@@ -275,7 +275,7 @@ const proFeatures = [
   </div>
 )}
       <div className="flex flex-wrap items-center justify-between gap-3 border border-[#DCE9DF] bg-[#F4F8F5] px-5 py-4 text-sm">
-        <span className="font-medium text-[#244A36]">Ödeme geçmişinizi ve PRO faturalarınızı görüntüleyin.</span>
+        <span className="font-medium text-[#244A36]">Ödeme geçmişinizi ve ödeme makbuzlarınızı görüntüleyin.</span>
         <a href="/seller-billing" className="font-semibold text-[#176B45] hover:underline">Ödeme geçmişi →</a>
       </div>
 
