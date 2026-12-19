@@ -1,4 +1,5 @@
-import { FormEvent, useState } from "react";
+import { useState } from "react";
+import type { FormEvent } from "react";
 import { Bot, Loader2, Send, User } from "lucide-react";
 import { askMerchantAiQuestion } from "../../api/merchant-ai.api";
 
