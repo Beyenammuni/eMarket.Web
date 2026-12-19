@@ -111,6 +111,7 @@ export default function OrdersPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [page, setPage] = useState(1);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -215,8 +216,7 @@ useEffect(() => {
        const response = await apiClient.get<Order[]>(
   `/api/orders/business/${businessId}`
 );
-            console.log("Orders API response:", response.data);
-        if (!cancelled) {
+            if (!cancelled) {
           setOrders(Array.isArray(response.data) ? response.data : []);
           setPage(1);
         }
@@ -236,7 +236,7 @@ useEffect(() => {
     return () => {
       cancelled = true;
     };
-  }, [businessId]);
+  }, [businessId, refreshKey]);
 
   const filteredOrders = useMemo(() => {
     const term = search.trim().toLocaleLowerCase("tr-TR");
@@ -295,7 +295,7 @@ useEffect(() => {
 
         <button
           type="button"
-          onClick={() => setBusinessId((current) => current)}
+          onClick={() => setRefreshKey((current) => current + 1)}
           disabled={loading || !businessId}
           className="inline-flex items-center justify-center gap-2 border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:border-green-700 hover:text-green-700 disabled:opacity-50"
         >
