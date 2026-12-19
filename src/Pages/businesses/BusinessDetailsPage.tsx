@@ -1217,11 +1217,7 @@ const handleUpdateCategory = async () => {
 
     const data = await getCategories(businessId);
 
-    setCategories(
-      data.filter(
-        (category) => category.status === "Active"
-      )
-    );
+    setCategories(data);
   } catch (error) {
     console.error(
       "Kategori güncellenemedi:",
@@ -1256,6 +1252,18 @@ const handleDeactivateCategory = async (
     );
   }
 };
+const handleActivateCategory = async (category: Category) => {
+  if (!businessId) return;
+
+  try {
+    await activateCategory(businessId, category.id);
+    const data = await getCategories(businessId);
+    setCategories(data);
+  } catch (error) {
+    console.error("Kategori aktifleştirilemedi:", error);
+  }
+};
+
   // Add member
   async function handleAddMember() {
     if (
