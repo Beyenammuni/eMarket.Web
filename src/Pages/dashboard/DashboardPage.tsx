@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  AlertTriangle, ArrowRight, ArrowUpRight, Boxes, BrainCircuit, CalendarDays,
-  CheckCircle2, Clock3, CreditCard, Package, RefreshCw, ShoppingBag,
-  ShoppingCart, Store, TrendingUp, Wallet
+  Activity, AlertTriangle, ArrowRight, ArrowUpRight, Boxes, BrainCircuit, CalendarDays,
+  CheckCircle2, Clock3, Package, RefreshCw, ShoppingBag,
+  ShoppingCart, Store, Wallet
 } from "lucide-react";
 import {
   CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis
