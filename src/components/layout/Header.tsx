@@ -43,15 +43,7 @@ type HeaderProps = {
 };
 
 export default function Header({ onMenuClick }: HeaderProps) {
-  <button
-  type="button"
-  onClick={onMenuClick}
-  aria-label="Menüyü aç"
-  className="flex h-10 w-10 items-center justify-center text-[#547264] transition-colors hover:bg-[#EAF4ED] hover:text-[#176B45] lg:hidden"
->
-  <Menu size={22} />
-</button>
-    const { role } = useAuth();
+  const { role } = useAuth();
   const navigate = useNavigate();
   const { totalItems } = useCart();
 
