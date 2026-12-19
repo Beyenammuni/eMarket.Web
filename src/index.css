@@ -1,108 +1,58 @@
 @import "tailwindcss";
 
 :root {
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-    sans-serif;
-
-  color: #202b25;
-  background: #fafbf8;
-
-  --pazora-primary: #176b4d;
-  --pazora-primary-hover: #12563e;
-  --pazora-mint: #ddf4e7;
-  --pazora-background: #fafbf8;
-  --pazora-text: #202b25;
-  --pazora-muted: #66736b;
-  --pazora-border: #e4ebe5;
-  --pazora-accent: #b6de77;
-
+  font-family: Inter, "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  color: #17212b;
+  background: #f4f6f8;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+
+  --pazora-primary: #0f766e;
+  --pazora-primary-hover: #115e59;
+  --pazora-primary-soft: #e6f4f1;
+  --pazora-accent: #d6a34a;
+  --pazora-background: #f4f6f8;
+  --pazora-surface: #ffffff;
+  --pazora-text: #17212b;
+  --pazora-muted: #718096;
+  --pazora-border: #e4e9ef;
+  --pazora-sidebar: #111c2c;
+  --pazora-danger: #c2414b;
+  --pazora-success: #16836d;
+  --pazora-shadow: 0 12px 34px rgba(17, 28, 44, .07);
 }
 
-body {
-  margin: 0;
-  min-width: 320px;
-  min-height: 100vh;
-  background: var(--pazora-background);
-  color: var(--pazora-text);
-}
+* { box-sizing: border-box; }
+html { min-width: 320px; background: var(--pazora-background); }
+body { margin: 0; min-width: 320px; min-height: 100vh; background: var(--pazora-background); color: var(--pazora-text); }
+button, a, input, select, textarea { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid rgba(15, 118, 110, .28); outline-offset: 2px; }
+::selection { color: #102a2a; background: #bde6dc; }
 
-* {
-  box-sizing: border-box;
-}
+.pazora-scrollbar, .sidebar-scrollbar { scrollbar-width: thin; scrollbar-color: #cbd5df transparent; }
+.pazora-scrollbar::-webkit-scrollbar, .sidebar-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+.pazora-scrollbar::-webkit-scrollbar-thumb, .sidebar-scrollbar::-webkit-scrollbar-thumb { background: #cbd5df; border-radius: 99px; }
+.pazora-scrollbar::-webkit-scrollbar-track, .sidebar-scrollbar::-webkit-scrollbar-track { background: transparent; }
 
-button,
-a,
-input,
-select,
-textarea {
-  font: inherit;
+.pazora-card {
+  border: 1px solid var(--pazora-border);
+  border-radius: 16px;
+  background: var(--pazora-surface);
+  box-shadow: var(--pazora-shadow);
 }
-
-button,
-a {
-  -webkit-tap-highlight-color: transparent;
+.pazora-surface {
+  border: 1px solid var(--pazora-border);
+  border-radius: 12px;
+  background: var(--pazora-surface);
 }
-.sidebar-scrollbar {
-  scrollbar-width: thin;
-  scrollbar-color: #c8ebe1 transparent;
-}
-
-.sidebar-scrollbar::-webkit-scrollbar {
-  width: 1px;
-}
-
-.sidebar-scrollbar::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.sidebar-scrollbar::-webkit-scrollbar-thumb {
-  background: #021d41;
-  border-radius: 10px;
-}
-
-.sidebar-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #8FA8C8;
-}
-
-/* Pazora - Hide scrollbars without disabling scrolling */
-.pazora-scrollbar,
-.sidebar-scrollbar,
-html,
-body,
-#root {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-.pazora-scrollbar::-webkit-scrollbar,
-.sidebar-scrollbar::-webkit-scrollbar,
-html::-webkit-scrollbar,
-body::-webkit-scrollbar,
-#root::-webkit-scrollbar {
-  display: none;
-  width: 0;
-  height: 0;
-}
-/* Pazora - Hide scrollbars */
-html,
-body,
-#root,
-.sidebar-scrollbar,
-.pazora-scrollbar {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-html::-webkit-scrollbar,
-body::-webkit-scrollbar,
-#root::-webkit-scrollbar,
-.sidebar-scrollbar::-webkit-scrollbar,
-.pazora-scrollbar::-webkit-scrollbar {
-  display: none;
-  width: 0;
-  height: 0;
+.pazora-eyebrow { color: var(--pazora-primary); font-size: 10px; font-weight: 800; letter-spacing: .16em; }
+.pazora-muted { color: var(--pazora-muted); }
+.pazora-focus { transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease; }
+.pazora-focus:focus-within { border-color: var(--pazora-primary); box-shadow: 0 0 0 4px rgba(15,118,110,.09); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
