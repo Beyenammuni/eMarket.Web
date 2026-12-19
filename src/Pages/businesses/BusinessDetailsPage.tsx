@@ -3,7 +3,6 @@ import {
   ArrowLeft,
   CalendarDays,
   Store,
-  Plus,
 } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
