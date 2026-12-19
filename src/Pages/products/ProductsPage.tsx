@@ -417,7 +417,7 @@ const handleAddOption = async (optionGroupId: string) => {
     setFormError("");
     setShowCreateForm(true);
   }}
-  className="inline-flex cursor-pointer items-center justify-center gap-2 bg-green-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-green-800"
+  className="inline-flex cursor-pointer items-center justify-center gap-2 bg-[#115E59] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#134E4A]"
 >
   <Plus size={18} />
   Yeni Ürün Ekle
@@ -428,11 +428,11 @@ const handleAddOption = async (optionGroupId: string) => {
       {featuresLoading ? (
         <div className="h-28 animate-pulse border border-gray-200 bg-gray-50" />
       ) : features?.products.advancedManagement ? (
-        <div className="border border-green-200 bg-white p-5">
+        <div className="border border-[#B9DCD5] bg-white p-5">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div>
               <div className="mb-2 flex items-center gap-2">
-                <span className="bg-green-100 px-2 py-1 text-xs font-bold text-green-800">
+                <span className="bg-[#D5ECE7] px-2 py-1 text-xs font-bold text-[#134E4A]">
                   PRO
                 </span>
                 <span className="text-sm font-semibold text-gray-900">
@@ -447,7 +447,7 @@ const handleAddOption = async (optionGroupId: string) => {
             <div className="flex gap-6">
               <div>
                 <p className="text-xs text-gray-500">Aktif</p>
-                <p className="mt-1 text-xl font-bold text-green-700">
+                <p className="mt-1 text-xl font-bold text-[#115E59]">
                   {products.filter(
                     (product) => product.status.toLowerCase() === "active"
                   ).length}
@@ -473,7 +473,7 @@ const handleAddOption = async (optionGroupId: string) => {
         <div className="flex flex-col justify-between gap-4 border border-gray-200 bg-gray-50 p-5 sm:flex-row sm:items-center">
           <div>
             <div className="mb-2 flex items-center gap-2">
-              <span className="bg-green-100 px-2 py-1 text-xs font-bold text-green-800">
+              <span className="bg-[#D5ECE7] px-2 py-1 text-xs font-bold text-[#134E4A]">
                 PRO
               </span>
               <h3 className="text-sm font-semibold text-gray-900">
@@ -488,7 +488,7 @@ const handleAddOption = async (optionGroupId: string) => {
           <button
             type="button"
             onClick={() => window.location.assign("/seller-plans")}
-            className="shrink-0 bg-green-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-green-800"
+            className="shrink-0 bg-[#115E59] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#134E4A]"
           >
             PRO'yu keşfet
           </button>
@@ -506,7 +506,7 @@ const handleAddOption = async (optionGroupId: string) => {
               setBusinessId(event.target.value);
               setPage(1);
             }}
-            className="w-full border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-green-700"
+            className="w-full border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-[#115E59]"
           >
             {businesses.map((business) => (
               <option key={business.id} value={business.id}>
@@ -580,7 +580,7 @@ const handleAddOption = async (optionGroupId: string) => {
           onChange={(e) =>
             setForm({ ...form, name: e.target.value })
           }
-          className="w-full border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-green-700"
+          className="w-full border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-[#115E59]"
         />
       </div>
 
@@ -594,7 +594,7 @@ const handleAddOption = async (optionGroupId: string) => {
           onChange={(e) =>
             setForm({ ...form, sku: e.target.value })
           }
-          className="w-full border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-green-700"
+          className="w-full border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-[#115E59]"
         />
       </div>
 
@@ -611,7 +611,7 @@ const handleAddOption = async (optionGroupId: string) => {
           onChange={(e) =>
             setForm({ ...form, price: e.target.value })
           }
-          className="w-full border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-green-700"
+          className="w-full border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-[#115E59]"
         />
       </div>
 
@@ -626,7 +626,7 @@ const handleAddOption = async (optionGroupId: string) => {
     onChange={(e) =>
       setForm({ ...form, categoryId: e.target.value })
     }
-    className="w-full border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-green-700"
+    className="w-full border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-[#115E59]"
   >
     <option value="">Kategori seçin</option>
 
@@ -649,7 +649,7 @@ const handleAddOption = async (optionGroupId: string) => {
             setForm({ ...form, imageUrl: e.target.value })
           }
           placeholder="https://..."
-          className="w-full border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-green-700"
+          className="w-full border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-[#115E59]"
         />
       </div>
 
@@ -663,7 +663,7 @@ const handleAddOption = async (optionGroupId: string) => {
           onChange={(e) =>
             setForm({ ...form, description: e.target.value })
           }
-          className="w-full border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-green-700"
+          className="w-full border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-[#115E59]"
         />
       </div>
 
@@ -685,7 +685,7 @@ const handleAddOption = async (optionGroupId: string) => {
         <button
           type="submit"
           disabled={saving}
-          className="bg-green-700 cursor-pointer px-5 py-2.5 text-sm font-semibold text-white hover:bg-green-800 disabled:opacity-50"
+          className="bg-[#115E59] cursor-pointer px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#134E4A] disabled:opacity-50"
         >
           {saving ? "Kaydediliyor..." : "Ürünü kaydet"}
         </button>
@@ -756,7 +756,7 @@ if (!name || !sku || !description || !categoryId || price <= 0) {
           name="name"
           required
           defaultValue={editingProduct.name}
-          className="w-full border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-green-700"
+          className="w-full border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-[#115E59]"
         />
       </div>
 
@@ -771,7 +771,7 @@ if (!name || !sku || !description || !categoryId || price <= 0) {
           step="0.01"
           required
           defaultValue={editingProduct.price}
-          className="w-full border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-green-700"
+          className="w-full border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-[#115E59]"
         />
       </div>
 
@@ -784,7 +784,7 @@ if (!name || !sku || !description || !categoryId || price <= 0) {
           required
           defaultValue={editingProduct.sku}
           placeholder="SKU girin"
-          className="w-full border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-green-700"
+          className="w-full border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-[#115E59]"
         />
       </div>
 
@@ -796,7 +796,7 @@ if (!name || !sku || !description || !categoryId || price <= 0) {
           name="categoryId"
           required
           defaultValue={editingProduct.categoryId}
-          className="w-full border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-green-700"
+          className="w-full border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-[#115E59]"
         >
           <option value="">Kategori seçin</option>
           {categories.map((category) => (
@@ -815,7 +815,7 @@ if (!name || !sku || !description || !categoryId || price <= 0) {
           name="imageUrl"
           type="url"
           defaultValue={editingProduct.imageUrl ?? ""}
-          className="w-full border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-green-700"
+          className="w-full border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-[#115E59]"
         />
       </div>
 
@@ -828,7 +828,7 @@ if (!name || !sku || !description || !categoryId || price <= 0) {
           rows={3}
           defaultValue={editingProduct.description}
           placeholder="Ürün açıklamasını girin"
-          className="w-full border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-green-700"
+          className="w-full border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-[#115E59]"
         />
       </div>
 
@@ -842,7 +842,7 @@ if (!name || !sku || !description || !categoryId || price <= 0) {
         <button
           type="submit"
           disabled={saving}
-          className="bg-green-700 cursor-pointer px-5 py-2.5 text-sm font-medium text-white hover:bg-green-800 disabled:opacity-50"
+          className="bg-[#115E59] cursor-pointer px-5 py-2.5 text-sm font-medium text-white hover:bg-[#134E4A] disabled:opacity-50"
         >
           {saving ? "Kaydediliyor..." : "Değişiklikleri kaydet"}
         </button>
@@ -885,7 +885,7 @@ if (!name || !sku || !description || !categoryId || price <= 0) {
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Ürün ara..."
-              className="w-full border border-gray-200 py-2.5 pl-9 pr-3 text-sm outline-none focus:border-green-700"
+              className="w-full border border-gray-200 py-2.5 pl-9 pr-3 text-sm outline-none focus:border-[#115E59]"
             />
           </div>
         </div>
@@ -1012,7 +1012,7 @@ if (!name || !sku || !description || !categoryId || price <= 0) {
     setFormError("Ürün bilgileri yüklenemedi.");
   }
 }}
-    className="inline-flex cursor-pointer items-center gap-2 border border-gray-200 px-3 py-2 text-sm text-gray-700 transition hover:border-green-700 hover:text-green-700"
+    className="inline-flex cursor-pointer items-center gap-2 border border-gray-200 px-3 py-2 text-sm text-gray-700 transition hover:border-[#115E59] hover:text-[#115E59]"
   >
     <Pencil size={15} />
     Düzenle
@@ -1072,7 +1072,7 @@ if (!name || !sku || !description || !categoryId || price <= 0) {
       setFormError("Ürün durumu değiştirilemedi.");
     }
   }}
-  className="ml-2 inline-flex cursor-pointer items-center gap-2 border border-gray-200 px-3 py-2 text-sm text-gray-700 transition hover:border-green-700 hover:text-green-700"
+  className="ml-2 inline-flex cursor-pointer items-center gap-2 border border-gray-200 px-3 py-2 text-sm text-gray-700 transition hover:border-[#115E59] hover:text-[#115E59]"
 >
   <Power size={15} />
   {product.status.toLowerCase() === "active" ? "Durdur" : "Aktifleştir"}
