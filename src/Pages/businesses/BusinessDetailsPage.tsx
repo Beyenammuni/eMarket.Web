@@ -3121,7 +3121,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
 )}
 
 {activeTab === "subscriptions" && planFeatures?.subscriptions.management && (
-  <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm>
+  <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
     <div>
       <h2 className="text-lg font-semibold text-gray-900">
         Abonelikler
