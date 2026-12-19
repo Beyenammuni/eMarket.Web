@@ -75,7 +75,7 @@ export default function SellerBillingPage() {
       <header className="flex flex-col gap-5 border-b border-[#E2EAE4] pb-6 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="text-xs font-bold tracking-[0.18em] text-[#27805A]">PAZORA · FINANCE</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[#163B2A]">Ödemeler ve faturalar</h1>
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[#163B2A]">Ödeme geçmişi</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-[#718579]">PRO planı için yaptığınız ödemeleri, doğrulama durumlarını ve abonelik hareketlerini tek yerden takip edin.</p>
         </div>
         <Link to="/seller-plans" className="inline-flex items-center justify-center gap-2 border border-[#D8E5DC] bg-white px-4 py-3 text-sm font-semibold text-[#24583C] hover:bg-[#F3F8F4]">Planı yönet</Link>
