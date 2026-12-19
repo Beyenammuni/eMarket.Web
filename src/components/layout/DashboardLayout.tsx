@@ -12,7 +12,7 @@ export default function DashboardLayout() {
   }, []);
 
   return (
-    <div className="flex min-h-screen flex-row bg-[#F7FAF8]">
+    <div className="flex min-h-screen flex-row bg-[#F5F8F5]">
       {isSidebarOpen && (
         <button
           type="button"
@@ -30,7 +30,7 @@ export default function DashboardLayout() {
       <div className="flex min-w-0 flex-1 flex-col">
         <Header onMenuClick={() => setIsSidebarOpen(true)} />
 
-        <main className="min-w-0 flex-1 overflow-x-hidden px-3 py-5 sm:px-5 sm:py-6 lg:px-7 lg:py-7">
+        <main className="min-w-0 flex-1 overflow-x-hidden px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           <Outlet />
         </main>
       </div>
