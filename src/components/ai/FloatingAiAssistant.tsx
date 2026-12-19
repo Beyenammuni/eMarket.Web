@@ -10,12 +10,8 @@ import {
 
 import { askNutritionAssistant } from "../../api/nutrition-ai.api";
 import { askShoppingAssistant } from "../../api/shopping-ai.api";
-import { askMerchantAssistant } from "../../api/merchant-ai.api";
 
-export type AiAssistantMode =
-  | "nutrition"
-  | "shopping"
-  | "merchant";
+export type AiAssistantMode = "nutrition" | "shopping";
 
 interface FloatingAiAssistantProps {
   mode: AiAssistantMode;
@@ -42,12 +38,7 @@ const assistantConfig = {
       "Merhaba! İhtiyaçlarınıza, bütçenize ve tercihlerinize uygun ürünleri bulmanıza yardımcı olabilirim.",
   },
 
-  merchant: {
-    title: "Merchant AI",
-    subtitle: "İşletme asistanınız",
-    welcome:
-      "Merhaba! Mağazanızın satışları, stokları, ürün performansı ve işletme yönetimi hakkında size yardımcı olabilirim.",
-  },
+
 };
 
 export default function FloatingAiAssistant({
@@ -92,12 +83,6 @@ export default function FloatingAiAssistant({
 
         case "shopping": {
           const response = await askShoppingAssistant(text);
-          answer = response.answer;
-          break;
-        }
-
-        case "merchant": {
-          const response = await askMerchantAssistant(text);
           answer = response.answer;
           break;
         }
