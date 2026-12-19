@@ -223,6 +223,29 @@ export async function getCurrentSellerPlanSubscription(
     throw error;
   }
 }
+
+export interface SellerPlanSubscriptionHistoryItem {
+  subscriptionId: string;
+  sellerPlanId: string;
+  planCode: string;
+  planName: string;
+  planPrice: number;
+  currency: string;
+  status: string;
+  startedAt: string;
+  expiresAt: string;
+  createdAt: string;
+  isCurrentlyActive: boolean;
+}
+
+export async function getSellerPlanSubscriptionHistory(
+  businessId: string
+): Promise<SellerPlanSubscriptionHistoryItem[]> {
+  const response = await apiClient.get<SellerPlanSubscriptionHistoryItem[]>(
+    `/api/businesses/${businessId}/seller-plan-subscriptions`
+  );
+  return response.data;
+}
 export interface B2BCommissionPolicy {
   id: string;
   rate: number;
