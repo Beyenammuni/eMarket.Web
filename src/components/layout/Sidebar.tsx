@@ -42,12 +42,8 @@ const sellerSections: MenuSection[] = [
 ];
 
 const adminSections: MenuSection[] = [
-  { title: "YÖNETİM", items: [
-    { to: "/dashboard", label: "Genel bakış", description: "Yönetim paneli", icon: LayoutDashboard },
-    { to: "/businesses", label: "Mağazalar", description: "Mağaza yönetimi", icon: Store },
-    { to: "/products", label: "Ürünler", description: "Ürün kataloğu", icon: Package },
-    { to: "/orders", label: "Siparişler", description: "Sipariş takibi", icon: ShoppingCart },
-    { to: "/inventory", label: "Stok", description: "Stok durumu", icon: Boxes },
+  { title: "PLATFORM YÖNETİMİ", items: [
+    { to: "/admin", label: "Yönetim merkezi", description: "Platform, finans ve mağazalar", icon: LayoutDashboard },
   ]},
 ];
 const customerSections: MenuSection[] = [
