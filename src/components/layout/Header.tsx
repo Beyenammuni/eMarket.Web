@@ -231,7 +231,7 @@ export default function Header({ onMenuClick }: HeaderProps) {
   return (
     <>
     
-<header className="sticky top-0 z-30 h-19 shrink-0 border-b border-[#E5EEE8] bg-white/95 backdrop-blur-xl">
+<header className="sticky top-0 z-30 h-19 shrink-0 border-b border-[#E4E9EF] bg-white/95 backdrop-blur-xl">
   <div className="flex h-full items-center justify-between gap-3 px-3 sm:px-6 lg:px-8">
 
     {/* Left: Menu and Page Identity */}
@@ -241,7 +241,7 @@ export default function Header({ onMenuClick }: HeaderProps) {
         type="button"
         onClick={onMenuClick}
         aria-label="Menüyü aç"
-        className="flex h-10 w-10 shrink-0 items-center justify-center border border-[#E3EDE6] bg-[#F5F9F6] text-[#176B45] transition-colors hover:bg-[#E8F4EC] lg:hidden"
+        className="flex h-10 w-10 shrink-0 items-center justify-center border border-[#E4E9EF] bg-[#F4F6F8] text-[#0F766E] transition-colors hover:bg-[#E8F4EC] lg:hidden"
       >
         <Menu size={21} strokeWidth={1.8} />
       </button>
@@ -251,7 +251,7 @@ export default function Header({ onMenuClick }: HeaderProps) {
           {isCustomer ? "Alışveriş" : pageMeta.title}
         </h1>
 
-        <p className="mt-1 hidden truncate text-[11px] text-[#82958A] sm:block">
+        <p className="mt-1 hidden truncate text-[11px] text-[#718096] sm:block">
           {isCustomer
             ? "İhtiyaçlarınızı kolayca keşfedin"
             : pageMeta.description}
@@ -268,7 +268,7 @@ export default function Header({ onMenuClick }: HeaderProps) {
           type="button"
           onClick={() => setCartOpen(true)}
           aria-label="Sepetim"
-          className="group relative flex h-10 w-10 items-center justify-center text-[#547264] transition-colors hover:bg-[#F0F7F2] hover:text-[#176B45]"
+          className="group relative flex h-10 w-10 items-center justify-center text-[#526274] transition-colors hover:bg-[#EDF5F4] hover:text-[#0F766E]"
         >
           <ShoppingBag
             size={20}
@@ -277,7 +277,7 @@ export default function Header({ onMenuClick }: HeaderProps) {
           />
 
           {totalItems > 0 && (
-            <span className="absolute right-0 top-0 flex min-h-4.25 min-w-4.25 items-center justify-center rounded-full bg-[#E98A35] px-1 text-[9px] font-bold text-white ring-2 ring-white">
+            <span className="absolute right-0 top-0 flex min-h-4.25 min-w-4.25 items-center justify-center rounded-full bg-[#D6A34A] px-1 text-[9px] font-bold text-white ring-2 ring-white">
               {totalItems > 99 ? "99+" : totalItems}
             </span>
           )}
@@ -300,14 +300,14 @@ export default function Header({ onMenuClick }: HeaderProps) {
           aria-expanded={notificationsOpen}
           className={`relative flex h-10 w-10 items-center justify-center transition-colors ${
             notificationsOpen
-              ? "bg-[#EAF4ED] text-[#176B45]"
-              : "text-[#547264] hover:bg-[#F0F7F2] hover:text-[#176B45]"
+              ? "bg-[#E6F4F1] text-[#0F766E]"
+              : "text-[#526274] hover:bg-[#EDF5F4] hover:text-[#0F766E]"
           }`}
         >
           <Bell size={20} strokeWidth={1.8} />
 
           {unreadCount > 0 && (
-            <span className="absolute right-0 top-0 flex min-h-4.25 min-w-4.25 items-center justify-center rounded-full bg-[#E98A35] px-1 text-[9px] font-bold text-white ring-2 ring-white">
+            <span className="absolute right-0 top-0 flex min-h-4.25 min-w-4.25 items-center justify-center rounded-full bg-[#D6A34A] px-1 text-[9px] font-bold text-white ring-2 ring-white">
               {unreadCount > 99 ? "99+" : unreadCount}
             </span>
           )}
@@ -315,13 +315,13 @@ export default function Header({ onMenuClick }: HeaderProps) {
 
         {/* Notifications Dropdown */}
         {notificationsOpen && (
-          <div className="absolute right-0 top-[calc(100%+14px)] z-50 w-[min(390px,calc(100vw-24px))] overflow-hidden border border-[#E3EDE6] bg-white shadow-[0_18px_55px_-15px_rgba(23,60,43,0.20)]">
-            <div className="flex items-center justify-between border-b border-[#EDF2EE] px-5 py-4">
+          <div className="absolute right-0 top-[calc(100%+14px)] z-50 w-[min(390px,calc(100vw-24px))] overflow-hidden border border-[#E4E9EF] bg-white shadow-[0_18px_55px_-15px_rgba(23,60,43,0.20)]">
+            <div className="flex items-center justify-between border-b border-[#EEF1F5] px-5 py-4">
               <div>
                 <h3 className="text-sm font-bold text-[#173C2B]">
                   Bildirimler
                 </h3>
-                <p className="mt-1 text-xs text-[#82958A]">
+                <p className="mt-1 text-xs text-[#718096]">
                   {unreadCount} okunmamış bildirim
                 </p>
               </div>
@@ -331,7 +331,7 @@ export default function Header({ onMenuClick }: HeaderProps) {
                   type="button"
                   onClick={handleMarkAllAsRead}
                   disabled={markingAll}
-                  className="flex items-center gap-1.5 text-xs font-semibold text-[#176B45] transition hover:text-[#104B30] disabled:opacity-50"
+                  className="flex items-center gap-1.5 text-xs font-semibold text-[#0F766E] transition hover:text-[#115E59] disabled:opacity-50"
                 >
                   {markingAll ? (
                     <LoaderCircle size={14} className="animate-spin" />
@@ -348,21 +348,21 @@ export default function Header({ onMenuClick }: HeaderProps) {
                 <div className="flex flex-col items-center justify-center py-12">
                   <LoaderCircle
                     size={25}
-                    className="animate-spin text-[#176B45]"
+                    className="animate-spin text-[#0F766E]"
                   />
-                  <p className="mt-3 text-xs text-[#82958A]">
+                  <p className="mt-3 text-xs text-[#718096]">
                     Bildirimler yükleniyor...
                   </p>
                 </div>
               ) : notifications.length === 0 ? (
                 <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#F0F7F2] text-[#7B9A87]">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#EDF5F4] text-[#73958E]">
                     <BellRing size={22} />
                   </div>
                   <p className="mt-3 text-sm font-semibold text-[#173C2B]">
                     Henüz bildirim yok
                   </p>
-                  <p className="mt-1 text-xs text-[#82958A]">
+                  <p className="mt-1 text-xs text-[#718096]">
                     Bildirimleriniz burada görüntülenecek.
                   </p>
                 </div>
@@ -374,15 +374,15 @@ export default function Header({ onMenuClick }: HeaderProps) {
                     onClick={() =>
                       void handleNotificationClick(notification)
                     }
-                    className={`flex w-full gap-3 border-b border-[#EDF2EE] px-5 py-4 text-left transition-colors hover:bg-[#F7FAF8] ${
-                      !notification.isRead ? "bg-[#F0F7F2]/70" : ""
+                    className={`flex w-full gap-3 border-b border-[#EEF1F5] px-5 py-4 text-left transition-colors hover:bg-[#F7FAF8] ${
+                      !notification.isRead ? "bg-[#EDF5F4]/70" : ""
                     }`}
                   >
                     <div
                       className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center ${
                         notification.type === 3
-                          ? "bg-[#FFF4E8] text-[#D77A25]"
-                          : "bg-[#EAF4ED] text-[#176B45]"
+                          ? "bg-[#FFF6E8] text-[#A8792D]"
+                          : "bg-[#E6F4F1] text-[#0F766E]"
                       }`}
                     >
                       {notification.type === 3 ? (
@@ -397,7 +397,7 @@ export default function Header({ onMenuClick }: HeaderProps) {
                         <p
                           className={`text-[13px] ${
                             notification.isRead
-                              ? "font-medium text-[#547264]"
+                              ? "font-medium text-[#526274]"
                               : "font-bold text-[#173C2B]"
                           }`}
                         >
@@ -405,15 +405,15 @@ export default function Header({ onMenuClick }: HeaderProps) {
                         </p>
 
                         {!notification.isRead && (
-                          <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#E98A35]" />
+                          <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#D6A34A]" />
                         )}
                       </div>
 
-                      <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#82958A]">
+                      <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#718096]">
                         {notification.message}
                       </p>
 
-                      <p className="mt-2 text-[10px] font-medium text-[#A0B0A6]">
+                      <p className="mt-2 text-[10px] font-medium text-[#98A5B5]">
                         {formatNotificationDate(notification.createdAt)}
                       </p>
                     </div>
@@ -426,19 +426,19 @@ export default function Header({ onMenuClick }: HeaderProps) {
       </div>
 
       {/* Divider */}
-      <div className="mx-1 hidden h-8 w-px bg-[#E5EEE8] sm:block" />
+      <div className="mx-1 hidden h-8 w-px bg-[#E4E9EF] sm:block" />
 
       {/* Profile */}
       <button
         type="button"
         onClick={() => navigate("/profile")}
-        className="group flex items-center gap-2.5 py-1.5 pl-1.5 pr-1 transition-colors hover:bg-[#F5F9F6] sm:gap-3 sm:pl-2 sm:pr-2"
+        className="group flex items-center gap-2.5 py-1.5 pl-1.5 pr-1 transition-colors hover:bg-[#F4F6F8] sm:gap-3 sm:pl-2 sm:pr-2"
       >
         <div
           className={`flex h-9 w-9 shrink-0 items-center justify-center text-sm font-bold text-white ${
             isCustomer
-              ? "bg-linear-to-br from-[#E98A35] to-[#C96B20]"
-              : "bg-linear-to-br from-[#238457] to-[#145638]"
+              ? "bg-linear-to-br from-[#D6A34A] to-[#A8792D]"
+              : "bg-linear-to-br from-[#0F766E] to-[#115E59]"
           }`}
         >
           {isCustomer ? "C" : "S"}
@@ -449,14 +449,14 @@ export default function Header({ onMenuClick }: HeaderProps) {
             {isCustomer ? "Customer" : "Seller"}
           </p>
 
-          <p className="text-[10px] leading-4 text-[#82958A]">
+          <p className="text-[10px] leading-4 text-[#718096]">
             {isCustomer ? "Alışveriş" : "Mağaza Yönetimi"}
           </p>
         </div>
 
         <ChevronDown
           size={15}
-          className="hidden text-[#82958A] transition-transform group-hover:translate-y-0.5 sm:block"
+          className="hidden text-[#718096] transition-transform group-hover:translate-y-0.5 sm:block"
         />
       </button>
     </div>
