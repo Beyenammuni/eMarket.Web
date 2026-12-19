@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  Activity, AlertTriangle, ArrowRight, ArrowUpRight, Boxes, BrainCircuit, CalendarDays,
+  Activity, AlertTriangle, ArrowRight, ArrowUpRight, Boxes, BrainCircuit, CalendarDays, ChartNoAxesCombined,
   CheckCircle2, Clock3, Package, RefreshCw, ShoppingBag,
   ShoppingCart, Store, Wallet
 } from "lucide-react";
