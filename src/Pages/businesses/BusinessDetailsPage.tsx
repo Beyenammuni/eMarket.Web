@@ -14,6 +14,7 @@ import BusinessDetailsTabs from "../../components/businesses/BusinessDetailsTabs
 import BusinessMembersPanel from "../../components/businesses/BusinessMembersPanel";
 import BusinessProductsToolbar from "../../components/businesses/BusinessProductsToolbar";
 import BusinessProductsList from "../../components/businesses/BusinessProductsList";
+import BusinessCategoriesPanel from "../../components/businesses/BusinessCategoriesPanel";
 import {
   getBusinessSubscriptions,
   cancelSubscription,
@@ -2319,143 +2320,17 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
   </div>
 )}
 {activeTab === "categories" && (
- <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
-<div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-    <div>
-    <h2 className="text-lg font-semibold text-gray-900">
-      Kategoriler
-    </h2>
-
-    <p className="mt-1 text-sm text-gray-500">
-      Bu mağazanın ürün kategorilerini yönetin.
-    </p>
-  </div>
-
-  <button
-    type="button"
-    onClick={() => setIsCategoryModalOpen(true)}
-    className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#0F766E] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#115E59]"
-  >
-    <Plus size={18} />
-    Yeni Kategori
-  </button>
-</div>
-
-    {categories.length === 0 ? (
-      <div className="mt-6 rounded-xl border border-dashed border-gray-300 bg-gray-50 px-6 py-10 text-center">
-        <Store
-          size={30}
-          className="mx-auto text-gray-400"
-        />
-
-        <p className="mt-3 text-sm font-medium text-gray-700">
-          Henüz kategori bulunmuyor.
-        </p>
-
-        <p className="mt-1 text-xs text-gray-500">
-          Bu mağazaya ait kategoriler burada görünecek.
-        </p>
-      </div>
-    ) : (
-      <div className="mt-6 w-full overflow-x-auto">
-  <table className="w-full min-w-120 text-left text-sm">
-          <thead>
-            <tr className="border-b border-gray-200 text-sm text-gray-500">
-              <th className="px-4 py-3 font-medium">
-                Kategori
-              </th>
-
-              <th className="px-4 py-3 text-right font-medium">
-  İşlemler
-</th>
-            </tr>
-          </thead>
-
-          <tbody>
-           {categories.map((category) => (
-  <tr
-    key={category.id}
-    className="border-b border-gray-100 last:border-0"
-  >
-    <td className="px-4 py-4">
-  <div className="flex items-center gap-3">
-    <span className="font-medium text-gray-900">
-      {category.name}
-    </span>
-
-    {category.status === "Active" ? (
-      <span className="rounded-full bg-[#E6F4F1] px-2.5 py-1 text-xs font-medium text-[#0F766E]">
-        Aktif
-      </span>
-    ) : (
-      <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-500">
-        Pasif
-      </span>
-    )}
-  </div>
-</td>
-
-   <td className="px-4 py-4">
-  <div className="flex flex-wrap justify-end gap-2">
-      <button
-        type="button"
-        onClick={() => {
-          setEditingCategoryId(category.id);
-          setCategoryName(category.name);
-          setIsEditCategoryModalOpen(true);
-        }}
-        className="cursor-pointer rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-700 transition hover:bg-gray-50"
-      >
-        Düzenle
-      </button>
-      {category.status === "Active" && (
-  <button
-    type="button"
-    onClick={() => setCategoryToDeactivate(category)}
-    className="cursor-pointer rounded-lg border border-red-200 px-3 py-2 text-xs font-medium text-red-600 transition hover:bg-red-50"
-  >
-    Devre Dışı Bırak
-  </button>
-)}
-{category.status !== "Active" && (
-  <button
-    type="button"
-    onClick={async () => {
-      if (!businessId) {
-        return;
-      }
-
-      try {
-        await activateCategory(
-          businessId,
-          category.id
-        );
-
-        const data = await getCategories(businessId);
-
-        setCategories(data);
-      } catch (error) {
-        console.error(
-          "Kategori aktifleştirilemedi:",
-          error
-        );
-      }
+  <BusinessCategoriesPanel
+    categories={categories}
+    onCreate={() => setIsCategoryModalOpen(true)}
+    onEdit={(category) => {
+      setEditingCategoryId(category.id);
+      setCategoryName(category.name);
+      setIsEditCategoryModalOpen(true);
     }}
-    className="cursor-pointer rounded-lg border border-[#B9DCD5] px-3 py-2 text-xs font-medium text-[#0F766E] transition hover:bg-[#E6F4F1]"
-  >
-    Aktifleştir
-  </button>
-)}
-  </div>
-    </td>
-    
-  </tr>
-))}
-          </tbody>
-        </table>
-      </div>
-    )}
-  </div>
+    onDeactivate={setCategoryToDeactivate}
+    onActivate={handleActivateCategory}
+  />
 )}
 
 {/* Subscriptions */}
