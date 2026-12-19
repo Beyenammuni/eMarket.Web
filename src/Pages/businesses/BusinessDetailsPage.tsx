@@ -13,6 +13,7 @@ import BusinessOverviewPanel from "../../components/businesses/BusinessOverviewP
 import BusinessDetailsTabs from "../../components/businesses/BusinessDetailsTabs";
 import BusinessMembersPanel from "../../components/businesses/BusinessMembersPanel";
 import BusinessProductsToolbar from "../../components/businesses/BusinessProductsToolbar";
+import BusinessProductsList from "../../components/businesses/BusinessProductsList";
 import {
   getBusinessSubscriptions,
   cancelSubscription,
@@ -2192,255 +2193,47 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
               </div>
             )}
 
-          {/* Products List */}
-          
-          {!productsLoading &&
-            !productsError &&
-            
-            products.length > 0 && (
-              
-              
-              <div className="mt-6 space-y-3">
-                
-                {filteredProducts.map((product) => (
-                  
-                    <div
-                      key={product.id}
-                      className="flex flex-col gap-4 rounded-xl border border-gray-200 bg-gray-50 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4"
-                    >
-                      <div className="flex min-w-0 items-center gap-4">
-                        {product.imageUrl ? (
-                          <img
-                            src={
-                              product.imageUrl
-                            }
-                            alt={product.name}
-                            className="h-14 w-14 shrink-0 rounded-xl object-cover"
-                          />
-                        ) : (
-                          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-[#E6F4F1] text-[#0F766E]">
-                            <Store size={22} />
-                            
-                          </div>
-                        )}
-                        
-
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-gray-900">
-                            {product.name}
-                          </p>
-                           <p className="mt-1 text-xs text-gray-500">
-  Kategori:{" "}
-  {categories.find(
-    (category) =>
-      category.id === product.categoryId
-  )?.name ?? "—"}
-</p>
-                          <p className="mt-1 text-xs text-gray-500">
-                            Stok:{" "}
-                            {
-                              product.stockQuantity
-                            }
-                          </p>
-                          
-                        </div>
-                        
-                      </div>
-
-                     <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0 sm:gap-3">
-                        <div className="text-right">
-                          <p className="text-sm font-semibold text-gray-900">
-                            {product.price.toFixed(
-                              2
-                            )}{" "}
-                            ₺
-                          </p>
-
-                        <p className="mt-1 text-xs text-gray-500">
-  {product.status === "Active"
-    ? "Aktif"
-    : product.status === "Draft"
-      ? "Taslak"
-      : product.status === "Inactive"
-        ? "Pasif"
-        : "Arşivlendi"}
-</p>
-                        </div>
-                        
-<button
-  type="button"
-  
-  onClick={() => {
-    setStockProduct(product);
-    setStockAction("add");
-    setStockQuantity("");
-     setProductError("");
-  }}
-  className="cursor-pointer rounded-lg border border-[#B9DCD5] bg-white px-3 py-2 text-xs font-semibold text-[#0F766E] transition hover:bg-[#E6F4F1]"
->
-  + Stok Ekle
-</button>
-
-
-<button
-  type="button"
-  onClick={() => {
-    setStockProduct(product);
-    setStockAction("remove");
-    setStockQuantity("");
-     setProductError("");
-  }}
-  className="cursor-pointer rounded-lg border border-orange-200 bg-white px-3 py-2 text-xs font-semibold text-orange-600 transition hover:bg-orange-50"
->
-  − Stok Azalt
-</button>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            if (!businessId) {
-                              return;
-                            }
-
-                            try {
-                              setProductError(
-                                ""
-                              );
-
-                              const productDetails =
-                                await getProduct(
-                                  businessId,
-                                  product.id
-                                );
-
-                              setEditingProduct(
-                                productDetails
-                              );
-
-                              setNewProduct({
-                                name:
-                                  productDetails.name,
-                                description:
-                                  productDetails.description,
-                                price:
-                                  productDetails.price.toString(),
-                                sku:
-                                  productDetails.sku,
-                                categoryId:
-                                  productDetails.categoryId,
-                                imageUrl:
-                                  productDetails.imageUrl ??
-                                  "",
-                              });
-
-                              setShowAddProduct(
-                                true
-                              );
-                            } catch (error) {
-                              console.error(
-                                "Get product details error:",
-                                error
-                              );
-
-                              setProductError(
-                                "Ürün bilgileri yüklenemedi."
-                              );
-                            }
-                          }}
-                          className="cursor-pointer rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-semibold text-gray-700 transition hover:border-teal-500 hover:text-[#0F766E]"
-                        >
-                          Düzenle
-                        </button>
-                          {product.status === "Active" && (
-  <button
-    type="button"
-    onClick={() =>
-  setProductToDeactivate(product)
-}
-    className="cursor-pointer rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50"
-  >
-    Devre Dışı Bırak
-  </button>
-)}
-
-{(product.status === "Draft" ||
-  product.status === "Inactive") && (
-  <button
-    type="button"
-    onClick={() =>
-      handleActivateProduct(
-        product.id
-      )
-    }
-    className="cursor-pointer rounded-lg border border-[#B9DCD5] bg-white px-3 py-2 text-xs font-semibold text-[#0F766E] transition hover:bg-[#E6F4F1]"
-  >
-    Aktifleştir
-  </button>
-)}
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleDeleteProduct(
-                              product.id
-                            )
-                          }
-                          disabled={
-                            deletingProductId ===
-                            product.id
-                          }
-                          className="cursor-pointer rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                          {deletingProductId ===
-                          product.id
-                            ? "Siliniyor..."
-                            : "Sil"}
-                        </button>
-                      </div>
-                    </div>
-                  )
-                )}
-              </div>
-            )}
-            {/* Products Pagination */}
-{!productsLoading &&
-  !productsError &&
-  productsTotalCount > productsPageSize && (
-    <div className="mt-6 flex flex-col gap-3 border-t border-gray-200 pt-4 sm:flex-row sm:items-center sm:justify-between">
-      <p className="text-sm text-gray-500">
-        Sayfa {productsPage} /{" "}
-        {Math.ceil(productsTotalCount / productsPageSize)}
-      </p>
-
-      <div className="flex gap-2">
-        <button
-          type="button"
-          disabled={productsPage === 1}
-          onClick={() =>
-            setProductsPage((page) => page - 1)
-          }
-          className="rounded-lg cursor-pointer border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          Önceki
-        </button>
-
-        <button
-          type="button"
-          disabled={
-            productsPage >=
-            Math.ceil(
-              productsTotalCount / productsPageSize
-            )
-          }
-          onClick={() =>
-            setProductsPage((page) => page + 1)
-          }
-          className="rounded-lg cursor-pointer border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          Sonraki
-        </button>
-      </div>
-    </div>
-  )}
-        </div>
+          <BusinessProductsList
+            products={products}
+            filteredProducts={filteredProducts}
+            categories={categories}
+            productsLoading={productsLoading}
+            productsError={productsError}
+            productsTotalCount={productsTotalCount}
+            productsPageSize={productsPageSize}
+            productsPage={productsPage}
+            deletingProductId={deletingProductId}
+            onPageChange={setProductsPage}
+            onStockChange={(product, action) => {
+              setStockProduct(product);
+              setStockAction(action);
+              setStockQuantity("");
+              setProductError("");
+            }}
+            onEditProduct={async (product) => {
+              if (!businessId) return;
+              try {
+                setProductError("");
+                const productDetails = await getProduct(businessId, product.id);
+                setEditingProduct(productDetails);
+                setNewProduct({
+                  name: productDetails.name,
+                  description: productDetails.description,
+                  price: productDetails.price.toString(),
+                  sku: productDetails.sku,
+                  categoryId: productDetails.categoryId,
+                  imageUrl: productDetails.imageUrl ?? "",
+                });
+                setShowAddProduct(true);
+              } catch (error) {
+                console.error("Get product details error:", error);
+                setProductError("Ürün bilgileri yüklenemedi.");
+              }
+            }}
+            onDeactivateProduct={setProductToDeactivate}
+            onActivateProduct={handleActivateProduct}
+            onDeleteProduct={handleDeleteProduct}
+          />        </div>
       )}
 
 {productToDeactivate && (
