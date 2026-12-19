@@ -24,7 +24,10 @@ export async function getAdvancedInventory(
 ): Promise<AdvancedInventoryResponse> {
   const response = await apiClient.get<AdvancedInventoryResponse>(
     "/api/seller/inventory/advanced",
-    { params: { businessId, page, pageSize } }
+    {
+      params: { businessId, page, pageSize },
+      headers: { "X-Business-Id": businessId },
+    }
   );
   return response.data;
 }
