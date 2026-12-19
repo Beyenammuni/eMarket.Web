@@ -2,10 +2,19 @@ name: Frontend CI
 
 on:
   push:
-    branches: [main, feature/pazora-surplus-merchant-ui, feature/pazora-b2b-procurement-ui, feature/pazora-unified-revenue-dashboard, feature/pazora-b2b-checkout-ui]
+    branches:
+      - main
+      - feature/pazora-surplus-merchant-ui
+      - feature/pazora-b2b-procurement-ui
+      - feature/pazora-unified-revenue-dashboard
+      - feature/pazora-b2b-checkout-ui
+      - feature/pazora-seller-workspace-redesign
   pull_request:
-    branches: [main, feature/pazora-unified-decision-planning-ui]
-    branches: [main, feature/pazora-unified-decision-planning-ui, feature/pazora-b2b-procurement-ui, feature/pazora-unified-revenue-dashboard]
+    branches:
+      - main
+      - feature/pazora-unified-decision-planning-ui
+      - feature/pazora-b2b-procurement-ui
+      - feature/pazora-unified-revenue-dashboard
 
 permissions:
   contents: read

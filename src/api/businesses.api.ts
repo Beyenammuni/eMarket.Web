@@ -242,8 +242,11 @@ export interface SellerPlanFeatures {
     management: boolean;
   };
   products: {
-  advancedManagement: boolean;
-};
+    advancedManagement: boolean;
+  };
+  ai: {
+    merchantAssistant: boolean;
+  };
 }
 
 export async function getSellerPlanFeatures(

@@ -7,7 +7,7 @@ import {
   X,
   Users,
 } from "lucide-react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import { apiClient } from "../../api/client";
 import BusinessBranchesPanel from "../../components/businesses/BusinessBranchesPanel";
@@ -24,6 +24,8 @@ import {
    suspendBusiness,
   activateBusiness,
   setBusinessSubscriptionSupport,
+  getSellerPlanFeatures,
+  type SellerPlanFeatures,
   type BusinessMember,
 } from "../../api/businesses.api";
 
@@ -212,6 +214,8 @@ const [stockQuantity, setStockQuantity] =
 
   const [business, setBusiness] =
     useState<BusinessDetails | null>(null);
+  const [planFeatures, setPlanFeatures] = useState<SellerPlanFeatures | null>(null);
+  const [planFeaturesLoading, setPlanFeaturesLoading] = useState(true);
 const [editBusinessEmail, setEditBusinessEmail] = useState("");
 const [editBusinessPhoneNumber, setEditBusinessPhoneNumber] = useState("");
 const [editBusinessAddress, setEditBusinessAddress] = useState("");
@@ -782,6 +786,32 @@ const handleShipOrder = async (
     );
   }
 };
+
+  useEffect(() => {
+    if (!businessId) {
+      setPlanFeatures(null);
+      setPlanFeaturesLoading(false);
+      return;
+    }
+
+    let active = true;
+    setPlanFeaturesLoading(true);
+
+    getSellerPlanFeatures(businessId)
+      .then(result => {
+        if (active) setPlanFeatures(result);
+      })
+      .catch(() => {
+        if (active) setPlanFeatures(null);
+      })
+      .finally(() => {
+        if (active) setPlanFeaturesLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [businessId]);
 
   // Load business and members
   useEffect(() => {
@@ -1812,7 +1842,20 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
   </div>
 </div>
 
-      <BusinessBranchesPanel businessId={businessId!} />
+      {planFeaturesLoading ? (
+        <div className="border border-gray-200 bg-white p-5 text-sm text-gray-500">Şube erişimi kontrol ediliyor…</div>
+      ) : planFeatures?.branches.management ? (
+        <BusinessBranchesPanel businessId={businessId!} />
+      ) : (
+        <section className="flex flex-col gap-4 border border-[#E7D9B9] bg-[#FFFCF5] p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-xs font-bold tracking-widest text-[#9B6A24]">PAZORA PRO</p>
+            <h2 className="mt-1 font-semibold text-[#173C2B]">Şube yönetimi</h2>
+            <p className="mt-1 text-sm text-[#718579]">Birden fazla mağaza şubesini yönetmek için PRO planını etkinleştirin.</p>
+          </div>
+          <Link to="/seller-plans" className="inline-flex items-center justify-center bg-[#176B45] px-4 py-2.5 text-sm font-semibold text-white">PRO planını incele</Link>
+        </section>
+      )}
 
       {/* Tabs */}
       <div className="rounded-2xl border border-gray-200 bg-white shadow-sm">
@@ -1833,7 +1876,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
               onClick={() => {
   setActiveTab(tab);
 
-  if (tab === "subscriptions") {
+  if (tab === "subscriptions" && planFeatures?.subscriptions.management) {
     loadSubscriptions();
   }
 }}
@@ -1844,6 +1887,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
               }`}
             >
               {label}
+              {tab === "subscriptions" && !planFeatures?.subscriptions.management && <span className="ml-2 bg-amber-50 px-1.5 py-0.5 text-[9px] font-bold text-amber-700">PRO</span>}
             </button>
           ))}
         </nav>
@@ -3067,7 +3111,16 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
 )}
 
 {/* Subscriptions */}
-{activeTab === "subscriptions" && (
+{activeTab === "subscriptions" && !planFeatures?.subscriptions.management && (
+  <section className="border border-[#E7D9B9] bg-[#FFFCF5] p-8 text-center">
+    <p className="text-xs font-bold tracking-widest text-[#9B6A24]">PAZORA PRO</p>
+    <h2 className="mt-2 text-xl font-semibold text-[#173C2B]">Müşteri aboneliklerini yönetin</h2>
+    <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-[#718579]">Tekrarlayan müşteri siparişlerini görüntülemek ve yönetmek için aktif PRO aboneliği gerekir.</p>
+    <Link to="/seller-plans" className="mt-5 inline-flex bg-[#176B45] px-5 py-3 text-sm font-semibold text-white">PRO planını incele</Link>
+  </section>
+)}
+
+{activeTab === "subscriptions" && planFeatures?.subscriptions.management && (
   <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
     <div>
       <h2 className="text-lg font-semibold text-gray-900">

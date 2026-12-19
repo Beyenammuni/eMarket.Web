@@ -27,6 +27,7 @@ import {
   type PazoraInventoryLot,
   type PazoraProducerOffer,
 } from "../../api/pazora-decision.api";
+import { getAdvancedInventory, type AdvancedInventoryResponse } from "../../api/advanced-inventory.api";
 import {
   addProductStock,
   getProducts,
@@ -45,6 +46,8 @@ export default function InventoryPage() {
   useState<SellerPlanFeatures | null>(null);
 
 const [featuresLoading, setFeaturesLoading] = useState(false);
+  const [advancedInventory, setAdvancedInventory] = useState<AdvancedInventoryResponse | null>(null);
+  const [advancedInventoryLoading, setAdvancedInventoryLoading] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [page, setPage] = useState(1);
@@ -134,6 +137,31 @@ useEffect(() => {
     cancelled = true;
   };
 }, [businessId]);
+  useEffect(() => {
+    if (!businessId || !features?.inventory.advancedManagement) {
+      setAdvancedInventory(null);
+      return;
+    }
+
+    let cancelled = false;
+    setAdvancedInventoryLoading(true);
+
+    getAdvancedInventory(businessId, page, PAGE_SIZE)
+      .then(result => {
+        if (!cancelled) setAdvancedInventory(result);
+      })
+      .catch(() => {
+        if (!cancelled) setAdvancedInventory(null);
+      })
+      .finally(() => {
+        if (!cancelled) setAdvancedInventoryLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [businessId, page, features?.inventory.advancedManagement]);
+
   useEffect(() => {
     let cancelled = false;
 
@@ -325,10 +353,6 @@ useEffect(() => {
     );
   }, [products, search]);
 
-  const lowStockCount = products.filter(
-    (product) => product.stockQuantity <= 5
-  ).length;
-
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
   async function handleStockUpdate() {
@@ -447,7 +471,7 @@ useEffect(() => {
                 Düşük stok (5 veya altı)
               </p>
               <p className="mt-2 text-3xl font-semibold text-amber-600">
-                {lowStockCount}
+                {advancedInventoryLoading ? "…" : advancedInventory?.lowStockCount ?? 0}
               </p>
             </div>
             <div className="flex h-11 w-11 items-center justify-center bg-amber-50 text-amber-600">
@@ -482,27 +506,28 @@ useEffect(() => {
       <div className="grid grid-cols-2 gap-3 sm:min-w-70">
         <div className="border border-gray-200 bg-white p-4">
           <p className="text-xs text-gray-500">
-            Bu sayfada stokta olmayan
+            Stokta olmayan · tüm mağaza
           </p>
           <p className="mt-1 text-2xl font-semibold text-red-600">
-            {products.filter((product) => product.stockQuantity === 0).length}
+            {advancedInventoryLoading ? "…" : advancedInventory?.outOfStockCount ?? "—"}
           </p>
         </div>
 
         <div className="border border-gray-200 bg-white p-4">
           <p className="text-xs text-gray-500">
-            Bu sayfada düşük stoklu
+            Düşük stoklu · tüm mağaza
           </p>
           <p className="mt-1 text-2xl font-semibold text-amber-600">
-            {lowStockCount}
+            {advancedInventoryLoading ? "…" : advancedInventory?.lowStockCount ?? "—"}
           </p>
         </div>
       </div>
     </div>
 
-    <p className="mt-3 text-xs text-gray-400">
-      Sayılar yalnızca görüntülenen sayfadaki ürünleri kapsar.
-    </p>
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-emerald-100 pt-4 text-xs text-gray-500">
+      <span>Toplam ürün: <strong className="text-gray-800">{advancedInventoryLoading ? "…" : advancedInventory?.totalProducts ?? "—"}</strong></span>
+      <span>Toplam stok değeri: <strong className="text-gray-800">{advancedInventoryLoading ? "…" : new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" }).format(advancedInventory?.totalInventoryValue ?? 0)}</strong></span>
+    </div>
   </div>
 ) : (
   <div className="flex flex-col gap-4 border border-emerald-100 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">

@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { getMyBusinesses } from "../../api/businesses.api";
 import { apiClient } from "../../api/client";
+import { getAdvancedOrderAnalytics, type AdvancedOrderAnalytics } from "../../api/advanced-order-analytics.api";
 import {
   getSellerPlanFeatures,
   type SellerPlanFeatures,
@@ -99,6 +100,8 @@ export default function OrdersPage() {
   >([]);
   const [features, setFeatures] =
   useState<SellerPlanFeatures | null>(null);
+  const [advancedAnalytics, setAdvancedAnalytics] = useState<AdvancedOrderAnalytics | null>(null);
+  const [analyticsLoading, setAnalyticsLoading] = useState(false);
 
   
   const [orders, setOrders] = useState<Order[]>([]);
@@ -108,6 +111,7 @@ export default function OrdersPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [page, setPage] = useState(1);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -169,6 +173,33 @@ useEffect(() => {
   };
 }, [businessId]);
   useEffect(() => {
+    if (!businessId || !features?.orders.advancedAnalytics) {
+      setAdvancedAnalytics(null);
+      return;
+    }
+
+    let cancelled = false;
+    setAnalyticsLoading(true);
+    const to = new Date();
+    const from = new Date(to.getTime() - 30 * 24 * 60 * 60 * 1000);
+
+    getAdvancedOrderAnalytics(businessId, from.toISOString(), to.toISOString())
+      .then(result => {
+        if (!cancelled) setAdvancedAnalytics(result);
+      })
+      .catch(() => {
+        if (!cancelled) setAdvancedAnalytics(null);
+      })
+      .finally(() => {
+        if (!cancelled) setAnalyticsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [businessId, features?.orders.advancedAnalytics]);
+
+  useEffect(() => {
     let cancelled = false;
 
     async function loadOrders() {
@@ -185,8 +216,7 @@ useEffect(() => {
        const response = await apiClient.get<Order[]>(
   `/api/orders/business/${businessId}`
 );
-            console.log("Orders API response:", response.data);
-        if (!cancelled) {
+            if (!cancelled) {
           setOrders(Array.isArray(response.data) ? response.data : []);
           setPage(1);
         }
@@ -206,7 +236,7 @@ useEffect(() => {
     return () => {
       cancelled = true;
     };
-  }, [businessId]);
+  }, [businessId, refreshKey]);
 
   const filteredOrders = useMemo(() => {
     const term = search.trim().toLocaleLowerCase("tr-TR");
@@ -265,7 +295,7 @@ useEffect(() => {
 
         <button
           type="button"
-          onClick={() => setBusinessId((current) => current)}
+          onClick={() => setRefreshKey((current) => current + 1)}
           disabled={loading || !businessId}
           className="inline-flex items-center justify-center gap-2 border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:border-green-700 hover:text-green-700 disabled:opacity-50"
         >
@@ -414,6 +444,53 @@ useEffect(() => {
           </div>
         ))}
       </div>
+
+      {analyticsLoading ? (
+        <div className="grid gap-4 border-t border-gray-100 p-5 sm:grid-cols-2">
+          <div className="h-28 animate-pulse bg-gray-50" />
+          <div className="h-28 animate-pulse bg-gray-50" />
+        </div>
+      ) : advancedAnalytics ? (
+        <div className="grid gap-px border-t border-gray-100 bg-gray-100 lg:grid-cols-2">
+          <div className="bg-white p-5">
+            <h3 className="text-sm font-semibold text-gray-900">Sipariş durum dağılımı · son 30 gün</h3>
+            <div className="mt-4 space-y-3">
+              {advancedAnalytics.ordersByStatus.map(item => (
+                <div key={item.status}>
+                  <div className="mb-1 flex items-center justify-between text-xs">
+                    <span className="text-gray-600">{getStatusLabel(item.status)}</span>
+                    <strong className="text-gray-900">{item.count}</strong>
+                  </div>
+                  <div className="h-2 overflow-hidden bg-gray-100">
+                    <div className="h-full bg-[#27805A]" style={{ width: `${advancedAnalytics.totalOrders ? (item.count / advancedAnalytics.totalOrders) * 100 : 0}%` }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="bg-white p-5">
+            <h3 className="text-sm font-semibold text-gray-900">En çok sipariş edilen ürünler</h3>
+            {advancedAnalytics.topProducts.length ? (
+              <div className="mt-4 divide-y divide-gray-100">
+                {advancedAnalytics.topProducts.slice(0, 6).map((item, index) => (
+                  <div key={item.productName} className="flex items-center justify-between gap-3 py-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center bg-green-50 text-xs font-bold text-green-800">{index + 1}</span>
+                      <span className="truncate text-sm text-gray-700">{item.productName}</span>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <p className="text-sm font-semibold text-gray-900">{item.totalQuantity} adet</p>
+                      <p className="text-[11px] text-gray-400">{item.ordersCount} sipariş</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : <p className="mt-4 text-sm text-gray-500">Bu dönemde ürün analizi için veri bulunamadı.</p>}
+          </div>
+        </div>
+      ) : (
+        <p className="border-t border-gray-100 p-5 text-sm text-gray-500">Gelişmiş analiz verileri şu anda alınamıyor.</p>
+      )}
     </>
   ) : (
     <div className="relative overflow-hidden px-6 py-9">

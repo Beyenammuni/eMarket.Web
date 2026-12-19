@@ -10,11 +10,13 @@ import {
   ChevronRight,
   Clock3,
   CircleCheck,
+  SkipForward,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import {
   getMySubscriptions,
   cancelSubscription,
+  skipSubscription,
   type SubscriptionDetails,
 } from "../../api/subscriptions.api";
 
@@ -100,9 +102,8 @@ export default function CustomerSubscriptionsPage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
-  const [cancelingId, setCancelingId] = useState<string | null>(
-    null
-  );
+  const [cancelingId, setCancelingId] = useState<string | null>(null);
+  const [skippingId, setSkippingId] = useState<string | null>(null);
 
   async function loadSubscriptions(isRefresh = false) {
     try {
@@ -149,6 +150,25 @@ export default function CustomerSubscriptionsPage() {
       );
     } finally {
       setCancelingId(null);
+    }
+  }
+
+  async function handleSkip(subscriptionId: string) {
+    const confirmed = window.confirm(
+      "Bir sonraki teslimatı bir hafta ertelemek istediğinizden emin misiniz?"
+    );
+    if (!confirmed) return;
+
+    try {
+      setSkippingId(subscriptionId);
+      setError("");
+      await skipSubscription(subscriptionId);
+      await loadSubscriptions(true);
+    } catch (err) {
+      console.error("Skip subscription delivery error:", err);
+      setError("Sonraki teslimat ertelenemedi. Lütfen tekrar deneyin.");
+    } finally {
+      setSkippingId(null);
     }
   }
 
@@ -318,8 +338,8 @@ export default function CustomerSubscriptionsPage() {
               subscription.status
             );
             const StatusIcon = status.icon;
-            const isCancelled =
-              status.label === "İptal Edildi";
+            const isCancelled = status.label === "İptal Edildi";
+            const isActive = status.label === "Aktif";
             const totalQuantity = subscription.items.reduce(
               (sum, item) => sum + item.quantity,
               0
@@ -436,28 +456,48 @@ export default function CustomerSubscriptionsPage() {
                     Teslimat: {formatPrice(subscription.weeklyShippingAmount)} ₺
                   </p>
 
-                  {!isCancelled && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void handleCancel(subscription.id)
-                      }
-                      disabled={cancelingId === subscription.id}
-                      className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-4 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      {cancelingId === subscription.id ? (
-                        <>
-                          <RefreshCw size={15} className="animate-spin" />
-                          İptal ediliyor...
-                        </>
-                      ) : (
-                        <>
-                          <XCircle size={16} />
-                          Aboneliği İptal Et
-                        </>
-                      )}
-                    </button>
-                  )}
+                  <div className="flex flex-wrap items-center gap-2">
+                    {isActive && (
+                      <button
+                        type="button"
+                        onClick={() => void handleSkip(subscription.id)}
+                        disabled={skippingId === subscription.id || cancelingId === subscription.id}
+                        className="inline-flex items-center justify-center gap-2 rounded-xl border border-amber-200 bg-white px-4 py-2.5 text-sm font-semibold text-amber-700 transition hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {skippingId === subscription.id ? (
+                          <>
+                            <RefreshCw size={15} className="animate-spin" />
+                            Erteleniyor...
+                          </>
+                        ) : (
+                          <>
+                            <SkipForward size={16} />
+                            Sonraki teslimatı ertele
+                          </>
+                        )}
+                      </button>
+                    )}
+                    {!isCancelled && (
+                      <button
+                        type="button"
+                        onClick={() => void handleCancel(subscription.id)}
+                        disabled={cancelingId === subscription.id || skippingId === subscription.id}
+                        className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-4 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {cancelingId === subscription.id ? (
+                          <>
+                            <RefreshCw size={15} className="animate-spin" />
+                            İptal ediliyor...
+                          </>
+                        ) : (
+                          <>
+                            <XCircle size={16} />
+                            Aboneliği İptal Et
+                          </>
+                        )}
+                      </button>
+                    )}
+                  </div>
                 </div>
               </article>
             );

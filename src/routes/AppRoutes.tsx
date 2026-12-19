@@ -33,6 +33,8 @@ import ResetPasswordPage from "../Pages/auth/ResetPasswordPage";
 import AdminDashboardPage from "../Pages/admin/AdminDashboardPage";
 import { Outlet } from "react-router-dom";
 import SellerPlansPage from "../Pages/businesses/SellerPlansPage";
+import SellerBillingPage from "../Pages/businesses/SellerBillingPage";
+import MerchantAiPage from "../Pages/businesses/MerchantAiPage";
 import StaffPage from "../Pages/staff/StaffPage";
 import PromotionsPage from "../Pages/promotions/PromotionsPage";
 import NutritionAiPage from "../Pages/nutrition-ai/NutritionAiPage";
@@ -177,10 +179,9 @@ export default function AppRoutes() {
               </SellerRoute>
             }
           >
-            <Route
-  path="/seller-plans"
-  element={<SellerPlansPage />}
-/>
+            <Route path="/seller-plans" element={<SellerPlansPage />} />
+            <Route path="/seller-billing" element={<SellerBillingPage />} />
+            <Route path="/seller-ai" element={<MerchantAiPage />} />
             <Route
               path="/dashboard"
               element={<DashboardPage />}
