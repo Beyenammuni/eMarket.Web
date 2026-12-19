@@ -2153,46 +2153,6 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
             </div>
           )}
 
-          {/* Products Loading */}
-          {productsLoading && (
-            <div className="mt-6 rounded-xl bg-gray-50 px-6 py-10 text-center">
-              <p className="text-sm text-gray-500">
-                Ürünler yükleniyor...
-              </p>
-            </div>
-          )}
-
-          {/* Products Error */}
-          {productsError &&
-            !productsLoading && (
-              <div className="mt-6 rounded-xl bg-red-50 px-6 py-4 text-center">
-                <p className="text-sm text-red-600">
-                  {productsError}
-                </p>
-              </div>
-            )}
-
-          {/* Empty */}
-          {!productsLoading &&
-            !productsError &&
-            products.length === 0 && (
-              <div className="mt-6 rounded-xl border border-dashed border-gray-300 bg-gray-50 px-6 py-10 text-center">
-                <Store
-                  size={30}
-                  className="mx-auto text-gray-400"
-                />
-
-                <p className="mt-3 text-sm font-medium text-gray-700">
-                  Henüz ürün bulunmuyor.
-                </p>
-
-                <p className="mt-1 text-xs text-gray-500">
-                  Bu mağazaya ürün eklediğinizde
-                  burada görünecek.
-                </p>
-              </div>
-            )}
-
           <BusinessProductsList
             products={products}
             filteredProducts={filteredProducts}
