@@ -12,6 +12,7 @@ import axios from "axios";
 import { apiClient } from "../../api/client";
 import BusinessBranchesPanel from "../../components/businesses/BusinessBranchesPanel";
 import BusinessOverviewPanel from "../../components/businesses/BusinessOverviewPanel";
+import BusinessDetailsTabs from "../../components/businesses/BusinessDetailsTabs";
 import {
   getBusinessSubscriptions,
   cancelSubscription,
@@ -1858,43 +1859,18 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
         </section>
       )}
 
-      {/* Tabs */}
-      <div className="rounded-2xl border border-gray-200 bg-white shadow-sm">
-        <nav className="flex overflow-x-auto">
-          {(
-           [
-  ["overview", "Genel Bakış", Store],
-  ["members", "Üyeler", Users],
-  ["products", "Ürünler", Store],
-  ["categories", "Kategoriler", Store],
-  ["orders", "Siparişler", CalendarDays],
-  ["subscriptions", "Abonelikler", CalendarDays],
-] as const
-          ).map(([tab, label]) => (
-            <button
-              key={tab}
-              type="button"
-              onClick={() => {
-  setActiveTab(tab);
+      <BusinessDetailsTabs
+        activeTab={activeTab}
+        subscriptionsAvailable={Boolean(planFeatures?.subscriptions.management)}
+        onChange={(tab) => {
+          setActiveTab(tab);
+          if (tab === "subscriptions" && planFeatures?.subscriptions.management) {
+            loadSubscriptions();
+          }
+        }}
+      />
 
-  if (tab === "subscriptions" && planFeatures?.subscriptions.management) {
-    loadSubscriptions();
-  }
-}}
-              className={`cursor-pointer border-b-2 px-5 py-4 text-sm font-medium transition ${
-                activeTab === tab
-                  ? "border-[#0F766E] font-semibold text-[#0F766E]"
-                  : "border-transparent text-gray-500 hover:text-gray-900"
-              }`}
-            >
-              {label}
-              {tab === "subscriptions" && !planFeatures?.subscriptions.management && <span className="ml-2 bg-amber-50 px-1.5 py-0.5 text-[9px] font-bold text-amber-700">PRO</span>}
-            </button>
-          ))}
-        </nav>
-      </div>
-
-{activeTab === "overview" && (
+      {activeTab === "overview" && (
         <BusinessOverviewPanel
           business={business}
           dashboard={dashboard}
