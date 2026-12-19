@@ -87,11 +87,10 @@ export default function AppRoutes() {
 <Route path="/reset-password" element={<ResetPasswordPage />} />
         {/* Protected routes */}
         <Route element={<SuperAdminRoute />}>
-    <Route
-      path="/admin"
-      element={<AdminDashboardPage />}
-    />
-  </Route>
+          <Route element={<DashboardLayout />}>
+            <Route path="/admin" element={<AdminDashboardPage />} />
+          </Route>
+        </Route>
         <Route element={<ProtectedRoute />}>
 
           {/* Customer area: no Seller Sidebar */}
