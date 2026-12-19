@@ -89,3 +89,21 @@ button { cursor: pointer; }
 .pazora-workspace :where(button[class*="bg-green-600"], button[class*="bg-green-700"]):hover {
   background-color: var(--pazora-primary-hover);
 }
+
+/* Consistent commerce surfaces for all routed workspaces */
+main :where(.rounded-2xl.border.bg-white, .rounded-xl.border.bg-white) {
+  border-color: var(--pazora-border);
+  box-shadow: 0 8px 28px rgba(17, 28, 44, .045);
+}
+main :where(input, select, textarea) {
+  border-color: var(--pazora-border);
+  border-radius: 10px;
+}
+main :where(input, select, textarea):focus {
+  border-color: var(--pazora-primary);
+  box-shadow: 0 0 0 4px rgba(15, 118, 110, .09);
+  outline: none;
+}
+main :where(button[class*="bg-\\[\\#0F766E\\]"], a[class*="bg-\\[\\#0F766E\\]"]) {
+  box-shadow: 0 4px 12px rgba(15, 118, 110, .14);
+}
