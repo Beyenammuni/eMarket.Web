@@ -65,3 +65,27 @@ button { cursor: pointer; }
 .pazora-dashboard .recharts-cartesian-grid-horizontal line { stroke: #edf1f5; }
 .pazora-dashboard .recharts-tooltip-wrapper { filter: drop-shadow(0 8px 20px rgba(17,28,44,.12)); }
 .pazora-dashboard .recharts-default-tooltip { border: 1px solid var(--pazora-border) !important; border-radius: 12px !important; padding: 10px 13px !important; }
+
+/* Shared enterprise workspace language across seller modules */
+.pazora-workspace { width: 100%; }
+.pazora-workspace h1, .pazora-workspace h2, .pazora-workspace h3 { letter-spacing: -.025em; }
+.pazora-workspace :where(.rounded-2xl.border.bg-white, .rounded-xl.border.bg-white) {
+  border-color: var(--pazora-border);
+  box-shadow: 0 8px 28px rgba(17, 28, 44, .045);
+}
+.pazora-workspace :where(input, select, textarea) {
+  border-color: var(--pazora-border);
+  border-radius: 10px;
+}
+.pazora-workspace :where(input, select, textarea):focus {
+  border-color: var(--pazora-primary);
+  box-shadow: 0 0 0 4px rgba(15, 118, 110, .09);
+  outline: none;
+}
+.pazora-workspace :where(button, a) { transition-duration: 180ms; }
+.pazora-workspace :where(button[class*="bg-green-600"], button[class*="bg-green-700"]) {
+  background-color: var(--pazora-primary);
+}
+.pazora-workspace :where(button[class*="bg-green-600"], button[class*="bg-green-700"]):hover {
+  background-color: var(--pazora-primary-hover);
+}
