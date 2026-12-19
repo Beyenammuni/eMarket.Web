@@ -79,7 +79,7 @@ function getStatusStyle(status: string) {
   }
 
   if (normalized.includes("deliver") || normalized.includes("complete")) {
-    return "border-green-200 bg-green-50 text-green-700";
+    return "border-[#B9DCD5] bg-[#E6F4F1] text-[#115E59]";
   }
 
   if (normalized.includes("ship") || normalized.includes("process")) {
@@ -297,7 +297,7 @@ useEffect(() => {
           type="button"
           onClick={() => setRefreshKey((current) => current + 1)}
           disabled={loading || !businessId}
-          className="inline-flex items-center justify-center gap-2 border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:border-green-700 hover:text-green-700 disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-2 border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:border-[#115E59] hover:text-[#115E59] disabled:opacity-50"
         >
           <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
           Yenile
@@ -311,7 +311,7 @@ useEffect(() => {
         <select
           value={businessId}
           onChange={(event) => setBusinessId(event.target.value)}
-          className="w-full max-w-md border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-green-700"
+          className="w-full max-w-md border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-[#115E59]"
         >
           {businesses.length === 0 && (
             <option value="">Mağaza bulunamadı</option>
@@ -333,7 +333,7 @@ useEffect(() => {
                 {orders.length}
               </p>
             </div>
-            <ShoppingBag size={22} className="text-green-700" />
+            <ShoppingBag size={22} className="text-[#115E59]" />
           </div>
         </div>
 
@@ -353,11 +353,11 @@ useEffect(() => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-gray-500">Tamamlanan</p>
-              <p className="mt-2 text-2xl font-semibold text-green-700">
+              <p className="mt-2 text-2xl font-semibold text-[#115E59]">
                 {completedCount}
               </p>
             </div>
-            <CheckCircle2 size={22} className="text-green-700" />
+            <CheckCircle2 size={22} className="text-[#115E59]" />
           </div>
         </div>
 
@@ -375,7 +375,7 @@ useEffect(() => {
     <>
       <div className="flex flex-col justify-between gap-3 border-b border-gray-100 px-6 py-5 sm:flex-row sm:items-center">
         <div>
-          <p className="text-xs font-semibold tracking-widest text-green-700">
+          <p className="text-xs font-semibold tracking-widest text-[#115E59]">
             PAZORA BUSINESS INSIGHTS
           </p>
           <h2 className="mt-1 text-lg font-bold text-gray-900">
@@ -385,7 +385,7 @@ useEffect(() => {
             Mağazanızın sipariş performansını detaylı inceleyin.
           </p>
         </div>
-        <span className="w-fit bg-green-50 px-3 py-1.5 text-xs font-bold tracking-wider text-green-800">
+        <span className="w-fit bg-[#E6F4F1] px-3 py-1.5 text-xs font-bold tracking-wider text-[#134E4A]">
           PRO
         </span>
       </div>
@@ -475,7 +475,7 @@ useEffect(() => {
                 {advancedAnalytics.topProducts.slice(0, 6).map((item, index) => (
                   <div key={item.productName} className="flex items-center justify-between gap-3 py-3">
                     <div className="flex min-w-0 items-center gap-3">
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center bg-green-50 text-xs font-bold text-green-800">{index + 1}</span>
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center bg-[#E6F4F1] text-xs font-bold text-[#134E4A]">{index + 1}</span>
                       <span className="truncate text-sm text-gray-700">{item.productName}</span>
                     </div>
                     <div className="shrink-0 text-right">
@@ -494,11 +494,11 @@ useEffect(() => {
     </>
   ) : (
     <div className="relative overflow-hidden px-6 py-9">
-      <div className="absolute -right-16 -top-20 h-56 w-56 rounded-full bg-green-50 blur-3xl" />
+      <div className="absolute -right-16 -top-20 h-56 w-56 rounded-full bg-[#E6F4F1] blur-3xl" />
 
       <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-4">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center border border-green-100 bg-green-50 text-green-800">
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center border border-[#D5ECE7] bg-[#E6F4F1] text-[#134E4A]">
             <ShoppingBag size={25} />
           </div>
 
@@ -519,7 +519,7 @@ useEffect(() => {
 
         <a
           href="/seller-plans"
-          className="inline-flex shrink-0 items-center justify-center gap-2 bg-green-800 px-5 py-3 text-sm font-semibold text-white transition hover:bg-green-900"
+          className="inline-flex shrink-0 items-center justify-center gap-2 bg-[#134E4A] px-5 py-3 text-sm font-semibold text-white transition hover:bg-green-900"
         >
           PRO Planını Keşfet
           <span>→</span>
@@ -557,7 +557,7 @@ useEffect(() => {
                   setPage(1);
                 }}
                 placeholder="Sipariş no veya müşteri..."
-                className="w-full border border-gray-200 py-2.5 pl-9 pr-3 text-sm outline-none focus:border-green-700 sm:w-64"
+                className="w-full border border-gray-200 py-2.5 pl-9 pr-3 text-sm outline-none focus:border-[#115E59] sm:w-64"
               />
             </div>
 
@@ -567,7 +567,7 @@ useEffect(() => {
                 setStatusFilter(event.target.value);
                 setPage(1);
               }}
-              className="border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-green-700"
+              className="border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-[#115E59]"
             >
               <option value="all">Tüm durumlar</option>
               {statuses.map((status) => (
@@ -664,7 +664,7 @@ useEffect(() => {
                       <button
                         type="button"
                         onClick={() => setSelectedOrder(order)}
-                        className="inline-flex items-center gap-2 border border-gray-200 px-3 py-2 text-sm text-gray-700 transition hover:border-green-700 hover:text-green-700"
+                        className="inline-flex items-center gap-2 border border-gray-200 px-3 py-2 text-sm text-gray-700 transition hover:border-[#115E59] hover:text-[#115E59]"
                       >
                         <Eye size={15} />
                         Detay
