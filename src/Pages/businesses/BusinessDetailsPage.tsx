@@ -1641,7 +1641,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
             onChange={(event) => setEditBusinessName(event.target.value)}
             maxLength={200}
             required
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-green-100"
+            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-teal-100"
           />
         </div>
 
@@ -1654,7 +1654,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
             onChange={(event) =>
               setEditBusinessType(Number(event.target.value))
             }
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-green-100"
+            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-teal-100"
           >
             
 <option value={1}>Market / Bakkal</option>
@@ -1853,7 +1853,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
             <h2 className="mt-1 font-semibold text-[#173C2B]">Şube yönetimi</h2>
             <p className="mt-1 text-sm text-[#718579]">Birden fazla mağaza şubesini yönetmek için PRO planını etkinleştirin.</p>
           </div>
-          <Link to="/seller-plans" className="inline-flex items-center justify-center bg-[#176B45] px-4 py-2.5 text-sm font-semibold text-white">PRO planını incele</Link>
+          <Link to="/seller-plans" className="inline-flex items-center justify-center bg-[#0F766E] px-4 py-2.5 text-sm font-semibold text-white">PRO planını incele</Link>
         </section>
       )}
 
@@ -1921,7 +1921,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
   aria-pressed={business?.supportsSubscriptions ?? false}
   className={`inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-[#0F766E] focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${
     business?.supportsSubscriptions
-      ? "border-[#B9DCD5] bg-[#E6F4F1] text-[#115E59] hover:bg-green-100"
+      ? "border-[#B9DCD5] bg-[#E6F4F1] text-[#115E59] hover:bg-teal-100"
       : "border-gray-200 bg-white text-gray-700 hover:border-[#B9DCD5] hover:bg-[#E6F4F1]"
   }`}
 >
@@ -2088,7 +2088,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
                     )
                   }
                   placeholder="Kullanıcı UUID"
-                  className="mt-2 w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm outline-none transition focus:border-green-500 focus:ring-2 focus:ring-green-100"
+                  className="mt-2 w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
                 />
               </div>
 
@@ -2199,7 +2199,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
                             );
                           }
                         }}
-                        className="mt-2 rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs outline-none focus:border-green-500"
+                        className="mt-2 rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs outline-none focus:border-teal-500"
                       >
                         <option value="Manager">
                           Müdür
@@ -2283,13 +2283,13 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
     placeholder="Ürün ara..."
     value={productSearch}
     onChange={(e) => setProductSearch(e.target.value)}
-    className="rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500"
+    className="rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500"
   />
 
   <select
     value={productCategoryFilter}
     onChange={(e) => setProductCategoryFilter(e.target.value)}
-    className="rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500"
+    className="rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500"
   >
     <option value="">Tüm kategoriler</option>
 
@@ -2307,7 +2307,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
       setProductPageSize(Number(e.target.value));
       setProductsPage(1);
     }}
-    className="rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500"
+    className="rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500"
   >
     <option value={10}>10 ürün</option>
     <option value={20}>20 ürün</option>
@@ -2375,7 +2375,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
                       })
                     }
                     placeholder="Örn. Parol"
-                    className="mt-2 w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100"
+                    className="mt-2 w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
                   />
                 </div>
 
@@ -2395,7 +2395,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
                       })
                     }
                     placeholder="Örn. PAROL-500"
-                    className="mt-2 w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100"
+                    className="mt-2 w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
                   />
                 </div>
 
@@ -2417,7 +2417,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
                       })
                     }
                     placeholder="0.00"
-                    className="mt-2 w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100"
+                    className="mt-2 w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
                   />
                 </div>
 
@@ -2438,7 +2438,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
                           event.target.value,
                       })
                     }
-                    className="mt-2 w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100"
+                    className="mt-2 w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
                   >
                     <option value="">
                       Kategori seçin
@@ -2481,7 +2481,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
                       })
                     }
                     placeholder="Ürün açıklaması"
-                    className="mt-2 w-full resize-none rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100"
+                    className="mt-2 w-full resize-none rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
                   />
                 </div>
 
@@ -2504,7 +2504,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
                       })
                     }
                     placeholder="https://..."
-                    className="mt-2 w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100"
+                    className="mt-2 w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
                   />
                 </div>
               </div>
@@ -2738,7 +2738,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
                               );
                             }
                           }}
-                          className="cursor-pointer rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-semibold text-gray-700 transition hover:border-green-500 hover:text-[#0F766E]"
+                          className="cursor-pointer rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-semibold text-gray-700 transition hover:border-teal-500 hover:text-[#0F766E]"
                         >
                           Düzenle
                         </button>
@@ -2915,7 +2915,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
           onChange={(event) =>
             setStockQuantity(event.target.value)
           }
-          className="mt-2 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100"
+          className="mt-2 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
           placeholder="Miktar girin"
         />
       </div>
@@ -3103,7 +3103,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
     <p className="text-xs font-bold tracking-widest text-[#9B6A24]">PAZORA PRO</p>
     <h2 className="mt-2 text-xl font-semibold text-[#173C2B]">Müşteri aboneliklerini yönetin</h2>
     <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-[#718579]">Tekrarlayan müşteri siparişlerini görüntülemek ve yönetmek için aktif PRO aboneliği gerekir.</p>
-    <Link to="/seller-plans" className="mt-5 inline-flex bg-[#176B45] px-5 py-3 text-sm font-semibold text-white">PRO planını incele</Link>
+    <Link to="/seller-plans" className="mt-5 inline-flex bg-[#0F766E] px-5 py-3 text-sm font-semibold text-white">PRO planını incele</Link>
   </section>
 )}
 
@@ -3330,7 +3330,7 @@ onClick={() => handleOpenSubscription(subscription)}
   value={categoryName}
   onChange={(e) => setCategoryName(e.target.value)}
   placeholder="Örn. Elektronik"
-  className="mt-2 w-full rounded-xl border border-gray-300 px-4 py-3 text-sm outline-none transition focus:border-green-500 focus:ring-2 focus:ring-green-100"
+  className="mt-2 w-full rounded-xl border border-gray-300 px-4 py-3 text-sm outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
 />
       </div>
 
@@ -3390,7 +3390,7 @@ onClick={() => handleOpenSubscription(subscription)}
           type="text"
           value={categoryName}
           onChange={(e) => setCategoryName(e.target.value)}
-          className="mt-2 w-full rounded-xl border border-gray-300 px-4 py-3 text-sm outline-none transition focus:border-green-500 focus:ring-2 focus:ring-green-100"
+          className="mt-2 w-full rounded-xl border border-gray-300 px-4 py-3 text-sm outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
         />
       </div>
 
