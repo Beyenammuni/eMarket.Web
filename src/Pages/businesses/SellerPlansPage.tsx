@@ -171,6 +171,7 @@ const proFeatures = [
   "Şube yönetimi",
   "Mağaza performans raporları",
   "Abonelik yönetimi",
+  "Yapay zekâ destekli işletme asistanı",
 ];
   return (
     <div className="mx-auto max-w-6xl space-y-8">
@@ -273,6 +274,11 @@ const proFeatures = [
     </div>
   </div>
 )}
+      <div className="flex flex-wrap items-center justify-between gap-3 border border-[#DCE9DF] bg-[#F4F8F5] px-5 py-4 text-sm">
+        <span className="font-medium text-[#244A36]">Ödeme geçmişinizi ve PRO faturalarınızı görüntüleyin.</span>
+        <a href="/seller-billing" className="font-semibold text-[#176B45] hover:underline">Ödeme geçmişi →</a>
+      </div>
+
       <div className="grid gap-6 md:grid-cols-2">
         {freePlan && (
           <div className="flex flex-col border border-gray-200 bg-white p-6">
