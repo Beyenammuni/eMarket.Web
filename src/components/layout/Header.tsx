@@ -220,7 +220,7 @@ export default function Header({ onMenuClick }: HeaderProps) {
   };
 
   const formatNotificationDate = (date: string) => {
-    return new Intl.DateTimeFormat("en", {
+    return new Intl.DateTimeFormat("tr-TR", {
       month: "short",
       day: "numeric",
       hour: "2-digit",
