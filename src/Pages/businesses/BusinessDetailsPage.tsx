@@ -53,15 +53,6 @@ import {
 } from "../../api/products.api";
 
 import {
-  ResponsiveContainer,
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  Tooltip,
-  CartesianGrid,
-} from "recharts";
-import {
   activateCategory,
   createCategory,
   deactivateCategory,
