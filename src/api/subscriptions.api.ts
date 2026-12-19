@@ -51,18 +51,12 @@ export async function cancelSubscription(
     `/api/subscriptions/${subscriptionId}/cancel`
   );
 }
-export interface SkipSubscriptionResponse {
-  subscriptionId: string;
-  nextDeliveryDate: string;
-}
-
 export async function skipSubscription(
   subscriptionId: string
-): Promise<SkipSubscriptionResponse> {
-  const response = await apiClient.post<SkipSubscriptionResponse>(
+): Promise<void> {
+  await apiClient.post(
     `/api/subscriptions/${subscriptionId}/skip`
   );
-  return response.data;
 }
 
 export interface CreateSubscriptionPaymentResponse {
