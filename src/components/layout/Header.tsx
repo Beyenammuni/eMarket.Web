@@ -12,7 +12,7 @@ import {
   Menu,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import { useAuth } from "../../auth/AuthContext";
 import { useCart } from "../../context/CartContext";
@@ -42,8 +42,25 @@ type HeaderProps = {
   onMenuClick: () => void;
 };
 
+const sellerPageMeta: Record<string, { title: string; description: string }> = {
+  "/dashboard": { title: "Genel bakış", description: "Mağazanızın bugünkü performansı ve operasyonları." },
+  "/businesses": { title: "Mağazalarım", description: "Mağaza bilgilerinizi ve şubelerinizi yönetin." },
+  "/products": { title: "Ürün kataloğu", description: "Ürünlerinizi, fiyatlarınızı ve görünürlüğünüzü yönetin." },
+  "/orders": { title: "Sipariş yönetimi", description: "Siparişleri takip edin ve operasyonu yönetin." },
+  "/inventory": { title: "Stok yönetimi", description: "Stok seviyelerini ve tedarik hareketlerini izleyin." },
+  "/reports": { title: "Raporlar ve analizler", description: "Satış ve mağaza performansını değerlendirin." },
+  "/staff": { title: "Ekip ve yetkiler", description: "Mağaza ekibinizi ve erişim izinlerini yönetin." },
+  "/seller-plans": { title: "Abonelik planı", description: "Pazora planınızı ve özelliklerinizi yönetin." },
+  "/seller-billing": { title: "Ödeme geçmişi", description: "Abonelik ödemelerinizi ve doğrulama kayıtlarını görüntüleyin." },
+  "/seller-ai": { title: "Yapay zekâ asistanı", description: "Satış, talep ve stok verilerinden işletme içgörüleri alın." },
+  "/promotions": { title: "Kampanyalar", description: "Promosyonlarınızı ve satış kampanyalarınızı yönetin." },
+  "/procurement": { title: "Tedarik ve satın alma", description: "Tedarik süreçlerinizi ve satın alma siparişlerinizi yönetin." },
+  "/surplus-opportunities": { title: "Fazla stok fırsatları", description: "Fazla stoklarınızı değerlendirme fırsatlarını keşfedin." },
+};
+
 export default function Header({ onMenuClick }: HeaderProps) {
   const { role } = useAuth();
+  const location = useLocation();
   const navigate = useNavigate();
   const { totalItems } = useCart();
 
@@ -57,6 +74,7 @@ export default function Header({ onMenuClick }: HeaderProps) {
   const notificationRef = useRef<HTMLDivElement>(null);
 
   const isCustomer = role === "Customer" || role === "1";
+  const pageMeta = sellerPageMeta[location.pathname] ?? (location.pathname.startsWith("/businesses/") ? { title: "Mağaza detayları", description: "Mağaza bilgilerinizi ve operasyonlarınızı yönetin." } : { title: "Pazora Seller", description: "Mağazanızı tek bir yerden yönetin." });
   useEffect(() => {
   if (!role) return;
 
@@ -230,13 +248,13 @@ export default function Header({ onMenuClick }: HeaderProps) {
 
       <div className="min-w-0">
         <h1 className="truncate text-[15px] font-bold tracking-tight text-[#173C2B] sm:text-[17px]">
-          {isCustomer ? "Alışveriş" : "Mağaza Yönetim Paneli"}
+          {isCustomer ? "Alışveriş" : pageMeta.title}
         </h1>
 
         <p className="mt-1 hidden truncate text-[11px] text-[#82958A] sm:block">
           {isCustomer
             ? "İhtiyaçlarınızı kolayca keşfedin"
-            : "Mağazanızı tek bir yerden yönetin"}
+            : pageMeta.description}
         </p>
       </div>
     </div>
