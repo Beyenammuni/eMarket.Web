@@ -291,7 +291,7 @@ async function openAddressPicker() {
   return (
     <div className="flex min-h-screen flex-col bg-[#f7f7f8] text-gray-900">
       {/* Top bar */}
-      <div className="hidden bg-gray-900 text-white sm:block">
+      <div className="hidden bg-[#111C2C] text-white sm:block">
         <div className="mx-auto flex h-9 max-w-360 items-center justify-between px-4 text-xs sm:px-6 lg:px-8">
           <div className="flex items-center gap-5">
            <span>Pazora'ya hoş geldiniz</span>
@@ -323,7 +323,7 @@ async function openAddressPicker() {
       </div>
 
       {/* Main header */}
-      <header className="sticky top-0 z-50 border-b border-gray-200 bg-white shadow-sm">
+      <header className="sticky top-0 z-50 border-b border-gray-200 bg-white shadow-[0_4px_20px_rgba(17,28,44,.06)]">
         <div className="mx-auto max-w-360 px-4 sm:px-6 lg:px-8">
           <div className="flex h-18 items-center gap-4">
 
@@ -335,7 +335,7 @@ async function openAddressPicker() {
   onClick={() => setMobileMenuOpen(true)}
   aria-label="Menüyü aç"
   aria-expanded={mobileMenuOpen}
-  className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl text-gray-700 transition-colors hover:bg-green-50 hover:text-green-700 active:bg-green-100 lg:hidden"
+  className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl text-gray-700 transition-colors hover:bg-[#E6F4F1] hover:text-[#0F766E] active:bg-[#D5ECE7] lg:hidden"
 >
   <Menu size={22} strokeWidth={2} />
 </button>
@@ -364,7 +364,7 @@ async function openAddressPicker() {
   disabled={addressesLoading}
   className="hidden cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-left transition hover:bg-gray-50 md:flex"
 >
-  <MapPin size={18} className="text-green-700" />
+  <MapPin size={18} className="text-[#0F766E]" />
 
   <div>
     <div className="text-[10px] text-gray-400">Teslimat adresi</div>
@@ -392,7 +392,7 @@ async function openAddressPicker() {
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder="Ürün, mağaza veya kategori ara..."
-                  className="h-12 w-full rounded-2xl border border-gray-200 bg-gray-50 pl-11 pr-4 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-green-500 focus:bg-white focus:ring-4 focus:ring-green-500/10"
+                  className="h-12 w-full rounded-2xl border border-gray-200 bg-gray-50 pl-11 pr-4 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-[#0F766E] focus:bg-white focus:ring-4 focus:ring-[#0F766E]/10"
                 />
               </div>
             </form>
@@ -417,7 +417,7 @@ async function openAddressPicker() {
                 <ShoppingCart size={22} />
 
                 {totalItems > 0 && (
-  <span className="absolute right-1 top-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-green-600 px-1 text-[10px] font-bold text-white">
+  <span className="absolute right-1 top-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#0F766E] px-1 text-[10px] font-bold text-white">
     {totalItems}
   </span>
 )}
@@ -455,7 +455,7 @@ async function openAddressPicker() {
             type="button"
             onClick={handleMarkAllAsRead}
             disabled={markingAll}
-            className="flex cursor-pointer items-center gap-1 text-xs font-semibold text-green-700 hover:text-green-800 disabled:opacity-50"
+            className="flex cursor-pointer items-center gap-1 text-xs font-semibold text-[#0F766E] hover:text-green-800 disabled:opacity-50"
           >
             {markingAll ? (
               <LoaderCircle size={14} className="animate-spin" />
@@ -484,12 +484,12 @@ async function openAddressPicker() {
               type="button"
               onClick={() => void handleNotificationClick(notification)}
               className={`flex w-full cursor-pointer gap-3 border-b border-gray-50 px-4 py-4 text-left transition hover:bg-gray-50 ${
-                !notification.isRead ? "bg-green-50/50" : ""
+                !notification.isRead ? "bg-[#E6F4F1]/50" : ""
               }`}
             >
               <span
                 className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${
-                  notification.isRead ? "bg-transparent" : "bg-green-600"
+                  notification.isRead ? "bg-transparent" : "bg-[#0F766E]"
                 }`}
               />
 
@@ -520,7 +520,7 @@ async function openAddressPicker() {
                   onClick={() => setAccountMenuOpen((current) => !current)}
                   className="hidden items-center cursor-pointer gap-2 rounded-xl px-3 py-2 transition hover:bg-gray-100 sm:flex"
                 >
-                  <div className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-green-50 text-green-700">
+                  <div className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-[#E6F4F1] text-[#0F766E]">
                     <User size={18} />
                   </div>
 
@@ -602,7 +602,7 @@ async function openAddressPicker() {
                     className={({ isActive }) =>
                       `flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold transition ${
                         isActive
-                          ? "bg-green-50 text-green-700"
+                          ? "bg-[#E6F4F1] text-[#0F766E]"
                           : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
                       }`
                     }
@@ -623,7 +623,7 @@ async function openAddressPicker() {
   className={({ isActive }) =>
     `flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold transition ${
       isActive
-        ? "bg-green-50 text-green-700"
+        ? "bg-[#E6F4F1] text-[#0F766E]"
         : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
     }`
   }
@@ -703,19 +703,19 @@ type="button"
 onClick={() => setDraftAddress(address)}
 className={`flex w-full items-start gap-3 rounded-xl border p-4 text-left transition ${
   isSelected
-    ? "border-green-500 bg-green-50"
+    ? "border-[#0F766E] bg-[#E6F4F1]"
     : "border-gray-200 hover:border-green-200 hover:bg-gray-50"
 }`}
 >
 <MapPin
                   size={20}
-                  className="mt-1 shrink-0 text-green-600"
+                  className="mt-1 shrink-0 text-[#0F766E]"
                 />
 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-2 font-semibold text-gray-900">
                     {address.title}
                     {address.isDefault && (
-                      <span className="rounded-full bg-green-100 px-2 py-0.5 text-[10px] text-green-700">
+                      <span className="rounded-full bg-[#D5ECE7] px-2 py-0.5 text-[10px] text-[#0F766E]">
                         Varsayılan
                       </span>
                     )}
@@ -738,7 +738,7 @@ className={`flex w-full items-start gap-3 rounded-xl border p-4 text-left transi
                   </span>
                 </span>
 {isSelected && (
-                  <Check size={19} className="shrink-0 text-green-600" />
+                  <Check size={19} className="shrink-0 text-[#0F766E]" />
                 )}
               </button>
             );
@@ -772,7 +772,7 @@ className={`flex w-full items-start gap-3 rounded-xl border p-4 text-left transi
 
   setAddressPickerOpen(false);
 }}
-          className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-green-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-green-700 disabled:opacity-50"
+          className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-4 py-3 text-sm font-semibold text-white transition hover:bg-green-700 disabled:opacity-50"
         >
           <Check size={17} />
           Bu adresi seç
