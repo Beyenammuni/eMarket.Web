@@ -169,8 +169,73 @@ export default function BusinessOverviewPanel({
         </section>
 
         <section className="rounded-2xl border border-[#E4E9EF] bg-white p-5 sm:p-6">
-          <div><h3 className="text-base font-bold text-[#17212B]">Sipariş durumu</h3><p className="mt-1 text-sm text-[#718096]">Siparişle font-bold text-[#17212B]">Son siparişler</h3><p className="mt-1 text-sm text-[#718096]">Mağazanızdaki en son siparişler</p></div><button type="button" onClick={onOpenOrders} className="inline-flex items-center justify-center rounded-xl border border-[#E4E9EF] px-3.5 py-2 text-sm font-semibold text-gray-700 transition hover:border-[#B9DCD5] hover:bg-[#E6F4F1] hover:text-[#115E59]">Tüm siparişler</button></div>
-        {dashboard?.recentOrders?.length ? <div className="overflow-x-auto"><table className="w-full min-w-155 text-sm"><thead className="bg-[#F8FAFC] text-left"><tr><th className="px-5 py-3 text-xs font-semibold text-gray-500 sm:px-6">Sipariş</th><th className="px-5 py-3 text-xs font-semibold text-gray-500 sm:px-6">Tutar</th><th className="px-5 py-3 text-xs font-semibold text-gray-500 sm:px-6">Durum</th><th className="px-5 py-3 text-xs font-semibold text-gray-500 sm:px-6">Tarih</th></tr></thead><tbody className="divide-y divide-[#EEF1F5]">{dashboard.recentOrders.map((order) => { const status = orderStatus(order.status); return <tr key={order.orderId} className="transition hover:bg-[#F8FAFC]"><td className="whitespace-nowrap px-5 py-4 font-semibold text-gray-900 sm:px-6">#{order.orderId.slice(0, 8)}</td><td className="whitespace-nowrap px-5 py-4 font-semibold text-gray-900 sm:px-6">{money(order.totalAmount)}</td><td className="whitespace-nowrap px-5 py-4 sm:px-6"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${status.style}`}>{status.label}</span></td><td className="whitespace-nowrap px-5 py-4 text-gray-500 sm:px-6">{new Date(order.createdAt).toLocaleDateString("tr-TR")}</td></tr>; })}</tbody></table></div> : <div className="px-5 pb-6 sm:px-6"><div className="flex min-h-40 flex-col items-center justify-center rounded-xl border border-dashed border-[#E4E9EF] bg-[#F8FAFC] px-4 text-center"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-gray-400 shadow-sm"><CalendarDays size={20} /></span><p className="mt-3 text-sm font-semibold text-gray-800">Henüz sipariş bulunmuyor</p><p className="mt-1 text-sm text-gray-500">Yeni siparişler burada görüntülenecek.</p></div></div>}
+          <div>
+            <h3 className="text-base font-bold text-[#17212B]">Sipariş durumu</h3>
+            <p className="mt-1 text-sm text-[#718096]">Siparişlerin mevcut aşamalara göre dağılımı</p>
+          </div>
+          <div className="mt-6 space-y-4">
+            {statusCounts.map((item) => (
+              <div key={item.label}>
+                <div className="mb-1.5 flex items-center justify-between gap-3 text-sm">
+                  <span className="text-gray-600">{item.label}</span>
+                  <span className="font-semibold tabular-nums text-[#17212B]">{item.value.toLocaleString("tr-TR")}</span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-[#EEF1F5]">
+                  <div className={`h-full rounded-full ${item.color}`} style={{ width: `${Math.min((item.value / totalOrders) * 100, 100)}%` }} />
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="mt-6 border-t border-[#EEF1F5] pt-4">
+            <p className="text-xs text-[#718096]">Toplam sipariş</p>
+            <p className="mt-1 text-2xl font-bold text-[#17212B]">{(dashboard?.totalOrders ?? 0).toLocaleString("tr-TR")}</p>
+          </div>
+        </section>
+      </div>
+
+      <section className="overflow-hidden rounded-2xl border border-[#E4E9EF] bg-white">
+        <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div>
+            <h3 className="text-base font-bold text-[#17212B]">Son siparişler</h3>
+            <p className="mt-1 text-sm text-[#718096]">Mağazanızdaki en son siparişler</p>
+          </div>
+          <button type="button" onClick={onOpenOrders} className="inline-flex items-center justify-center rounded-xl border border-[#E4E9EF] px-3.5 py-2 text-sm font-semibold text-gray-700 transition hover:border-[#B9DCD5] hover:bg-[#E6F4F1] hover:text-[#115E59]">Tüm siparişler</button>
+        </div>
+        {dashboard?.recentOrders?.length ? (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[620px] text-sm">
+              <thead className="bg-[#F8FAFC] text-left">
+                <tr>
+                  <th className="px-5 py-3 text-xs font-semibold text-gray-500 sm:px-6">Sipariş</th>
+                  <th className="px-5 py-3 text-xs font-semibold text-gray-500 sm:px-6">Tutar</th>
+                  <th className="px-5 py-3 text-xs font-semibold text-gray-500 sm:px-6">Durum</th>
+                  <th className="px-5 py-3 text-xs font-semibold text-gray-500 sm:px-6">Tarih</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#EEF1F5]">
+                {dashboard.recentOrders.map((order) => {
+                  const status = orderStatus(order.status);
+                  return (
+                    <tr key={order.orderId} className="transition hover:bg-[#F8FAFC]">
+                      <td className="whitespace-nowrap px-5 py-4 font-semibold text-gray-900 sm:px-6">#{order.orderId.slice(0, 8)}</td>
+                      <td className="whitespace-nowrap px-5 py-4 font-semibold text-gray-900 sm:px-6">{money(order.totalAmount)}</td>
+                      <td className="whitespace-nowrap px-5 py-4 sm:px-6"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${status.style}`}>{status.label}</span></td>
+                      <td className="whitespace-nowrap px-5 py-4 text-gray-500 sm:px-6">{new Date(order.createdAt).toLocaleDateString("tr-TR")}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="px-5 pb-6 sm:px-6">
+            <div className="flex min-h-40 flex-col items-center justify-center rounded-xl border border-dashed border-[#E4E9EF] bg-[#F8FAFC] px-4 text-center">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-gray-400 shadow-sm"><CalendarDays size={20} /></span>
+              <p className="mt-3 text-sm font-semibold text-gray-800">Henüz sipariş bulunmuyor</p>
+              <p className="mt-1 text-sm text-gray-500">Yeni siparişler burada görüntülenecek.</p>
+            </div>
+          </div>
+        )}
       </section>
     </div>
   );
