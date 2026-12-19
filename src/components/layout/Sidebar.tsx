@@ -105,7 +105,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       </nav>
 
       <div className="shrink-0 border-t border-white/10 p-4">
-        {!isCustomer && !isAdmin && <div className="mb-3 rounded-xl border border-[#2A6148] bg-gradient-to-br from-[#174B34] to-[#173A2B] p-3"><div className="flex items-center gap-2 text-[#C8E8D2]"><Crown size={15}/><span className="text-[10px] font-bold tracking-wide">PAZORA PRO</span></div><p className="mt-1.5 text-[10px] leading-4 text-[#A8C7B4]">Mağazanızı daha verimli yönetin.</p><NavLink to="/seller-plans" onClick={onClose} className="mt-2 inline-flex text-[10px] font-semibold text-white hover:underline">Planları görüntüle →</NavLink></div>}
+        {!isCustomer && !isAdmin && <div className="mb-3 rounded-xl border border-[#2A6148] bg-gradient-to-br from-[#174B34] to-[#173A2B] p-3"><div className="flex items-center gap-2 text-[#C8E8D2]"><Crown size={15}/><span className="text-[10px] font-bold tracking-wide">PAZORA SELLER</span></div><p className="mt-1.5 text-[10px] leading-4 text-[#A8C7B4]">Mağazanızı daha verimli yönetin.</p><NavLink to="/seller-plans" onClick={onClose} className="mt-2 inline-flex text-[10px] font-semibold text-white hover:underline">Planları görüntüle →</NavLink></div>}
         <button type="button" onClick={logout} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-[#B7C9BE] transition hover:bg-red-500/10 hover:text-red-300"><LogOut size={17}/><span>Çıkış yap</span></button>
         <div className="mt-3 flex items-center justify-between px-3 text-[9px] tracking-widest text-[#6F897A]"><span>PAZORA WORKSPACE</span><span>v1.1</span></div>
       </div>
