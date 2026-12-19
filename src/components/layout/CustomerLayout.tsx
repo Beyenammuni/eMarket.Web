@@ -803,7 +803,7 @@ className={`flex w-full items-start gap-3 rounded-xl border p-4 text-left transi
 
  
 {/* Sidebar */}
-<aside className="absolute inset-y-0 left-0 z-50 flex h-dvh w-73 max-w-[88vw] shrink-0 flex-col border-r border-[#E5EEE8] bg-white text-[#173C2B] shadow-xl shadow-[#173C2B]/5 sm:w-73">
+<aside className="absolute inset-y-0 left-0 z-50 flex h-dvh w-73 max-w-[88vw] shrink-0 flex-col border-r border-[#E5EEE8] bg-white text-[#17212B] shadow-xl shadow-[#17212B]/5 sm:w-73">
 
   {/* Brand */}
   <div className="flex h-22 min-h-22 shrink-0 items-center justify-between border-b border-[#E5EEE8] px-7">
@@ -819,7 +819,7 @@ className={`flex w-full items-start gap-3 rounded-xl border p-4 text-left transi
     </button>
 
     <div className="flex items-center gap-3">
-      <span className="bg-[#EAF4ED] px-2.5 py-1 text-[9px] font-bold tracking-[0.12em] text-[#176B45]">
+      <span className="bg-[#EAF4ED] px-2.5 py-1 text-[9px] font-bold tracking-[0.12em] text-[#0F766E]">
         MÜŞTERİ
       </span>
 
@@ -827,7 +827,7 @@ className={`flex w-full items-start gap-3 rounded-xl border p-4 text-left transi
         type="button"
         onClick={() => setMobileMenuOpen(false)}
         aria-label="Menüyü kapat"
-        className="flex h-9 w-9 items-center justify-center text-[#547264] transition-colors hover:bg-[#EAF4ED] hover:text-[#176B45]"
+        className="flex h-9 w-9 items-center justify-center text-[#547264] transition-colors hover:bg-[#EAF4ED] hover:text-[#0F766E]"
       >
         <X size={19} />
       </button>
@@ -836,7 +836,7 @@ className={`flex w-full items-start gap-3 rounded-xl border p-4 text-left transi
 
   {/* Delivery Address */}
   <div className="shrink-0 border-b border-[#E5EEE8] px-4 py-5">
-    <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#176B45]">
+    <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#0F766E]">
       TESLİMAT
     </p>
 
@@ -849,19 +849,19 @@ className={`flex w-full items-start gap-3 rounded-xl border p-4 text-left transi
       }}
       className="group w-full border border-[#DCE9DF] bg-[#F7FAF8] p-3.5 text-left transition-colors hover:border-[#B8D7C2] hover:bg-[#EAF4ED] disabled:cursor-wait disabled:opacity-60"
     >
-      <span className="flex items-center gap-2 text-[11px] font-medium text-[#718579]">
-        <MapPin size={15} className="text-[#176B45]" />
+      <span className="flex items-center gap-2 text-[11px] font-medium text-[#718096]">
+        <MapPin size={15} className="text-[#0F766E]" />
         Teslimat adresi
       </span>
 
-      <span className="mt-2 flex items-center gap-2 text-[13px] font-semibold text-[#173C2B]">
+      <span className="mt-2 flex items-center gap-2 text-[13px] font-semibold text-[#17212B]">
         <span className="min-w-0 flex-1 truncate">
           {selectedAddress?.title ?? "Adres seç"}
         </span>
 
         <ChevronRight
           size={16}
-          className="shrink-0 text-[#82958A] transition-transform group-hover:translate-x-0.5 group-hover:text-[#176B45]"
+          className="shrink-0 text-[#718096] transition-transform group-hover:translate-x-0.5 group-hover:text-[#0F766E]"
         />
       </span>
     </button>
@@ -870,11 +870,11 @@ className={`flex w-full items-start gap-3 rounded-xl border p-4 text-left transi
   {/* Navigation */}
   <div className="sidebar-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-7">
     <div className="mb-5 flex items-center justify-between px-3">
-      <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#176B45]">
+      <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#0F766E]">
         ALIŞVERİŞ
       </p>
 
-      <span className="text-[9px] font-semibold tracking-[0.12em] text-[#82958A]">
+      <span className="text-[9px] font-semibold tracking-[0.12em] text-[#718096]">
         MENU
       </span>
     </div>
@@ -892,8 +892,8 @@ className={`flex w-full items-start gap-3 rounded-xl border p-4 text-left transi
             className={({ isActive }) =>
               `group relative flex min-h-15.5 items-center gap-3.5 px-3.5 py-2.5 transition-all duration-200 ${
                 isActive
-                  ? "bg-[#EAF4ED] text-[#176B45]"
-                  : "text-[#547264] hover:bg-[#F3F8F4] hover:text-[#173C2B]"
+                  ? "bg-[#EAF4ED] text-[#0F766E]"
+                  : "text-[#547264] hover:bg-[#F3F8F4] hover:text-[#17212B]"
               }`
             }
           >
@@ -902,7 +902,7 @@ className={`flex w-full items-start gap-3 rounded-xl border p-4 text-left transi
                 {/* Active Indicator */}
                 <span
                   className={`absolute bottom-2.5 left-0 top-2.5 w-0.75 transition-all duration-200 ${
-                    isActive ? "bg-[#176B45]" : "bg-transparent"
+                    isActive ? "bg-[#0F766E]" : "bg-transparent"
                   }`}
                 />
 
@@ -910,8 +910,8 @@ className={`flex w-full items-start gap-3 rounded-xl border p-4 text-left transi
                 <span
                   className={`flex h-10 w-10 shrink-0 items-center justify-center transition-colors duration-200 ${
                     isActive
-                      ? "text-[#176B45]"
-                      : "text-[#82958A] group-hover:text-[#176B45]"
+                      ? "text-[#0F766E]"
+                      : "text-[#718096] group-hover:text-[#0F766E]"
                   }`}
                 >
                   <Icon size={20} strokeWidth={1.7} />
@@ -931,8 +931,8 @@ className={`flex w-full items-start gap-3 rounded-xl border p-4 text-left transi
                   size={15}
                   className={`shrink-0 transition-all duration-200 ${
                     isActive
-                      ? "translate-x-0 text-[#176B45]"
-                      : "-translate-x-1 text-[#82958A] opacity-0 group-hover:translate-x-0 group-hover:opacity-100"
+                      ? "translate-x-0 text-[#0F766E]"
+                      : "-translate-x-1 text-[#718096] opacity-0 group-hover:translate-x-0 group-hover:opacity-100"
                   }`}
                 />
               </>
@@ -945,16 +945,16 @@ className={`flex w-full items-start gap-3 rounded-xl border p-4 text-left transi
     {/* Customer Context */}
     <div className="mt-9 border-t border-[#E5EEE8] pt-6">
       <div className="flex items-start gap-3.5 bg-[#F7FAF8] px-3 py-3">
-        <span className="mt-0.5 text-[#176B45]">
+        <span className="mt-0.5 text-[#0F766E]">
           <Leaf size={19} strokeWidth={1.8} />
         </span>
 
         <div className="min-w-0">
-          <p className="text-[12px] font-semibold text-[#173C2B]">
+          <p className="text-[12px] font-semibold text-[#17212B]">
             Pazora'ya Hoş Geldiniz
           </p>
 
-          <p className="mt-1 text-[10.5px] leading-5 text-[#82958A]">
+          <p className="mt-1 text-[10.5px] leading-5 text-[#718096]">
             Günlük ihtiyaçlarınızı keşfedin
           </p>
         </div>
@@ -975,7 +975,7 @@ className={`flex w-full items-start gap-3 rounded-xl border p-4 text-left transi
       <LogOut
         size={17}
         strokeWidth={1.8}
-        className="text-[#82958A] transition-colors group-hover:text-red-600"
+        className="text-[#718096] transition-colors group-hover:text-red-600"
       />
 
       <span>Çıkış Yap</span>
@@ -993,7 +993,7 @@ className={`flex w-full items-start gap-3 rounded-xl border p-4 text-left transi
 
       <span className="h-px flex-1 bg-[#E5EEE8]" />
 
-      <span className="text-[10px] text-[#82958A]">
+      <span className="text-[10px] text-[#718096]">
         v1.0.0
       </span>
     </div>
