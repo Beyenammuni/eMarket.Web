@@ -1,6 +1,6 @@
 import {
   Activity, BookOpen, Boxes, BrainCircuit, ChartNoAxesCombined, ChevronRight,
-  Crown, FileText, LayoutDashboard, Leaf, LogOut, MapPin, Megaphone,
+  Crown, LayoutDashboard, Leaf, LogOut, MapPin, Megaphone,
   Package, ReceiptText, Repeat, ShieldCheck, ShoppingCart, Store, Truck,
   Users, X
 } from "lucide-react";
