@@ -1911,7 +1911,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <span className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold ${business?.status?.toLowerCase() === "active" ? "border-[#B9DCD5] bg-[#E6F4F1] text-[#115E59]" : "border-amber-200 bg-amber-50 text-amber-800"}`}>
-            <span className={`h-2 w-2 rounded-full ${business?.status?.toLowerCase() === "active" ? "bg-[#E6F4F1]0" : "bg-amber-500"}`} />
+            <span className={`h-2 w-2 rounded-full ${business?.status?.toLowerCase() === "active" ? "bg-[#0F766E]" : "bg-amber-500"}`} />
             {getStatusLabel(business?.status ?? "")}
           </span>
          <button
@@ -1927,7 +1927,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
 >
   <span
     className={`h-2 w-2 rounded-full ${
-      business?.supportsSubscriptions ? "bg-[#E6F4F1]0" : "bg-gray-400"
+      business?.supportsSubscriptions ? "bg-[#0F766E]" : "bg-gray-400"
     }`}
   />
   {subscriptionSupportLoading
@@ -1997,7 +1997,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
             ["Ödendi",dashboard?.paidOrders ?? 0,"bg-blue-500","bg-blue-50","text-blue-800"],
             ["Hazırlanıyor",dashboard?.processingOrders ?? 0,"bg-purple-500","bg-purple-50","text-purple-800"],
             ["Kargoda",dashboard?.shippedOrders ?? 0,"bg-indigo-500","bg-indigo-50","text-indigo-800"],
-            ["Teslim Edildi",dashboard?.deliveredOrders ?? 0,"bg-[#E6F4F1]0","bg-[#E6F4F1]","text-[#115E59]"],
+            ["Teslim Edildi",dashboard?.deliveredOrders ?? 0,"bg-[#0F766E]","bg-[#E6F4F1]","text-[#115E59]"],
             ["İptal Edildi",dashboard?.cancelledOrders ?? 0,"bg-red-500","bg-red-50","text-red-800"],
           ] as const).map(([label,count,barColor,badgeBg,badgeText])=>{const total=Math.max(Number(dashboard?.totalOrders ?? 0),1);const percentage=Math.min(100,(Number(count)/total)*100);return <div key={label}><div className="mb-2 flex items-center justify-between gap-3"><span className="text-sm text-gray-600">{label}</span><span className={`rounded-lg px-2 py-1 text-xs font-bold ${badgeBg} ${badgeText}`}>{count}</span></div><div className="h-1.5 overflow-hidden rounded-full bg-gray-100"><div className={`h-full rounded-full ${barColor}`} style={{width:`${percentage}%`}}/></div></div>;})}
         </div>
