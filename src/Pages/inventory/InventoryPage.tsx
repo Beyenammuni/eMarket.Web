@@ -353,10 +353,6 @@ useEffect(() => {
     );
   }, [products, search]);
 
-  const lowStockCount = products.filter(
-    (product) => product.stockQuantity <= 5
-  ).length;
-
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
   async function handleStockUpdate() {
