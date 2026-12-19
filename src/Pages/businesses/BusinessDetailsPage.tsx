@@ -13,6 +13,7 @@ import { apiClient } from "../../api/client";
 import BusinessBranchesPanel from "../../components/businesses/BusinessBranchesPanel";
 import BusinessOverviewPanel from "../../components/businesses/BusinessOverviewPanel";
 import BusinessDetailsTabs from "../../components/businesses/BusinessDetailsTabs";
+import BusinessMembersPanel from "../../components/businesses/BusinessMembersPanel";
 import {
   getBusinessSubscriptions,
   cancelSubscription,
@@ -173,21 +174,6 @@ function getStatusLabel(status: string) {
   }
 }
 
-function getRoleStyle(role: string) {
-  switch (role) {
-    case "Owner":
-      return "bg-purple-50 text-purple-700";
-
-    case "Manager":
-      return "bg-blue-50 text-blue-700";
-
-    case "Employee":
-      return "bg-gray-100 text-gray-700";
-
-    default:
-      return "bg-gray-100 text-gray-600";
-  }
-}
 
 export default function BusinessDetailsPage() {
   const { businessId } = useParams<{
@@ -1345,6 +1331,28 @@ const handleDeactivateCategory = async (
     }
   }
 
+  const handleChangeMemberRole = async (
+    userId: string,
+    role: "Manager" | "Employee"
+  ) => {
+    if (!businessId) return;
+
+    const newRole = role === "Manager" ? 2 : 7;
+    setChangingRole(userId);
+    setMemberError("");
+
+    try {
+      await changeBusinessMemberRole(businessId, userId, newRole);
+      const updatedMembers = await getBusinessMembers(businessId);
+      setMembers(updatedMembers);
+    } catch (error) {
+      console.error("Change member role error:", error);
+      setMemberError("Üye rolü değiştirilemedi.");
+    } finally {
+      setChangingRole(null);
+    }
+  };
+
   // Save product
   async function handleSaveProduct() {
     if (!businessId) {
@@ -1874,223 +1882,29 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
 
       {/* Members */}
       {activeTab === "members" && (
-        <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E6F4F1] text-[#0F766E]">
-                <Users size={19} />
-              </div>
-
-              <div>
-                <p className="text-sm font-semibold text-gray-900">
-                  Üyeler
-                </p>
-
-                <p className="mt-1 text-xs text-gray-500">
-                  Mağazada yetkili kullanıcılar ve rolleri
-                </p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                setMemberError("");
-                setShowAddMember(true);
-              }}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#0F766E] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#115E59]"
-            >
-              <Plus size={16} />
-              Üye Ekle
-            </button>
-          </div>
-
-          {/* Add Member */}
-          {showAddMember && (
-            <div className="mb-4 mt-5 rounded-2xl border border-gray-200 bg-gray-50 p-3 sm:p-5">
-              <div className="flex items-center justify-between">
-                <h3 className="font-semibold text-gray-900">
-                  Çalışan Ekle
-                </h3>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowAddMember(false);
-                    setMemberError("");
-                    setNewMemberUserId("");
-                  }}
-                  className="cursor-pointer text-gray-400 transition hover:text-gray-700"
-                >
-                  <X size={18} />
-                </button>
-              </div>
-
-              <div className="mt-4">
-                <label className="text-sm font-medium text-gray-700">
-                  Kullanıcı ID
-                </label>
-
-                <input
-                  type="text"
-                  value={newMemberUserId}
-                  onChange={(event) =>
-                    setNewMemberUserId(
-                      event.target.value
-                    )
-                  }
-                  placeholder="Kullanıcı UUID"
-                  className="mt-2 w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
-                />
-              </div>
-
-              {memberError && (
-                <p className="mt-3 text-sm text-red-600">
-                  {memberError}
-                </p>
-              )}
-
-              <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowAddMember(false);
-                    setMemberError("");
-                    setNewMemberUserId("");
-                  }}
-                  className="cursor-pointer rounded-xl px-4 py-2 text-sm font-medium text-gray-600 transition hover:bg-white"
-                >
-                  İptal
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleAddMember}
-                  disabled={
-                    addingMember ||
-                    !newMemberUserId.trim()
-                  }
-                  className="cursor-pointer rounded-xl bg-[#0F766E] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {addingMember
-                    ? "Ekleniyor..."
-                    : "Ekle"}
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Members List */}
-          <div className="mt-5 space-y-3">
-            {members.map((member) => (
-              <div
-                key={member.userId}
-               className="flex flex-col gap-3 rounded-xl bg-gray-50 px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-4"
-              >
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-gray-900">
-                    {users[member.userId]
-                      ?.fullName ??
-                      "Kullanıcı"}
-                  </p>
-
-                  <p className="mt-1 truncate text-xs text-gray-400">
-                    {users[member.userId]
-                      ?.email ??
-                      "E-posta yükleniyor..."}
-                  </p>
-
-                  {member.role !== "Owner" &&
-                    member.userId !==
-                      currentUserId && (
-                      <select
-                        value={member.role}
-                        disabled={
-                          changingRole ===
-                          member.userId
-                        }
-                        onChange={async (
-                          event
-                        ) => {
-                          if (!businessId) {
-                            return;
-                          }
-
-                          const newRole =
-                            event.target.value ===
-                            "Manager"
-                              ? 2
-                              : 7;
-
-                          try {
-                            setChangingRole(
-                              member.userId
-                            );
-
-                            await changeBusinessMemberRole(
-                              businessId,
-                              member.userId,
-                              newRole
-                            );
-
-                            const updatedMembers =
-                              await getBusinessMembers(
-                                businessId
-                              );
-
-                            setMembers(
-                              updatedMembers
-                            );
-                          } catch {
-                            setMemberError(
-                              "Üye rolü değiştirilemedi."
-                            );
-                          } finally {
-                            setChangingRole(
-                              null
-                            );
-                          }
-                        }}
-                        className="mt-2 rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs outline-none focus:border-teal-500"
-                      >
-                        <option value="Manager">
-                          Müdür
-                        </option>
-
-                        <option value="Employee">
-                          Personel
-                        </option>
-                      </select>
-                    )}
-                </div>
-
-                <div className="flex shrink-0 items-center gap-2">
-                  <span
-                    className={`rounded-full px-2.5 py-1 text-xs font-medium ${getRoleStyle(
-                      member.role
-                    )}`}
-                  >
-                    {member.role}
-                  </span>
-
-                  <span
-                    className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-                      member.isActive
-                        ? "bg-[#E6F4F1] text-[#0F766E]"
-                        : "bg-red-50 text-red-600"
-                    }`}
-                  >
-                    {member.isActive
-                      ? "Aktif"
-                      : "Pasif"}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+        <BusinessMembersPanel
+          members={members}
+          users={users}
+          currentUserId={currentUserId}
+          changingRole={changingRole}
+          showAddMember={showAddMember}
+          newMemberUserId={newMemberUserId}
+          addingMember={addingMember}
+          memberError={memberError}
+          onShowAddMember={() => {
+            setMemberError("");
+            setShowAddMember(true);
+          }}
+          onCloseAddMember={() => {
+            setShowAddMember(false);
+            setMemberError("");
+            setNewMemberUserId("");
+          }}
+          onUserIdChange={setNewMemberUserId}
+          onAddMember={handleAddMember}
+          onChangeRole={handleChangeMemberRole}
+        />
       )}
-
 
       {/* Products */}
       {activeTab === "products" && (
