@@ -126,9 +126,6 @@ export default function BusinessOverviewPanel({
               <span className={`h-2 w-2 rounded-full ${business.supportsSubscriptions ? "bg-[#0F766E]" : "bg-gray-400"}`} />
               {subscriptionSupportLoading ? "Güncelleniyor..." : business.supportsSubscriptions ? "Abonelikler aktif" : "Abonelikleri etkinleştir"}
             </button>
-            <button type="button" onClick={onOpenOrders} className="rounded-xl bg-[#0F766E] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#115E59]">
-              Siparişleri gör
-            </button>
           </div>
         </div>
         <div className="grid grid-cols-1 border-t border-[#EEF1F5] bg-[#F8FAFC] sm:grid-cols-3">
@@ -172,25 +169,7 @@ export default function BusinessOverviewPanel({
         </section>
 
         <section className="rounded-2xl border border-[#E4E9EF] bg-white p-5 sm:p-6">
-          <div><h3 className="text-base font-bold text-[#17212B]">Sipariş durumu</h3><p className="mt-1 text-sm text-[#718096]">Siparişlerin güncel dağılımı</p></div>
-          <div className="mt-5 space-y-4">
-            {statusCounts.map((item) => {
-              const percentage = Math.min(100, (item.value / totalOrders) * 100);
-              return <div key={item.label}><div className="mb-2 flex items-center justify-between gap-3"><span className="text-sm text-gray-600">{item.label}</span><span className="rounded-lg bg-[#F4F6F8] px-2 py-1 text-xs font-bold text-[#17212B]">{item.value}</span></div><div className="h-1.5 overflow-hidden rounded-full bg-gray-100"><div className={`h-full rounded-full ${item.color}`} style={{ width: `${percentage}%` }} /></div></div>;
-            })}
-          </div>
-        </section>
-      </div>
-
-      <section className="rounded-2xl border border-[#E4E9EF] bg-white p-5 sm:p-6">
-        <div className="mb-5 flex items-center justify-between gap-3"><div><h3 className="text-base font-bold text-[#17212B]">Mağaza bilgileri</h3><p className="mt-1 text-sm text-[#718096]">Mağazanızın temel bilgileri</p></div><Store className="h-5 w-5 text-gray-400" /></div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {([["Mağaza adı", business.name], ["Mağaza türü", business.typeName], ["Durum", statusLabel(business.status)], ["Oluşturulma tarihi", business.createdAt ? new Date(business.createdAt).toLocaleDateString("tr-TR") : "—"]] as const).map(([label, value]) => <div key={label} className="rounded-xl border border-[#EEF1F5] bg-[#F8FAFC] p-4"><p className="text-xs font-medium text-[#718096]">{label}</p><p className="mt-2 wrap-break-word text-sm font-semibold text-[#17212B]">{value || "—"}</p></div>)}
-        </div>
-      </section>
-
-      <section className="overflow-hidden rounded-2xl border border-[#E4E9EF] bg-white">
-        <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"><div><h3 className="text-base font-bold text-[#17212B]">Son siparişler</h3><p className="mt-1 text-sm text-[#718096]">Mağazanızdaki en son siparişler</p></div><button type="button" onClick={onOpenOrders} className="inline-flex items-center justify-center rounded-xl border border-[#E4E9EF] px-3.5 py-2 text-sm font-semibold text-gray-700 transition hover:border-[#B9DCD5] hover:bg-[#E6F4F1] hover:text-[#115E59]">Tüm siparişler</button></div>
+          <div><h3 className="text-base font-bold text-[#17212B]">Sipariş durumu</h3><p className="mt-1 text-sm text-[#718096]">Siparişle font-bold text-[#17212B]">Son siparişler</h3><p className="mt-1 text-sm text-[#718096]">Mağazanızdaki en son siparişler</p></div><button type="button" onClick={onOpenOrders} className="inline-flex items-center justify-center rounded-xl border border-[#E4E9EF] px-3.5 py-2 text-sm font-semibold text-gray-700 transition hover:border-[#B9DCD5] hover:bg-[#E6F4F1] hover:text-[#115E59]">Tüm siparişler</button></div>
         {dashboard?.recentOrders?.length ? <div className="overflow-x-auto"><table className="w-full min-w-155 text-sm"><thead className="bg-[#F8FAFC] text-left"><tr><th className="px-5 py-3 text-xs font-semibold text-gray-500 sm:px-6">Sipariş</th><th className="px-5 py-3 text-xs font-semibold text-gray-500 sm:px-6">Tutar</th><th className="px-5 py-3 text-xs font-semibold text-gray-500 sm:px-6">Durum</th><th className="px-5 py-3 text-xs font-semibold text-gray-500 sm:px-6">Tarih</th></tr></thead><tbody className="divide-y divide-[#EEF1F5]">{dashboard.recentOrders.map((order) => { const status = orderStatus(order.status); return <tr key={order.orderId} className="transition hover:bg-[#F8FAFC]"><td className="whitespace-nowrap px-5 py-4 font-semibold text-gray-900 sm:px-6">#{order.orderId.slice(0, 8)}</td><td className="whitespace-nowrap px-5 py-4 font-semibold text-gray-900 sm:px-6">{money(order.totalAmount)}</td><td className="whitespace-nowrap px-5 py-4 sm:px-6"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${status.style}`}>{status.label}</span></td><td className="whitespace-nowrap px-5 py-4 text-gray-500 sm:px-6">{new Date(order.createdAt).toLocaleDateString("tr-TR")}</td></tr>; })}</tbody></table></div> : <div className="px-5 pb-6 sm:px-6"><div className="flex min-h-40 flex-col items-center justify-center rounded-xl border border-dashed border-[#E4E9EF] bg-[#F8FAFC] px-4 text-center"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-gray-400 shadow-sm"><CalendarDays size={20} /></span><p className="mt-3 text-sm font-semibold text-gray-800">Henüz sipariş bulunmuyor</p><p className="mt-1 text-sm text-gray-500">Yeni siparişler burada görüntülenecek.</p></div></div>}
       </section>
     </div>
