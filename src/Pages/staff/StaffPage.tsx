@@ -466,7 +466,7 @@ export default function StaffPage() {
 
               <a
                 href="/seller-plans"
-                className="shrink-0 bg-green-800 px-5 py-3 text-center text-sm font-semibold text-white transition hover:bg-slate-800"
+                className="shrink-0 bg-[#134E4A] px-5 py-3 text-center text-sm font-semibold text-white transition hover:bg-slate-800"
               >
                 PRO Planını İncele
               </a>
