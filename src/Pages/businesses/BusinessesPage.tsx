@@ -17,7 +17,7 @@ import {
 function getStatusStyle(status: string) {
   switch (status.toLowerCase()) {
     case "active":
-      return "bg-[#E6F4F1] text-green-700";
+      return "bg-[#E6F4F1] text-[#115E59]";
 
     case "pending":
       return "bg-yellow-50 text-yellow-700";
@@ -398,7 +398,7 @@ const handleCreateBusiness = async (
 
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-gray-400">Konum</span>
-                  <span className="font-medium text-gray-600">{business.city || "Belirtilmedi"}</span>
+                  <span className="font-medium text-gray-600">{business.id.slice(0, 8).toUpperCase()}</span>
                 </div>
               </div>
 
@@ -413,7 +413,7 @@ const handleCreateBusiness = async (
                   onClick={() =>
                     navigate(`/businesses/${business.id}`)
                   }
-                  className="inline-flex cursor-pointer items-center gap-1 text-sm font-semibold text-[#0F766E] transition hover:text-green-700"
+                  className="inline-flex cursor-pointer items-center gap-1 text-sm font-semibold text-[#0F766E] transition hover:text-[#115E59]"
                 >
                   Yönet
                   <ArrowRight
