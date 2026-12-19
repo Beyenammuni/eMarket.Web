@@ -74,7 +74,10 @@ export default function Header({ onMenuClick }: HeaderProps) {
   const notificationRef = useRef<HTMLDivElement>(null);
 
   const isCustomer = role === "Customer" || role === "1";
-  const pageMeta = sellerPageMeta[location.pathname] ?? (location.pathname.startsWith("/businesses/") ? { title: "Mağaza detayları", description: "Mağaza bilgilerinizi ve operasyonlarınızı yönetin." } : { title: "Pazora Seller", description: "Mağazanızı tek bir yerden yönetin." });
+  const isAdmin = role === "Admin" || role === "SuperAdmin";
+  const pageMeta = location.pathname === "/admin"
+    ? { title: "Yönetim merkezi", description: "Pazora platformunu, mağazaları ve finansal operasyonları yönetin." }
+    : sellerPageMeta[location.pathname] ?? (location.pathname.startsWith("/businesses/") ? { title: "Mağaza detayları", description: "Mağaza bilgilerinizi ve operasyonlarınızı yönetin." } : { title: isAdmin ? "Pazora Yönetim" : "Pazora Seller", description: isAdmin ? "Platform yönetimi" : "Mağazanızı tek bir yerden yönetin." });
   useEffect(() => {
   if (!role) return;
 
@@ -438,19 +441,19 @@ export default function Header({ onMenuClick }: HeaderProps) {
           className={`flex h-9 w-9 shrink-0 items-center justify-center text-sm font-bold text-white ${
             isCustomer
               ? "bg-linear-to-br from-[#D6A34A] to-[#A8792D]"
-              : "bg-linear-to-br from-[#0F766E] to-[#115E59]"
+              : isAdmin ? "bg-linear-to-br from-[#D6A34A] to-[#A8792D]" : "bg-linear-to-br from-[#0F766E] to-[#115E59]"
           }`}
         >
-          {isCustomer ? "C" : "S"}
+          {isCustomer ? "C" : isAdmin ? "A" : "S"}
         </div>
 
         <div className="hidden min-w-0 text-left sm:block">
           <p className="text-[12px] font-bold leading-5 text-[#173C2B]">
-            {isCustomer ? "Customer" : "Seller"}
+            {isCustomer ? "Customer" : isAdmin ? "Admin" : "Seller"}
           </p>
 
           <p className="text-[10px] leading-4 text-[#718096]">
-            {isCustomer ? "Alışveriş" : "Mağaza Yönetimi"}
+            {isCustomer ? "Alışveriş" : isAdmin ? "Platform Yönetimi" : "Mağaza Yönetimi"}
           </p>
         </div>
 

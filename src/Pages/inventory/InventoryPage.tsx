@@ -417,7 +417,7 @@ useEffect(() => {
           type="button"
           onClick={() => void loadInventory()}
           disabled={loading || !businessId}
-          className="inline-flex items-center justify-center gap-2 border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:border-green-700 hover:text-green-700 disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-2 border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:border-[#115E59] hover:text-[#115E59] disabled:opacity-50"
         >
           <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
           Yenile
@@ -436,7 +436,7 @@ useEffect(() => {
             setNotice("");
             setError("");
           }}
-          className="w-full max-w-md border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-green-700"
+          className="w-full max-w-md border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-[#115E59]"
         >
           {businesses.length === 0 && (
             <option value="">Mağaza bulunamadı</option>
@@ -458,7 +458,7 @@ useEffect(() => {
                 {totalCount}
               </p>
             </div>
-            <div className="flex h-11 w-11 items-center justify-center bg-green-50 text-green-700">
+            <div className="flex h-11 w-11 items-center justify-center bg-[#E6F4F1] text-[#115E59]">
               <Boxes size={22} />
             </div>
           </div>
@@ -708,7 +708,7 @@ useEffect(() => {
       </section>
 
       {notice && (
-        <div className="border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
+        <div className="border border-[#B9DCD5] bg-[#E6F4F1] px-4 py-3 text-sm text-[#134E4A]">
           {notice}
         </div>
       )}
@@ -744,7 +744,7 @@ useEffect(() => {
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Ürün ara..."
-              className="w-full border border-gray-200 py-2.5 pl-9 pr-3 text-sm outline-none focus:border-green-700"
+              className="w-full border border-gray-200 py-2.5 pl-9 pr-3 text-sm outline-none focus:border-[#115E59]"
             />
           </div>
         </div>
@@ -830,7 +830,7 @@ useEffect(() => {
                           Düşük stok
                         </span>
                       ) : (
-                        <span className="border border-green-200 bg-green-50 px-2.5 py-1 text-xs text-green-700">
+                        <span className="border border-[#B9DCD5] bg-[#E6F4F1] px-2.5 py-1 text-xs text-[#115E59]">
                           Stokta
                         </span>
                       )}
@@ -847,7 +847,7 @@ useEffect(() => {
                             setError("");
                             setNotice("");
                           }}
-                          className="inline-flex items-center gap-1.5 border border-green-200 px-3 py-2 text-xs font-medium text-green-700 transition hover:bg-green-50"
+                          className="inline-flex items-center gap-1.5 border border-[#B9DCD5] px-3 py-2 text-xs font-medium text-[#115E59] transition hover:bg-[#E6F4F1]"
                         >
                           <Plus size={14} />
                           Stok ekle
@@ -972,7 +972,7 @@ useEffect(() => {
                   required
                   value={quantity}
                   onChange={(event) => setQuantity(event.target.value)}
-                  className="w-full border border-gray-200 px-3 py-3 text-sm outline-none focus:border-green-700"
+                  className="w-full border border-gray-200 px-3 py-3 text-sm outline-none focus:border-[#115E59]"
                 />
               </div>
 
@@ -992,7 +992,7 @@ useEffect(() => {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex-1 bg-green-700 px-4 py-3 text-sm font-medium text-white transition hover:bg-green-800 disabled:opacity-50"
+                  className="flex-1 bg-[#115E59] px-4 py-3 text-sm font-medium text-white transition hover:bg-[#134E4A] disabled:opacity-50"
                 >
                   {saving
                     ? "Kaydediliyor..."

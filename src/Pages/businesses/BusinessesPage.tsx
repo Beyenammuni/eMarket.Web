@@ -17,7 +17,7 @@ import {
 function getStatusStyle(status: string) {
   switch (status.toLowerCase()) {
     case "active":
-      return "bg-green-50 text-green-700";
+      return "bg-[#E6F4F1] text-[#115E59]";
 
     case "pending":
       return "bg-yellow-50 text-yellow-700";
@@ -183,11 +183,11 @@ const handleCreateBusiness = async (
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">
+          <h1 className="text-2xl font-semibold tracking-tight text-[#17212B] sm:text-3xl">
             Mağazalarım
           </h1>
 
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-2 text-sm leading-6 text-[#718096]">
             Mağazalarınızı buradan yönetin.
           </p>
         </div>
@@ -236,7 +236,7 @@ const handleCreateBusiness = async (
   }
 
   return (
-    <div className="space-y-8">
+    <div className="mx-auto max-w-[1440px] space-y-7">
       {/* Page Header */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
@@ -249,22 +249,24 @@ const handleCreateBusiness = async (
           </p>
         </div>
 
-        <button
-          type="button"
-         onClick={() => {
-  setCreateError("");
-  setIsCreateModalOpen(true);
-}}
-          className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-green-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-green-700"
-        >
-          <Plus size={18} />
-          Yeni Mağaza
-        </button>
+        {businesses.length > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              setCreateError("");
+              setIsCreateModalOpen(true);
+            }}
+            className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#115E59] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0F766E]/15"
+          >
+            <Plus size={18} />
+            Yeni mağaza
+          </button>
+        )}
       </div>
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-        <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+        <div className="rounded-2xl border border-[#E4E9EF] bg-white p-5 shadow-[0_8px_28px_rgba(17,28,44,.05)]">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-gray-500">
@@ -282,7 +284,7 @@ const handleCreateBusiness = async (
           </div>
         </div>
 
-        <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+        <div className="rounded-2xl border border-[#E4E9EF] bg-white p-5 shadow-[0_8px_28px_rgba(17,28,44,.05)]">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-gray-500">
@@ -294,13 +296,13 @@ const handleCreateBusiness = async (
               </p>
             </div>
 
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-green-50 text-green-600">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#E6F4F1] text-[#0F766E]">
               <CheckCircle2 size={21} />
             </div>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+        <div className="rounded-2xl border border-[#E4E9EF] bg-white p-5 shadow-[0_8px_28px_rgba(17,28,44,.05)]">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-gray-500">
@@ -322,7 +324,7 @@ const handleCreateBusiness = async (
       {/* Businesses */}
       {businesses.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-green-50 text-green-600">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#E6F4F1] text-[#0F766E]">
             <Store size={32} />
           </div>
 
@@ -341,7 +343,7 @@ const handleCreateBusiness = async (
   setCreateError("");
   setIsCreateModalOpen(true);
 }}
-            className="mt-6 inline-flex cursor-pointer items-center gap-2 rounded-xl bg-green-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-green-700"
+            className="mt-6 inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#0F766E] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#115E59]"
           >
             <Plus size={18} />
             İlk Mağazanı Oluştur
@@ -352,11 +354,11 @@ const handleCreateBusiness = async (
           {businesses.map((business) => (
             <div
               key={business.id}
-              className="group rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md"
+              className="group rounded-2xl border border-[#E4E9EF] bg-white p-6 shadow-[0_8px_28px_rgba(17,28,44,.05)] transition duration-200 hover:-translate-y-1 hover:border-[#B9DCD5] hover:shadow-[0_18px_40px_rgba(17,28,44,.10)]"
             >
               {/* Icon + Status */}
               <div className="flex items-start justify-between">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-green-50 text-green-600">
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#E6F4F1] text-[#0F766E]">
                   <Store size={23} />
                 </div>
 
@@ -395,13 +397,8 @@ const handleCreateBusiness = async (
                 </div>
 
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-gray-400">
-                    Mağaza Türü
-                  </span>
-
-                  <span className="font-medium text-gray-600">
-                    {business.typeName}
-                  </span>
+                  <span className="text-gray-400">Konum</span>
+                  <span className="font-medium text-gray-600">{business.id.slice(0, 8).toUpperCase()}</span>
                 </div>
               </div>
 
@@ -416,7 +413,7 @@ const handleCreateBusiness = async (
                   onClick={() =>
                     navigate(`/businesses/${business.id}`)
                   }
-                  className="inline-flex cursor-pointer items-center gap-1 text-sm font-semibold text-green-600 transition hover:text-green-700"
+                  className="inline-flex cursor-pointer items-center gap-1 text-sm font-semibold text-[#0F766E] transition hover:text-[#115E59]"
                 >
                   Yönet
                   <ArrowRight
@@ -700,7 +697,7 @@ const handleCreateBusiness = async (
                 <button
                   type="submit"
                   disabled={isCreating}
-                  className="rounded-lg bg-green-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="rounded-lg bg-[#0F766E] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {isCreating ? "Oluşturuluyor..." : "Mağaza Oluştur"}
                 </button>

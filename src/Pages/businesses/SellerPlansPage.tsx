@@ -147,7 +147,7 @@ async function handleStartPaidPlan(plan: SellerPlan) {
   if (loading) {
     return (
       <div className="flex min-h-64 items-center justify-center">
-        <Loader2 className="animate-spin text-green-700" size={28} />
+        <Loader2 className="animate-spin text-[#115E59]" size={28} />
       </div>
     );
   }
@@ -177,7 +177,7 @@ const proFeatures = [
   return (
     <div className="mx-auto max-w-6xl space-y-8">
       <div>
-        <p className="text-sm font-semibold text-green-700">
+        <p className="text-sm font-semibold text-[#115E59]">
           PAZORA SELLER
         </p>
         <h1 className="mt-2 text-2xl font-bold text-gray-950">
@@ -201,7 +201,7 @@ const proFeatures = [
             setError("");
             setSuccess("");
           }}
-          className="w-full border border-gray-300 bg-white px-3 py-3 text-sm outline-none focus:border-green-700"
+          className="w-full border border-gray-300 bg-white px-3 py-3 text-sm outline-none focus:border-[#115E59]"
         >
           <option value="">Mağaza seçin</option>
           {businesses
@@ -221,7 +221,7 @@ const proFeatures = [
       )}
 
       {success && (
-        <div className="border border-green-200 bg-green-50 p-4 text-sm text-green-700">
+        <div className="border border-[#B9DCD5] bg-[#E6F4F1] p-4 text-sm text-[#115E59]">
           {success}
         </div>
       )}
@@ -260,14 +260,14 @@ const proFeatures = [
           <span
             className={`px-3 py-1.5 text-xs font-semibold ${
               currentSubscription.isPro
-                ? "bg-green-50 text-green-800"
+                ? "bg-[#E6F4F1] text-[#134E4A]"
                 : "bg-gray-100 text-gray-700"
             }`}
           >
             {currentSubscription.isPro ? "PRO PLAN" : "FREE PLAN"}
           </span>
 
-          <span className="bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-800">
+          <span className="bg-[#E6F4F1] px-3 py-1.5 text-xs font-semibold text-[#134E4A]">
             Aktif
           </span>
         </div>
@@ -307,7 +307,7 @@ const proFeatures = [
 
   {freeFeatures.map((feature) => (
     <div key={feature} className="flex items-start gap-3 text-sm text-gray-600">
-      <Check size={17} className="mt-0.5 shrink-0 text-green-700" />
+      <Check size={17} className="mt-0.5 shrink-0 text-[#115E59]" />
       <span>{feature}</span>
     </div>
   ))}
@@ -329,13 +329,13 @@ const proFeatures = [
         {paidPlans.map((plan) => (
           <div
             key={plan.id}
-            className="flex flex-col border border-green-700 bg-white p-6"
+            className="flex flex-col border border-[#115E59] bg-white p-6"
           >
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-bold text-gray-950">
                 {plan.name}
               </h2>
-              <span className="bg-green-50 px-3 py-1 text-xs font-semibold text-green-800">
+              <span className="bg-[#E6F4F1] px-3 py-1 text-xs font-semibold text-[#134E4A]">
                 <Zap size={13} className="mr-1 inline" />
                 PRO
               </span>
@@ -364,7 +364,7 @@ const proFeatures = [
 
   {proFeatures.map((feature) => (
     <div key={feature} className="flex items-start gap-3 text-sm text-gray-700">
-      <Check size={17} className="mt-0.5 shrink-0 text-green-700" />
+      <Check size={17} className="mt-0.5 shrink-0 text-[#115E59]" />
       <span>{feature}</span>
     </div>
   ))}
@@ -372,7 +372,7 @@ const proFeatures = [
            <button
   onClick={() => handleStartPaidPlan(plan)}
   disabled={!selectedBusinessId || activating}
-  className="mt-auto w-full bg-green-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50"
+  className="mt-auto w-full bg-[#115E59] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#134E4A] disabled:cursor-not-allowed disabled:opacity-50"
 >
   {activating ? "Ödeme sayfası açılıyor..." : "PRO planını satın al"}
 </button>

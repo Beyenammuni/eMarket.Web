@@ -103,7 +103,7 @@ supportsSubscriptions: boolean;
 function getOrderStatusStyle(status: string) {
   switch (status.toLowerCase()) {
     case "paid":
-      return "bg-green-50 text-green-700";
+      return "bg-[#E6F4F1] text-[#0F766E]";
 
     case "pendingpayment":
       return "bg-yellow-50 text-yellow-700";
@@ -118,7 +118,7 @@ function getOrderStatusStyle(status: string) {
       return "bg-purple-50 text-purple-700";
 
     case "delivered":
-      return "bg-green-50 text-green-700";
+      return "bg-[#E6F4F1] text-[#0F766E]";
 
     default:
       return "bg-gray-100 text-gray-700";
@@ -128,7 +128,7 @@ function getOrderStatusStyle(status: string) {
 function getStatusStyle(status: string) {
   switch (status.toLowerCase()) {
     case "active":
-      return "bg-green-50 text-green-700";
+      return "bg-[#E6F4F1] text-[#0F766E]";
 
     case "pending":
       return "bg-yellow-50 text-yellow-700";
@@ -1510,7 +1510,7 @@ setProductsTotalCount(response.totalCount);
           onClick={() =>
             navigate("/businesses")
           }
-          className="mt-4 cursor-pointer text-sm font-semibold text-green-600 hover:text-green-700"
+          className="mt-4 cursor-pointer text-sm font-semibold text-[#0F766E] hover:text-[#0F766E]"
         >
           Mağazalara dön
         </button>
@@ -1539,7 +1539,7 @@ setProductsTotalCount(response.totalCount);
     <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
       {/* Business Info */}
       <div className="flex min-w-0 items-center gap-4">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-green-50 text-green-600 sm:h-16 sm:w-16 sm:rounded-2xl">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#E6F4F1] text-[#0F766E] sm:h-16 sm:w-16 sm:rounded-2xl">
          <Store size={24} className="sm:h-7.5 sm:w-7.5" />
         </div>
 
@@ -1567,7 +1567,7 @@ setProductsTotalCount(response.totalCount);
     className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition disabled:opacity-50 ${
       business.status.toLowerCase() === "active"
         ? "border-red-200 text-red-700 hover:bg-red-50"
-        : "border-green-200 text-green-700 hover:bg-green-50"
+        : "border-[#B9DCD5] text-[#0F766E] hover:bg-[#E6F4F1]"
     }`}
   >
     {isChangingBusinessStatus
@@ -1641,7 +1641,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
             onChange={(event) => setEditBusinessName(event.target.value)}
             maxLength={200}
             required
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-green-600 focus:ring-2 focus:ring-green-100"
+            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-teal-100"
           />
         </div>
 
@@ -1654,7 +1654,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
             onChange={(event) =>
               setEditBusinessType(Number(event.target.value))
             }
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-green-600 focus:ring-2 focus:ring-green-100"
+            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-teal-100"
           >
             
 <option value={1}>Market / Bakkal</option>
@@ -1689,7 +1689,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
       value={editBusinessEmail}
       onChange={(e) => setEditBusinessEmail(e.target.value)}
       required
-      className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-green-600"
+      className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#0F766E]"
     />
   </div>
 
@@ -1702,7 +1702,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
       value={editBusinessPhoneNumber}
       onChange={(e) => setEditBusinessPhoneNumber(e.target.value)}
       required
-      className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-green-600"
+      className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#0F766E]"
     />
   </div>
 
@@ -1715,7 +1715,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
       value={editBusinessAddress}
       onChange={(e) => setEditBusinessAddress(e.target.value)}
       required
-      className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-green-600"
+      className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#0F766E]"
     />
   </div>
 
@@ -1728,7 +1728,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
       value={editBusinessCity}
       onChange={(e) => setEditBusinessCity(e.target.value)}
       required
-      className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-green-600"
+      className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#0F766E]"
     />
   </div>
 
@@ -1741,7 +1741,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
       value={editBusinessCountry}
       onChange={(e) => setEditBusinessCountry(e.target.value)}
       required
-      className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-green-600"
+      className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#0F766E]"
     />
   </div>
 
@@ -1754,7 +1754,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
       value={editBusinessLegalName}
       onChange={(e) => setEditBusinessLegalName(e.target.value)}
       required
-      className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-green-600"
+      className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#0F766E]"
     />
   </div>
 
@@ -1766,7 +1766,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
       type="text"
       value={editBusinessIdentityNumber}
       onChange={(e) => setEditBusinessIdentityNumber(e.target.value)}
-      className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-green-600"
+      className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#0F766E]"
     />
   </div>
 
@@ -1778,7 +1778,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
       type="text"
       value={editBusinessTaxNumber}
       onChange={(e) => setEditBusinessTaxNumber(e.target.value)}
-      className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-green-600"
+      className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#0F766E]"
     />
   </div>
 
@@ -1790,7 +1790,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
       type="text"
       value={editBusinessTaxOffice}
       onChange={(e) => setEditBusinessTaxOffice(e.target.value)}
-      className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-green-600"
+      className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#0F766E]"
     />
   </div>
 </div>
@@ -1816,7 +1816,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
           <button
             type="submit"
             disabled={isSavingBusiness}
-            className="rounded-lg bg-green-700 px-4 py-2 text-sm font-medium text-white hover:bg-green-800 disabled:opacity-50"
+            className="rounded-lg bg-[#0F766E] px-4 py-2 text-sm font-medium text-white hover:bg-[#115E59] disabled:opacity-50"
           >
             {isSavingBusiness ? "Kaydediliyor..." : "Kaydet"}
           </button>
@@ -1853,7 +1853,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
             <h2 className="mt-1 font-semibold text-[#173C2B]">Şube yönetimi</h2>
             <p className="mt-1 text-sm text-[#718579]">Birden fazla mağaza şubesini yönetmek için PRO planını etkinleştirin.</p>
           </div>
-          <Link to="/seller-plans" className="inline-flex items-center justify-center bg-[#176B45] px-4 py-2.5 text-sm font-semibold text-white">PRO planını incele</Link>
+          <Link to="/seller-plans" className="inline-flex items-center justify-center bg-[#0F766E] px-4 py-2.5 text-sm font-semibold text-white">PRO planını incele</Link>
         </section>
       )}
 
@@ -1882,7 +1882,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
 }}
               className={`cursor-pointer border-b-2 px-5 py-4 text-sm font-medium transition ${
                 activeTab === tab
-                  ? "border-green-600 font-semibold text-green-600"
+                  ? "border-[#0F766E] font-semibold text-[#0F766E]"
                   : "border-transparent text-gray-500 hover:text-gray-900"
               }`}
             >
@@ -1900,18 +1900,18 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
     <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
       <div className="flex flex-col gap-5 p-5 sm:p-7 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-start gap-4">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-green-50 text-green-700">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#E6F4F1] text-[#0F766E]">
             <Store size={23} />
           </div>
           <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-widest text-green-700">Mağaza Yönetimi</p>
-            <h2 className="mt-1 wrap-break-word text-xl font-bold tracking-tight text-gray-950 sm:text-2xl">{business?.name}</h2>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-500">Satışlarınızı, siparişlerinizi ve mağaza performansınızı tek bir yerden takip edin.</p>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#0F766E]">OPERASYON MERKEZİ</p>
+            <h2 className="mt-1 text-xl font-semibold tracking-tight text-[#17212B] sm:text-2xl">Mağaza performansı</h2>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-[#718096]">Satış, sipariş ve operasyon göstergelerinizi tek ekranda izleyin.</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <span className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold ${business?.status?.toLowerCase() === "active" ? "border-green-200 bg-green-50 text-green-800" : "border-amber-200 bg-amber-50 text-amber-800"}`}>
-            <span className={`h-2 w-2 rounded-full ${business?.status?.toLowerCase() === "active" ? "bg-green-500" : "bg-amber-500"}`} />
+          <span className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold ${business?.status?.toLowerCase() === "active" ? "border-[#B9DCD5] bg-[#E6F4F1] text-[#115E59]" : "border-amber-200 bg-amber-50 text-amber-800"}`}>
+            <span className={`h-2 w-2 rounded-full ${business?.status?.toLowerCase() === "active" ? "bg-[#0F766E]" : "bg-amber-500"}`} />
             {getStatusLabel(business?.status ?? "")}
           </span>
          <button
@@ -1919,15 +1919,15 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
   onClick={handleToggleSubscriptionSupport}
   disabled={subscriptionSupportLoading}
   aria-pressed={business?.supportsSubscriptions ?? false}
-  className={`inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-green-600 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${
+  className={`inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-[#0F766E] focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${
     business?.supportsSubscriptions
-      ? "border-green-200 bg-green-50 text-green-800 hover:bg-green-100"
-      : "border-gray-200 bg-white text-gray-700 hover:border-green-200 hover:bg-green-50"
+      ? "border-[#B9DCD5] bg-[#E6F4F1] text-[#115E59] hover:bg-teal-100"
+      : "border-gray-200 bg-white text-gray-700 hover:border-[#B9DCD5] hover:bg-[#E6F4F1]"
   }`}
 >
   <span
     className={`h-2 w-2 rounded-full ${
-      business?.supportsSubscriptions ? "bg-green-500" : "bg-gray-400"
+      business?.supportsSubscriptions ? "bg-[#0F766E]" : "bg-gray-400"
     }`}
   />
   {subscriptionSupportLoading
@@ -1940,7 +1940,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
 <button
   type="button"
   onClick={() => setActiveTab("orders")}
-  className="rounded-xl cursor-pointer bg-green-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-green-800 focus:outline-none focus:ring-2 focus:ring-green-600 focus:ring-offset-2"
+  className="rounded-xl cursor-pointer bg-[#0F766E] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#115E59] focus:outline-none focus:ring-2 focus:ring-[#0F766E] focus:ring-offset-2"
 >
   Siparişleri Gör
 </button>
@@ -1957,8 +1957,8 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
     <section>
       <div className="mb-3"><h3 className="text-base font-bold text-gray-900">Performans Özeti</h3><p className="mt-1 text-sm text-gray-500">Son 30 günlük mağaza verileri</p></div>
       <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-2xl border border-gray-200 bg-white p-5 transition hover:border-green-200">
-          <div className="flex items-start justify-between gap-3"><div><p className="text-sm font-medium text-gray-500">Toplam Gelir</p><p className="mt-2 text-2xl font-bold tracking-tight text-gray-950">{Number(dashboard?.totalRevenue ?? 0).toLocaleString("tr-TR",{minimumFractionDigits:2,maximumFractionDigits:2})} ₺</p></div><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-green-50 text-lg font-bold text-green-700">₺</span></div>
+        <div className="rounded-2xl border border-gray-200 bg-white p-5 transition hover:border-[#B9DCD5]">
+          <div className="flex items-start justify-between gap-3"><div><p className="text-sm font-medium text-gray-500">Toplam Gelir</p><p className="mt-2 text-2xl font-bold tracking-tight text-gray-950">{Number(dashboard?.totalRevenue ?? 0).toLocaleString("tr-TR",{minimumFractionDigits:2,maximumFractionDigits:2})} ₺</p></div><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E6F4F1] text-lg font-bold text-[#0F766E]">₺</span></div>
           <div className="mt-4 border-t border-gray-100 pt-3 text-xs text-gray-500">Bugün <span className="font-semibold text-gray-800">{Number(dashboard?.revenueToday ?? 0).toLocaleString("tr-TR",{minimumFractionDigits:2,maximumFractionDigits:2})} ₺</span></div>
         </div>
         <div className="rounded-2xl border border-gray-200 bg-white p-5 transition hover:border-blue-200">
@@ -1979,7 +1979,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
     {/* Analytics */}
     <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
       <section className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 xl:col-span-2">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"><div><h3 className="text-base font-bold text-gray-900">Gelir Trendi</h3><p className="mt-1 text-sm text-gray-500">Son 30 günlük gelir hareketleri</p></div><div className="rounded-xl bg-green-50 px-3.5 py-2"><p className="text-[11px] font-medium text-green-700">Toplam Gelir</p><p className="mt-0.5 text-sm font-bold text-green-800">{Number(dashboard?.totalRevenue ?? 0).toLocaleString("tr-TR",{minimumFractionDigits:2,maximumFractionDigits:2})} ₺</p></div></div>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"><div><h3 className="text-base font-bold text-gray-900">Gelir Trendi</h3><p className="mt-1 text-sm text-gray-500">Son 30 günlük gelir hareketleri</p></div><div className="rounded-xl bg-[#E6F4F1] px-3.5 py-2"><p className="text-[11px] font-medium text-[#0F766E]">Toplam Gelir</p><p className="mt-0.5 text-sm font-bold text-[#115E59]">{Number(dashboard?.totalRevenue ?? 0).toLocaleString("tr-TR",{minimumFractionDigits:2,maximumFractionDigits:2})} ₺</p></div></div>
         <div className="mt-5 h-64 sm:h-72"><ResponsiveContainer width="100%" height="100%"><LineChart data={dashboard?.revenueTrend ?? []} margin={{top:8,right:8,left:-18,bottom:0}}>
           <CartesianGrid stroke="#e5e7eb" strokeDasharray="4 4" vertical={false}/>
           <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{fontSize:11,fill:"#6b7280"}} tickFormatter={(value)=>(new Date(String(value))).toLocaleDateString("tr-TR",{day:"2-digit",month:"short"})}/>
@@ -1990,14 +1990,14 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
       </section>
 
       <section className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
-        <div className="flex items-start justify-between gap-3"><div><h3 className="text-base font-bold text-gray-900">Sipariş Durumu</h3><p className="mt-1 text-sm text-gray-500">Siparişlerin güncel dağılımı</p></div><button type="button" onClick={()=>setActiveTab("orders")} className="shrink-0 text-xs font-semibold text-green-700 hover:text-green-800">Tümünü gör</button></div>
+        <div><h3 className="text-base font-bold text-gray-900">Sipariş Durumu</h3><p className="mt-1 text-sm text-gray-500">Siparişlerin güncel dağılımı</p></div>
         <div className="mt-5 space-y-4">
           {([
             ["Ödeme Bekliyor",dashboard?.pendingPaymentOrders ?? 0,"bg-amber-500","bg-amber-50","text-amber-800"],
             ["Ödendi",dashboard?.paidOrders ?? 0,"bg-blue-500","bg-blue-50","text-blue-800"],
             ["Hazırlanıyor",dashboard?.processingOrders ?? 0,"bg-purple-500","bg-purple-50","text-purple-800"],
             ["Kargoda",dashboard?.shippedOrders ?? 0,"bg-indigo-500","bg-indigo-50","text-indigo-800"],
-            ["Teslim Edildi",dashboard?.deliveredOrders ?? 0,"bg-green-500","bg-green-50","text-green-800"],
+            ["Teslim Edildi",dashboard?.deliveredOrders ?? 0,"bg-[#0F766E]","bg-[#E6F4F1]","text-[#115E59]"],
             ["İptal Edildi",dashboard?.cancelledOrders ?? 0,"bg-red-500","bg-red-50","text-red-800"],
           ] as const).map(([label,count,barColor,badgeBg,badgeText])=>{const total=Math.max(Number(dashboard?.totalOrders ?? 0),1);const percentage=Math.min(100,(Number(count)/total)*100);return <div key={label}><div className="mb-2 flex items-center justify-between gap-3"><span className="text-sm text-gray-600">{label}</span><span className={`rounded-lg px-2 py-1 text-xs font-bold ${badgeBg} ${badgeText}`}>{count}</span></div><div className="h-1.5 overflow-hidden rounded-full bg-gray-100"><div className={`h-full rounded-full ${barColor}`} style={{width:`${percentage}%`}}/></div></div>;})}
         </div>
@@ -2013,22 +2013,9 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
       </div>
     </section>
 
-    {/* Quick actions */}
-    <section className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
-      <div className="mb-4"><h3 className="text-base font-bold text-gray-900">Hızlı İşlemler</h3><p className="mt-1 text-sm text-gray-500">Sık kullandığınız işlemlere hızlıca ulaşın</p></div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {([
-          ["products","Ürün Ekle / Yönet","Ürün kataloğunuzu güncelleyin",Plus,"bg-green-50 text-green-700","hover:border-green-200 hover:bg-green-50/60"],
-          ["orders","Siparişleri Yönet","Siparişleri görüntüleyin",CalendarDays,"bg-blue-50 text-blue-700","hover:border-blue-200 hover:bg-blue-50/60"],
-          ["members","Üye Yönetimi","Ekip ve erişimleri yönetin",Users,"bg-purple-50 text-purple-700","hover:border-purple-200 hover:bg-purple-50/60"],
-          ["categories","Kategoriler","Ürün gruplarını düzenleyin",Store,"bg-amber-50 text-amber-700","hover:border-amber-200 hover:bg-amber-50/60"],
-        ] as const).map(([tab,title,description,Icon,iconStyle,hoverStyle])=><button key={tab} type="button" onClick={()=>setActiveTab(tab)} className={`flex items-center gap-3 rounded-xl border border-gray-200 p-4 text-left transition focus:outline-none focus:ring-2 focus:ring-green-600 focus:ring-offset-2 ${hoverStyle}`}><span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${iconStyle}`}><Icon size={19}/></span><span className="min-w-0"><span className="block text-sm font-semibold text-gray-900">{title}</span><span className="mt-1 block text-xs leading-5 text-gray-500">{description}</span></span></button>)}
-      </div>
-    </section>
-
     {/* Recent orders */}
     <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
-      <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"><div><h3 className="text-base font-bold text-gray-900">Son Siparişler</h3><p className="mt-1 text-sm text-gray-500">Mağazanızdaki en son siparişler</p></div><button type="button" onClick={()=>setActiveTab("orders")} className="inline-flex items-center justify-center rounded-xl border border-gray-200 px-3.5 py-2 text-sm font-semibold text-gray-700 transition hover:border-green-200 hover:bg-green-50 hover:text-green-800">Tüm Siparişler</button></div>
+      <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"><div><h3 className="text-base font-bold text-gray-900">Son Siparişler</h3><p className="mt-1 text-sm text-gray-500">Mağazanızdaki en son siparişler</p></div><button type="button" onClick={()=>setActiveTab("orders")} className="inline-flex items-center justify-center rounded-xl border border-gray-200 px-3.5 py-2 text-sm font-semibold text-gray-700 transition hover:border-[#B9DCD5] hover:bg-[#E6F4F1] hover:text-[#115E59]">Tüm Siparişler</button></div>
       {dashboard?.recentOrders?.length ? <div className="overflow-x-auto"><table className="w-full min-w-155 text-sm"><thead className="bg-gray-50/80 text-left"><tr><th className="px-5 py-3 text-xs font-semibold text-gray-500 sm:px-6">Sipariş</th><th className="px-5 py-3 text-xs font-semibold text-gray-500 sm:px-6">Tutar</th><th className="px-5 py-3 text-xs font-semibold text-gray-500 sm:px-6">Durum</th><th className="px-5 py-3 text-xs font-semibold text-gray-500 sm:px-6">Tarih</th></tr></thead><tbody className="divide-y divide-gray-100">{dashboard.recentOrders.map(order=><tr key={order.orderId} className="transition hover:bg-gray-50/70"><td className="whitespace-nowrap px-5 py-4 font-semibold text-gray-900 sm:px-6">#{order.orderId.slice(0,8)}</td><td className="whitespace-nowrap px-5 py-4 font-semibold text-gray-900 sm:px-6">{Number(order.totalAmount).toLocaleString("tr-TR",{minimumFractionDigits:2,maximumFractionDigits:2})} ₺</td><td className="whitespace-nowrap px-5 py-4 sm:px-6"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${getOrderStatusStyle(order.status)}`}>{getOrderStatusLabel(order.status)}</span></td><td className="whitespace-nowrap px-5 py-4 text-gray-500 sm:px-6">{new Date(order.createdAt).toLocaleDateString("tr-TR")}</td></tr>)}</tbody></table></div> : <div className="px-5 pb-6 sm:px-6"><div className="flex min-h-40 flex-col items-center justify-center rounded-xl border border-dashed border-gray-200 bg-gray-50/70 px-4 text-center"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-gray-400 shadow-sm"><CalendarDays size={20}/></span><p className="mt-3 text-sm font-semibold text-gray-800">Henüz sipariş bulunmuyor</p><p className="mt-1 text-sm text-gray-500">Yeni siparişler burada görüntülenecek.</p></div></div>}
     </section>
   </div>
@@ -2038,7 +2025,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
         <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-green-50 text-green-600">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E6F4F1] text-[#0F766E]">
                 <Users size={19} />
               </div>
 
@@ -2059,7 +2046,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
                 setMemberError("");
                 setShowAddMember(true);
               }}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-green-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-green-700"
+              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#0F766E] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#115E59]"
             >
               <Plus size={16} />
               Üye Ekle
@@ -2101,7 +2088,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
                     )
                   }
                   placeholder="Kullanıcı UUID"
-                  className="mt-2 w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm outline-none transition focus:border-green-500 focus:ring-2 focus:ring-green-100"
+                  className="mt-2 w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
                 />
               </div>
 
@@ -2131,7 +2118,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
                     addingMember ||
                     !newMemberUserId.trim()
                   }
-                  className="cursor-pointer rounded-xl bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="cursor-pointer rounded-xl bg-[#0F766E] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {addingMember
                     ? "Ekleniyor..."
@@ -2212,7 +2199,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
                             );
                           }
                         }}
-                        className="mt-2 rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs outline-none focus:border-green-500"
+                        className="mt-2 rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs outline-none focus:border-teal-500"
                       >
                         <option value="Manager">
                           Müdür
@@ -2237,7 +2224,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
                   <span
                     className={`rounded-full px-2.5 py-1 text-xs font-medium ${
                       member.isActive
-                        ? "bg-green-50 text-green-700"
+                        ? "bg-[#E6F4F1] text-[#0F766E]"
                         : "bg-red-50 text-red-600"
                     }`}
                   >
@@ -2284,7 +2271,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
 
                 setShowAddProduct(true);
               }}
-              className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-green-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-green-700"
+              className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#115E59]"
             >
               <Plus size={17} />
               Ürün Ekle
@@ -2296,13 +2283,13 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
     placeholder="Ürün ara..."
     value={productSearch}
     onChange={(e) => setProductSearch(e.target.value)}
-    className="rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500"
+    className="rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500"
   />
 
   <select
     value={productCategoryFilter}
     onChange={(e) => setProductCategoryFilter(e.target.value)}
-    className="rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500"
+    className="rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500"
   >
     <option value="">Tüm kategoriler</option>
 
@@ -2320,7 +2307,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
       setProductPageSize(Number(e.target.value));
       setProductsPage(1);
     }}
-    className="rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500"
+    className="rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500"
   >
     <option value={10}>10 ürün</option>
     <option value={20}>20 ürün</option>
@@ -2388,7 +2375,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
                       })
                     }
                     placeholder="Örn. Parol"
-                    className="mt-2 w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100"
+                    className="mt-2 w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
                   />
                 </div>
 
@@ -2408,7 +2395,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
                       })
                     }
                     placeholder="Örn. PAROL-500"
-                    className="mt-2 w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100"
+                    className="mt-2 w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
                   />
                 </div>
 
@@ -2430,7 +2417,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
                       })
                     }
                     placeholder="0.00"
-                    className="mt-2 w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100"
+                    className="mt-2 w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
                   />
                 </div>
 
@@ -2451,7 +2438,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
                           event.target.value,
                       })
                     }
-                    className="mt-2 w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100"
+                    className="mt-2 w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
                   >
                     <option value="">
                       Kategori seçin
@@ -2494,7 +2481,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
                       })
                     }
                     placeholder="Ürün açıklaması"
-                    className="mt-2 w-full resize-none rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100"
+                    className="mt-2 w-full resize-none rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
                   />
                 </div>
 
@@ -2517,7 +2504,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
                       })
                     }
                     placeholder="https://..."
-                    className="mt-2 w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100"
+                    className="mt-2 w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
                   />
                 </div>
               </div>
@@ -2545,7 +2532,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
                   type="button"
                   onClick={handleSaveProduct}
                   disabled={addingProduct}
-                  className="cursor-pointer rounded-xl bg-green-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="cursor-pointer rounded-xl bg-[#0F766E] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {addingProduct
                     ? "Kaydediliyor..."
@@ -2623,7 +2610,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
                             className="h-14 w-14 shrink-0 rounded-xl object-cover"
                           />
                         ) : (
-                          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-green-50 text-green-600">
+                          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-[#E6F4F1] text-[#0F766E]">
                             <Store size={22} />
                             
                           </div>
@@ -2681,7 +2668,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
     setStockQuantity("");
      setProductError("");
   }}
-  className="cursor-pointer rounded-lg border border-green-200 bg-white px-3 py-2 text-xs font-semibold text-green-600 transition hover:bg-green-50"
+  className="cursor-pointer rounded-lg border border-[#B9DCD5] bg-white px-3 py-2 text-xs font-semibold text-[#0F766E] transition hover:bg-[#E6F4F1]"
 >
   + Stok Ekle
 </button>
@@ -2751,7 +2738,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
                               );
                             }
                           }}
-                          className="cursor-pointer rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-semibold text-gray-700 transition hover:border-green-500 hover:text-green-600"
+                          className="cursor-pointer rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-semibold text-gray-700 transition hover:border-teal-500 hover:text-[#0F766E]"
                         >
                           Düzenle
                         </button>
@@ -2776,7 +2763,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
         product.id
       )
     }
-    className="cursor-pointer rounded-lg border border-green-200 bg-white px-3 py-2 text-xs font-semibold text-green-600 transition hover:bg-green-50"
+    className="cursor-pointer rounded-lg border border-[#B9DCD5] bg-white px-3 py-2 text-xs font-semibold text-[#0F766E] transition hover:bg-[#E6F4F1]"
   >
     Aktifleştir
   </button>
@@ -2928,7 +2915,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
           onChange={(event) =>
             setStockQuantity(event.target.value)
           }
-          className="mt-2 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100"
+          className="mt-2 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
           placeholder="Miktar girin"
         />
       </div>
@@ -2958,7 +2945,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
           onClick={handleStockChange}
           className={`cursor-pointer rounded-lg px-4 py-2 text-sm font-medium text-white transition ${
             stockAction === "add"
-              ? "bg-green-600 hover:bg-green-700"
+              ? "bg-[#0F766E] hover:bg-[#115E59]"
               : "bg-orange-600 hover:bg-orange-700"
           }`}
         >
@@ -2986,7 +2973,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
   <button
     type="button"
     onClick={() => setIsCategoryModalOpen(true)}
-    className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-green-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-green-700"
+    className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#0F766E] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#115E59]"
   >
     <Plus size={18} />
     Yeni Kategori
@@ -3036,7 +3023,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
     </span>
 
     {category.status === "Active" ? (
-      <span className="rounded-full bg-green-50 px-2.5 py-1 text-xs font-medium text-green-700">
+      <span className="rounded-full bg-[#E6F4F1] px-2.5 py-1 text-xs font-medium text-[#0F766E]">
         Aktif
       </span>
     ) : (
@@ -3093,7 +3080,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
         );
       }
     }}
-    className="cursor-pointer rounded-lg border border-green-200 px-3 py-2 text-xs font-medium text-green-600 transition hover:bg-green-50"
+    className="cursor-pointer rounded-lg border border-[#B9DCD5] px-3 py-2 text-xs font-medium text-[#0F766E] transition hover:bg-[#E6F4F1]"
   >
     Aktifleştir
   </button>
@@ -3116,7 +3103,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
     <p className="text-xs font-bold tracking-widest text-[#9B6A24]">PAZORA PRO</p>
     <h2 className="mt-2 text-xl font-semibold text-[#173C2B]">Müşteri aboneliklerini yönetin</h2>
     <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-[#718579]">Tekrarlayan müşteri siparişlerini görüntülemek ve yönetmek için aktif PRO aboneliği gerekir.</p>
-    <Link to="/seller-plans" className="mt-5 inline-flex bg-[#176B45] px-5 py-3 text-sm font-semibold text-white">PRO planını incele</Link>
+    <Link to="/seller-plans" className="mt-5 inline-flex bg-[#0F766E] px-5 py-3 text-sm font-semibold text-white">PRO planını incele</Link>
   </section>
 )}
 
@@ -3221,7 +3208,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
                     <span
   className={`rounded-full px-3 py-1 text-xs font-medium ${
     subscription.status === "Active"
-      ? "bg-green-50 text-green-700"
+      ? "bg-[#E6F4F1] text-[#0F766E]"
       : subscription.status === "Cancelled"
         ? "bg-red-50 text-red-700"
         : "bg-gray-100 text-gray-700"
@@ -3245,7 +3232,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
             : subscriptionOrderStatuses[subscription.id] === "Shipped"
               ? "bg-indigo-50 text-indigo-700"
               : subscriptionOrderStatuses[subscription.id] === "Delivered"
-                ? "bg-green-50 text-green-700"
+                ? "bg-[#E6F4F1] text-[#0F766E]"
                 : subscriptionOrderStatuses[subscription.id] === "Cancelled"
                   ? "bg-red-50 text-red-700"
                   : "bg-gray-100 text-gray-700"
@@ -3343,7 +3330,7 @@ onClick={() => handleOpenSubscription(subscription)}
   value={categoryName}
   onChange={(e) => setCategoryName(e.target.value)}
   placeholder="Örn. Elektronik"
-  className="mt-2 w-full rounded-xl border border-gray-300 px-4 py-3 text-sm outline-none transition focus:border-green-500 focus:ring-2 focus:ring-green-100"
+  className="mt-2 w-full rounded-xl border border-gray-300 px-4 py-3 text-sm outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
 />
       </div>
 
@@ -3359,7 +3346,7 @@ onClick={() => handleOpenSubscription(subscription)}
         <button
           type="button"
           onClick={handleCreateCategory}
-          className="cursor-pointer rounded-xl bg-green-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-green-700"
+          className="cursor-pointer rounded-xl bg-[#0F766E] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#115E59]"
         >
           Oluştur
         </button>
@@ -3403,7 +3390,7 @@ onClick={() => handleOpenSubscription(subscription)}
           type="text"
           value={categoryName}
           onChange={(e) => setCategoryName(e.target.value)}
-          className="mt-2 w-full rounded-xl border border-gray-300 px-4 py-3 text-sm outline-none transition focus:border-green-500 focus:ring-2 focus:ring-green-100"
+          className="mt-2 w-full rounded-xl border border-gray-300 px-4 py-3 text-sm outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
         />
       </div>
 
@@ -3423,7 +3410,7 @@ onClick={() => handleOpenSubscription(subscription)}
         <button
           type="button"
           onClick={handleUpdateCategory}
-          className="cursor-pointer rounded-xl bg-green-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-green-700"
+          className="cursor-pointer rounded-xl bg-[#0F766E] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#115E59]"
         >
           Kaydet
         </button>
@@ -3699,7 +3686,7 @@ onClick={() => handleOpenSubscription(subscription)}
                       : selectedOrder.status === "Shipped"
                         ? "bg-purple-50 text-purple-700"
                         : selectedOrder.status === "Delivered"
-                          ? "bg-green-50 text-green-700"
+                          ? "bg-[#E6F4F1] text-[#0F766E]"
                           : selectedOrder.status === "Cancelled"
                             ? "bg-red-50 text-red-700"
                             : "bg-gray-100 text-gray-700"
@@ -3753,7 +3740,7 @@ onClick={() => handleOpenSubscription(subscription)}
                     onClick={() =>
                       handleDeliverOrder(selectedOrder.id)
                     }
-                    className="rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-green-700"
+                    className="rounded-lg bg-[#0F766E] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#115E59]"
                   >
                     Teslim Edildi
                   </button>
@@ -4153,7 +4140,7 @@ onClick={() => handleOpenSubscription(subscription)}
         setSubscriptionOrderActionLoading(false);
       }
     }}
-    className="rounded-lg bg-green-600 px-3 py-2 text-xs font-medium text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
+    className="rounded-lg bg-[#0F766E] px-3 py-2 text-xs font-medium text-white hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-50"
   >
     {subscriptionOrderActionLoading
       ? "Teslim Ediliyor..."
@@ -4253,7 +4240,7 @@ onClick={() => handleOpenSubscription(subscription)}
               <span
                 className={`inline-flex rounded-full px-3 py-1 text-xs font-medium ${
                   selectedSubscription.status === "Active"
-                    ? "bg-green-50 text-green-700"
+                    ? "bg-[#E6F4F1] text-[#0F766E]"
                     : selectedSubscription.status === "Cancelled"
                       ? "bg-red-50 text-red-700"
                       : "bg-gray-100 text-gray-700"

@@ -27,7 +27,7 @@ const quickActions = [
     buttonText: "Mağazaları Gör",
     icon: Store,
     path: "/customer/businesses",
-    iconStyle: "bg-emerald-50 text-emerald-700",
+    iconStyle: "bg-teal-50 text-teal-700",
   },
   {
     title: "Alışveriş Sepetim",
@@ -321,8 +321,8 @@ const getDiscountPercentage = (
     <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 py-12 sm:px-6 lg:grid-cols-2 lg:gap-16 lg:px-8 lg:py-20">
       {/* Hero Content */}
       <div className="relative z-10">
-        <div className="mb-6 inline-flex items-center gap-2 border-l-2 border-emerald-600 pl-3">
-          <span className="text-xs font-bold tracking-[0.2em] text-emerald-700">
+        <div className="mb-6 inline-flex items-center gap-2 border-l-2 border-teal-600 pl-3">
+          <span className="text-xs font-bold tracking-[0.2em] text-teal-700">
             PAZORA
           </span>
           <span className="text-xs font-medium tracking-wide text-gray-400">
@@ -332,7 +332,7 @@ const getDiscountPercentage = (
 
         <h1 className="max-w-xl text-4xl font-bold leading-[1.15] tracking-tight text-gray-950 sm:text-5xl lg:text-[3.6rem]">
           Günlük ihtiyaçlarınız,
-          <span className="block text-emerald-700">
+          <span className="block text-teal-700">
             tek bir yerde.
           </span>
         </h1>
@@ -346,7 +346,7 @@ const getDiscountPercentage = (
         <div className="mt-9 flex flex-wrap items-center gap-3">
           <button
             onClick={() => navigate("/customer/businesses")}
-            className="inline-flex items-center gap-3 bg-emerald-700 px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-emerald-800"
+            className="inline-flex items-center gap-3 bg-teal-700 px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-teal-800"
           >
             Mağazaları Keşfet
             <ArrowRight size={17} />
@@ -354,7 +354,7 @@ const getDiscountPercentage = (
 
           <button
             onClick={() => navigate("/customer/cart")}
-            className="inline-flex items-center gap-3 border border-gray-200 bg-white px-6 py-3.5 text-sm font-semibold text-gray-700 transition hover:border-emerald-600 hover:text-emerald-700"
+            className="inline-flex items-center gap-3 border border-gray-200 bg-white px-6 py-3.5 text-sm font-semibold text-gray-700 transition hover:border-teal-600 hover:text-teal-700"
           >
             <ShoppingBag size={17} />
             Sepetime Git
@@ -363,7 +363,7 @@ const getDiscountPercentage = (
 
         <div className="mt-9 flex flex-wrap gap-x-7 gap-y-3 border-t border-gray-100 pt-6">
           <span className="flex items-center gap-2 text-sm text-gray-500">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+            <span className="h-1.5 w-1.5 rounded-full bg-teal-600" />
             Farklı mağazalar
           </span>
           <span className="flex items-center gap-2 text-sm text-gray-500">
@@ -405,7 +405,7 @@ const getDiscountPercentage = (
       </div>
     </div>
 
-    <div className="pointer-events-none absolute -right-32 -top-32 h-80 w-80 rounded-full bg-emerald-50/70 blur-3xl" />
+    <div className="pointer-events-none absolute -right-32 -top-32 h-80 w-80 rounded-full bg-teal-50/70 blur-3xl" />
     <div className="pointer-events-none absolute -bottom-40 left-1/3 h-80 w-80 rounded-full bg-orange-50/60 blur-3xl" />
   </motion.section>
 </PageMotion>  
@@ -416,7 +416,7 @@ const getDiscountPercentage = (
   <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
     <div className="mb-8 flex items-end justify-between gap-4">
       <div>
-        <span className="text-xs font-bold tracking-[0.18em] text-emerald-700">
+        <span className="text-xs font-bold tracking-[0.18em] text-teal-700">
           PAZORA COLLECTION
         </span>
         <h2 className="mt-2 text-2xl font-bold tracking-tight text-gray-950 sm:text-3xl">
@@ -429,7 +429,7 @@ const getDiscountPercentage = (
 
       <button
         onClick={() => navigate("/customer/businesses")}
-        className="hidden items-center gap-2 text-sm font-semibold text-emerald-700 transition hover:text-emerald-900 sm:flex"
+        className="hidden items-center gap-2 text-sm font-semibold text-teal-700 transition hover:text-teal-900 sm:flex"
       >
         Tüm Mağazalar
         <ArrowRight size={17} />
@@ -454,7 +454,7 @@ const getDiscountPercentage = (
             viewport={{ once: true }}
             transition={{ duration: 0.35, delay: index * 0.04 }}
             whileHover={{ y: -5 }}
-            className="group overflow-hidden border border-gray-100 bg-white text-left shadow-sm transition-all duration-300 hover:border-emerald-200 hover:shadow-lg"
+            className="group overflow-hidden border border-gray-100 bg-white text-left shadow-sm transition-all duration-300 hover:border-teal-200 hover:shadow-lg"
           >
             <div className="relative aspect-5/4 overflow-hidden bg-gray-100">
               <img
@@ -467,7 +467,7 @@ const getDiscountPercentage = (
 
             <div className="flex items-center justify-between gap-2 p-4">
               <div className="min-w-0">
-                <h3 className="truncate text-sm font-bold text-gray-900 transition-colors group-hover:text-emerald-700 sm:text-base">
+                <h3 className="truncate text-sm font-bold text-gray-900 transition-colors group-hover:text-teal-700 sm:text-base">
                   {getBusinessTypeName(category.id)}
                 </h3>
                 <p className="mt-1 text-xs text-gray-500">
@@ -475,7 +475,7 @@ const getDiscountPercentage = (
                 </p>
               </div>
 
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center border border-gray-200 text-gray-400 transition-all group-hover:border-emerald-600 group-hover:bg-emerald-700 group-hover:text-white">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center border border-gray-200 text-gray-400 transition-all group-hover:border-teal-600 group-hover:bg-teal-700 group-hover:text-white">
                 <ArrowRight size={15} />
               </span>
             </div>
@@ -486,7 +486,7 @@ const getDiscountPercentage = (
 
     <button
       onClick={() => navigate("/customer/businesses")}
-      className="mt-6 flex w-full items-center justify-center gap-2 border border-gray-200 py-3 text-sm font-semibold text-gray-700 transition hover:border-emerald-600 hover:text-emerald-700 sm:hidden"
+      className="mt-6 flex w-full items-center justify-center gap-2 border border-gray-200 py-3 text-sm font-semibold text-gray-700 transition hover:border-teal-600 hover:text-teal-700 sm:hidden"
     >
       Tüm Mağazaları Gör
       <ArrowRight size={16} />
@@ -517,7 +517,7 @@ const getDiscountPercentage = (
 
         <button
           onClick={() => navigate("/customer/businesses")}
-          className="hidden items-center gap-2 text-sm font-semibold text-emerald-700 transition hover:text-emerald-900 sm:flex"
+          className="hidden items-center gap-2 text-sm font-semibold text-teal-700 transition hover:text-teal-900 sm:flex"
         >
           Alışverişe Başla
           <ArrowRight size={17} />
@@ -554,12 +554,12 @@ const getDiscountPercentage = (
             </div>
 
             <div className="p-3 sm:p-4">
-              <h3 className="line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-gray-900 transition-colors group-hover:text-emerald-700">
+              <h3 className="line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-gray-900 transition-colors group-hover:text-teal-700">
                 {product.productName}
               </h3>
 
               <div className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                <span className="text-lg font-bold text-emerald-700">
+                <span className="text-lg font-bold text-teal-700">
                   {formatPrice(product.discountedPrice, product.currency)}
                 </span>
 
@@ -572,7 +572,7 @@ const getDiscountPercentage = (
                 onClick={() =>
                   navigate(`/customer/businesses/${product.businessId}`)
                 }
-                className="mt-4 flex w-full items-center justify-center gap-2 border border-emerald-700 py-2.5 text-xs font-bold text-emerald-700 transition hover:bg-emerald-700 hover:text-white sm:text-sm"
+                className="mt-4 flex w-full items-center justify-center gap-2 border border-teal-700 py-2.5 text-xs font-bold text-teal-700 transition hover:bg-teal-700 hover:text-white sm:text-sm"
               >
                 Mağazayı Keşfet
                 <ArrowRight size={15} />
@@ -592,7 +592,7 @@ const getDiscountPercentage = (
 <section>
   <div className="mb-7 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
     <div>
-      <span className="text-xs font-bold tracking-[0.18em] text-emerald-700">
+      <span className="text-xs font-bold tracking-[0.18em] text-teal-700">
         PAZORA SERVICES
       </span>
       <h2 className="mt-2 text-2xl font-bold tracking-tight text-gray-950 sm:text-3xl">
@@ -619,7 +619,7 @@ const getDiscountPercentage = (
           transition={{ duration: 0.35, delay: index * 0.07 }}
           whileHover={{ y: -4 }}
           whileTap={{ scale: 0.99 }}
-          className="group relative flex min-h-52.5 flex-col overflow-hidden border border-gray-200 bg-white p-5 text-left transition-all duration-300 hover:border-emerald-200 hover:shadow-lg sm:p-6"
+          className="group relative flex min-h-52.5 flex-col overflow-hidden border border-gray-200 bg-white p-5 text-left transition-all duration-300 hover:border-teal-200 hover:shadow-lg sm:p-6"
         >
           <div className="flex items-start justify-between">
             <div
@@ -628,7 +628,7 @@ const getDiscountPercentage = (
               <Icon size={23} strokeWidth={1.7} />
             </div>
 
-            <span className="flex h-9 w-9 items-center justify-center border border-gray-100 text-gray-400 transition-all group-hover:border-emerald-600 group-hover:bg-emerald-700 group-hover:text-white">
+            <span className="flex h-9 w-9 items-center justify-center border border-gray-100 text-gray-400 transition-all group-hover:border-teal-600 group-hover:bg-teal-700 group-hover:text-white">
               <ArrowRight size={17} />
             </span>
           </div>
@@ -641,7 +641,7 @@ const getDiscountPercentage = (
             {action.description}
           </p>
 
-          <div className="mt-auto flex items-center gap-2 pt-5 text-sm font-bold text-emerald-700">
+          <div className="mt-auto flex items-center gap-2 pt-5 text-sm font-bold text-teal-700">
             {action.buttonText}
             <ArrowRight
               size={15}
@@ -649,7 +649,7 @@ const getDiscountPercentage = (
             />
           </div>
 
-          <div className="absolute bottom-0 left-0 h-0.75 w-0 bg-emerald-600 transition-all duration-300 group-hover:w-full" />
+          <div className="absolute bottom-0 left-0 h-0.75 w-0 bg-teal-600 transition-all duration-300 group-hover:w-full" />
         </motion.button>
       );
     })}
@@ -662,18 +662,18 @@ const getDiscountPercentage = (
   whileInView={{ opacity: 1, y: 0 }}
   viewport={{ once: true }}
   transition={{ duration: 0.4 }}
-  className="relative overflow-hidden border border-emerald-100 bg-[#f5faf7]"
+  className="relative overflow-hidden border border-teal-100 bg-[#f5faf7]"
 >
   <div className="relative grid items-center gap-8 px-6 py-9 sm:px-9 sm:py-11 lg:grid-cols-[1fr_auto] lg:px-12">
     <div className="relative z-10">
-      <div className="inline-flex items-center gap-2 border border-emerald-100 bg-white px-3 py-2 text-xs font-bold text-emerald-700">
+      <div className="inline-flex items-center gap-2 border border-teal-100 bg-white px-3 py-2 text-xs font-bold text-teal-700">
         <CalendarDays size={15} />
         PAZORA ABONELİK
       </div>
 
       <h2 className="mt-5 max-w-2xl text-2xl font-bold leading-tight tracking-tight text-gray-950 sm:text-3xl">
         Alışverişinizi önceden planlayın.
-        <span className="mt-1 block text-emerald-700">
+        <span className="mt-1 block text-teal-700">
           Abonelik kolaylığını keşfedin.
         </span>
       </h2>
@@ -689,7 +689,7 @@ const getDiscountPercentage = (
         onClick={() => navigate("/customer/businesses")}
         whileHover={{ y: -2 }}
         whileTap={{ scale: 0.98 }}
-        className="mt-7 inline-flex min-h-12 items-center justify-center gap-3 bg-emerald-700 px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-emerald-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-600/20"
+        className="mt-7 inline-flex min-h-12 items-center justify-center gap-3 bg-teal-700 px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-teal-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-teal-600/20"
       >
         Abonelik Sunan Mağazaları Keşfet
         <ArrowRight size={17} />
@@ -697,25 +697,25 @@ const getDiscountPercentage = (
     </div>
 
     <div className="relative hidden h-44 w-44 items-center justify-center lg:flex">
-      <div className="absolute inset-0 border border-emerald-200" />
-      <div className="absolute inset-3 border border-emerald-100" />
+      <div className="absolute inset-0 border border-teal-200" />
+      <div className="absolute inset-3 border border-teal-100" />
       <CalendarDays
         size={66}
         strokeWidth={1.1}
-        className="relative text-emerald-700"
+        className="relative text-teal-700"
       />
       <span className="absolute -right-2 top-5 h-3 w-3 bg-orange-500" />
-      <span className="absolute -bottom-1 left-5 h-2 w-2 bg-emerald-500" />
+      <span className="absolute -bottom-1 left-5 h-2 w-2 bg-teal-500" />
     </div>
   </div>
 
-  <div className="absolute -right-20 -top-24 h-64 w-64 rounded-full bg-emerald-100/50 blur-3xl" />
+  <div className="absolute -right-20 -top-24 h-64 w-64 rounded-full bg-teal-100/50 blur-3xl" />
 </motion.section>
 
 {/* Benefits */}
 <section className="border border-gray-200 bg-white px-5 py-7 sm:px-8 sm:py-9">
   <div className="flex flex-col gap-2">
-    <span className="text-xs font-bold tracking-[0.18em] text-emerald-700">
+    <span className="text-xs font-bold tracking-[0.18em] text-teal-700">
       NEDEN PAZORA?
     </span>
 
@@ -741,7 +741,7 @@ const getDiscountPercentage = (
           transition={{ duration: 0.35, delay: index * 0.08 }}
           className="flex items-start gap-4"
         >
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center bg-emerald-50 text-emerald-700">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center bg-teal-50 text-teal-700">
             <Icon size={22} strokeWidth={1.6} />
           </div>
 

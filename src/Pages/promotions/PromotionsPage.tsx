@@ -35,7 +35,7 @@ const getPromotionStatus = (status: string) => {
     case "scheduled":
       return { label: "Planlandı", className: "bg-blue-50 text-blue-700" };
     case "active":
-      return { label: "Aktif", className: "bg-green-50 text-green-700" };
+      return { label: "Aktif", className: "bg-[#E6F4F1] text-[#115E59]" };
     case "paused":
       return { label: "Duraklatıldı", className: "bg-amber-50 text-amber-700" };
     case "completed":
@@ -479,7 +479,7 @@ const handleClosePromotionForm = () => {
       </div>
 
 {successMessage && (
-  <div className="border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
+  <div className="border border-[#B9DCD5] bg-[#E6F4F1] px-4 py-3 text-sm text-[#115E59]">
     {successMessage}
   </div>
 )}
