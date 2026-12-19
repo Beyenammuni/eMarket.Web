@@ -56,3 +56,12 @@ button { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* Premium workspace refinements */
+.pazora-dashboard > header { border-color: var(--pazora-border); }
+.pazora-dashboard h1, .pazora-dashboard h2, .pazora-dashboard h3 { letter-spacing: -.025em; }
+.pazora-dashboard article { border-radius: 16px; }
+.pazora-dashboard button, .pazora-dashboard select { border-radius: 10px; }
+.pazora-dashboard .recharts-cartesian-grid-horizontal line { stroke: #edf1f5; }
+.pazora-dashboard .recharts-tooltip-wrapper { filter: drop-shadow(0 8px 20px rgba(17,28,44,.12)); }
+.pazora-dashboard .recharts-default-tooltip { border: 1px solid var(--pazora-border) !important; border-radius: 12px !important; padding: 10px 13px !important; }
