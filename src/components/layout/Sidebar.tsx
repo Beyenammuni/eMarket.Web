@@ -36,7 +36,7 @@ const sellerSections: MenuSection[] = [
     { to: "/staff", label: "Ekip ve yetkiler", description: "Personel yönetimi", icon: Users },
   ]},
   { title: "HESAP", items: [
-    { to: "/seller-billing", label: "Ödemeler ve faturalar", description: "PRO ödeme geçmişi", icon: ReceiptText },
+    { to: "/seller-billing", label: "Ödeme geçmişi", description: "PRO ödeme geçmişi", icon: ReceiptText },
     { to: "/seller-plans", label: "Abonelik planı", description: "FREE ve PRO", icon: Crown },
   ]},
 ];
