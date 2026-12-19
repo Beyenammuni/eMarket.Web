@@ -71,3 +71,25 @@ export async function getMerchantAiInsights(
   );
   return response.data;
 }
+
+export interface MerchantAiChatResponse {
+  answer: string;
+  provider: string;
+  model: string;
+  fromUtc: string;
+  toUtc: string;
+}
+
+export async function askMerchantAiQuestion(
+  businessId: string,
+  question: string,
+  fromUtc: string,
+  toUtc: string,
+  branchId?: string
+): Promise<MerchantAiChatResponse> {
+  const response = await apiClient.post<MerchantAiChatResponse>(
+    "/api/seller/ai/chat",
+    { businessId, branchId, fromUtc, toUtc, question }
+  );
+  return response.data;
+}
