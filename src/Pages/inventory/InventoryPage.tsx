@@ -510,26 +510,26 @@ useEffect(() => {
       <div className="grid grid-cols-2 gap-3 sm:min-w-70">
         <div className="border border-gray-200 bg-white p-4">
           <p className="text-xs text-gray-500">
-            Bu sayfada stokta olmayan
+            Stokta olmayan · tüm mağaza
           </p>
           <p className="mt-1 text-2xl font-semibold text-red-600">
-            {advancedInventoryLoading ? "…" : advancedInventory?.outOfStockCount ?? 0}
+            {advancedInventoryLoading ? "…" : advancedInventory?.outOfStockCount ?? "—"}
           </p>
         </div>
 
         <div className="border border-gray-200 bg-white p-4">
           <p className="text-xs text-gray-500">
-            Bu sayfada düşük stoklu
+            Düşük stoklu · tüm mağaza
           </p>
           <p className="mt-1 text-2xl font-semibold text-amber-600">
-            {lowStockCount}
+            {advancedInventoryLoading ? "…" : advancedInventory?.lowStockCount ?? "—"}
           </p>
         </div>
       </div>
     </div>
 
     <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-emerald-100 pt-4 text-xs text-gray-500">
-      <span>Toplam ürün: <strong className="text-gray-800">{advancedInventoryLoading ? "…" : advancedInventory?.totalProducts ?? 0}</strong></span>
+      <span>Toplam ürün: <strong className="text-gray-800">{advancedInventoryLoading ? "…" : advancedInventory?.totalProducts ?? "—"}</strong></span>
       <span>Toplam stok değeri: <strong className="text-gray-800">{advancedInventoryLoading ? "…" : new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" }).format(advancedInventory?.totalInventoryValue ?? 0)}</strong></span>
     </div>
   </div>
