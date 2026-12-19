@@ -20,12 +20,18 @@ export interface MerchantAiInsights {
     forecastWindowEndUtc: string;
     estimatedUnits: number;
     historicalDaysWithSales: number;
+    sampleDays: number;
     dataCoverage: string;
     accuracyMeasured: boolean;
   };
   operationalInsights: {
     scope: string;
     method: string;
+    inventoryProducts: Array<{
+      productId: string;
+      productName: string;
+      availableUnits: number;
+    }>;
     stockAlerts: Array<{
       productId: string;
       productName: string;
