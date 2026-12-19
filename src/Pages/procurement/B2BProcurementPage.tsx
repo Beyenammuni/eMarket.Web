@@ -115,8 +115,25 @@ export default function B2BProcurementPage() {
         setAnalyticsLocked(axios.isAxiosError(analyticsError) &&
           analyticsError.response?.status === 402);
       }
-    } catch {
-      setError("Tedarik ve satın alma verileri yüklenemedi. İşletme yetkilerinizi kontrol edin.");
+    } catch (loadError) {
+      const response = axios.isAxiosError(loadError)
+        ? loadError.response
+        : undefined;
+      const apiError = response?.data as {
+        detail?: string;
+        error?: string;
+        errorCode?: string;
+      } | undefined;
+
+      if (response?.status === 402 ||
+          apiError?.errorCode === "SellerPlan.ProFeatureRequired") {
+        setError("Bu özellik aktif Pazora Pro aboneliği gerektiriyor.");
+      } else if (response?.status === 403) {
+        setError("Bu işletmede tedarik ve satın alma verilerini görüntüleme yetkiniz bulunmuyor.");
+      } else {
+        setError(apiError?.detail ?? apiError?.error ??
+          "Tedarik ve satın alma verileri yüklenemedi. Lütfen daha sonra tekrar deneyin.");
+      }
     } finally {
       setLoading(false);
     }
