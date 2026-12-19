@@ -4,8 +4,6 @@ import {
   CalendarDays,
   Store,
   Plus,
-  X,
-  Users,
 } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
