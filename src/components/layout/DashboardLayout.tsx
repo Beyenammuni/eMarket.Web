@@ -8,7 +8,7 @@ export default function DashboardLayout() {
   const closeSidebar = useCallback(() => setIsSidebarOpen(false), []);
 
   return (
-    <div className="min-h-screen bg-[#F5F7F8] text-slate-800 selection:bg-emerald-100 selection:text-emerald-950 lg:flex">
+    <div className="pazora-enterprise-shell min-h-screen bg-[#F5F7F8] text-slate-800 selection:bg-emerald-100 selection:text-emerald-950 lg:flex">
       {isSidebarOpen && (
         <button
           type="button"
@@ -20,7 +20,7 @@ export default function DashboardLayout() {
       <Sidebar isOpen={isSidebarOpen} onClose={closeSidebar} />
       <div className="flex min-h-screen min-w-0 flex-1 flex-col bg-[#F7F9FA]">
         <Header onMenuClick={() => setIsSidebarOpen(true)} />
-        <main className="min-w-0 flex-1 overflow-x-hidden px-4 py-5 sm:px-6 lg:px-8 lg:py-8 xl:px-10">
+        <main className="pazora-enterprise-main min-w-0 flex-1 overflow-x-hidden px-4 py-5 sm:px-6 lg:px-8 lg:py-8 xl:px-10">
           <Outlet />
         </main>
       </div>

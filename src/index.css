@@ -158,3 +158,83 @@ main :where(button[class*="bg-\\[\\#0F766E\\]"], a[class*="bg-\\[\\#0F766E\\]"])
   .pazora-workspace :where(table) { min-width: 680px; }
 }
 
+
+
+/* Pazora enterprise seller + Super Admin workspace */
+.pazora-enterprise-shell {
+  --workspace-bg: #081a22;
+  --workspace-panel: #102832;
+  --workspace-panel-raised: #15323d;
+  --workspace-border: rgba(177, 204, 205, .13);
+  --workspace-text: #edf5f3;
+  --workspace-muted: #9aafb3;
+  background: var(--workspace-bg) !important;
+  color: var(--workspace-text);
+}
+.pazora-enterprise-shell > div:last-child {
+  background:
+    radial-gradient(ellipse at 78% -12%, rgba(20, 119, 108, .19), transparent 36%),
+    linear-gradient(145deg, #0a1d26 0%, #0b2029 58%, #0a1b24 100%) !important;
+}
+.pazora-enterprise-sidebar {
+  background: linear-gradient(180deg, #0b2028 0%, #0c252d 58%, #0a1d25 100%) !important;
+  border-color: rgba(188, 215, 211, .12) !important;
+  box-shadow: 16px 0 44px -34px rgba(0,0,0,.85) !important;
+}
+.pazora-enterprise-header {
+  background: rgba(12, 34, 43, .88) !important;
+  border-color: rgba(188, 215, 211, .12) !important;
+  box-shadow: 0 12px 36px -28px rgba(0,0,0,.8) !important;
+  color: var(--workspace-text);
+}
+.pazora-enterprise-header h1,
+.pazora-enterprise-header p { color: var(--workspace-text) !important; }
+.pazora-enterprise-header button { color: #c3d4d2; }
+.pazora-enterprise-header button:hover { background: rgba(255,255,255,.07) !important; }
+.pazora-enterprise-header .border-slate-200,
+.pazora-enterprise-header .bg-slate-50 { border-color: var(--workspace-border) !important; background: rgba(255,255,255,.045) !important; }
+.pazora-enterprise-main {
+  color: var(--workspace-text);
+  scrollbar-color: #35545b transparent;
+}
+.pazora-enterprise-main :where(.bg-white, .bg-gray-50, .bg-slate-50, .bg-slate-50\/70) {
+  background-color: var(--workspace-panel) !important;
+}
+.pazora-enterprise-main :where(.border-slate-100, .border-slate-200, .border-gray-100, .border-gray-200, .border-gray-300) {
+  border-color: var(--workspace-border) !important;
+}
+.pazora-enterprise-main :where(.text-slate-950, .text-slate-900, .text-gray-950, .text-gray-900, .text-\[\#17212B\], .text-\[\#14232d\]) {
+  color: #edf5f3 !important;
+}
+.pazora-enterprise-main :where(.text-slate-700, .text-slate-600, .text-gray-700, .text-gray-600, .text-\[\#526274\]) {
+  color: #c0d0d0 !important;
+}
+.pazora-enterprise-main :where(.text-slate-500, .text-gray-500, .text-gray-400, .text-\[\#718096\], .text-\[\#98A5B5\]) {
+  color: var(--workspace-muted) !important;
+}
+.pazora-enterprise-main :where(article, section > .rounded-2xl, section > .rounded-3xl, .pazora-card) {
+  border-color: var(--workspace-border);
+}
+.pazora-enterprise-main :where(input, select, textarea) {
+  color: #edf5f3;
+  background-color: #0c222b;
+  border-color: var(--workspace-border);
+}
+.pazora-enterprise-main :where(input, select, textarea)::placeholder { color: #81999d; }
+.pazora-enterprise-main :where(table thead) { background: #17343e !important; }
+.pazora-enterprise-main :where(table tbody tr:hover) { background: rgba(255,255,255,.035) !important; }
+.pazora-enterprise-main :where(.divide-y > :not(:first-child)) { border-color: var(--workspace-border); }
+.pazora-enterprise-main :where(.shadow-sm, .shadow-md, .shadow-lg) {
+  --tw-shadow: 0 14px 38px -28px rgba(0,0,0,.8);
+  box-shadow: var(--tw-shadow) !important;
+}
+.pazora-enterprise-main :where(.bg-gradient-to-br.from-emerald-50, .from-emerald-50, .to-white) {
+  --tw-gradient-from: #12343a var(--tw-gradient-from-position) !important;
+  --tw-gradient-to: #102832 var(--tw-gradient-to-position) !important;
+}
+.pazora-enterprise-main :where(.hover\\:bg-gray-50:hover, .hover\\:bg-slate-50:hover) {
+  background-color: rgba(255,255,255,.055) !important;
+}
+@media (max-width: 640px) {
+  .pazora-enterprise-main { padding-inline: 1rem; }
+}

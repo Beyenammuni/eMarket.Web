@@ -234,7 +234,7 @@ export default function Header({ onMenuClick }: HeaderProps) {
   return (
     <>
     
-<header className="sticky top-0 z-30 h-[5.25rem] shrink-0 border-b border-slate-200/80 bg-white/90 shadow-[0_4px_24px_-20px_rgba(15,23,42,0.3)] backdrop-blur-2xl">
+<header className="pazora-enterprise-header sticky top-0 z-30 h-[5.25rem] shrink-0 border-b border-slate-200/80 bg-white/90 shadow-[0_4px_24px_-20px_rgba(15,23,42,0.3)] backdrop-blur-2xl">
   <div className="flex h-full items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 xl:px-10">
 
     {/* Left: Menu and Page Identity */}
