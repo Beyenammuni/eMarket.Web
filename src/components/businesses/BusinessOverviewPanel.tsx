@@ -98,7 +98,7 @@ export default function BusinessOverviewPanel({
 
   return (
     <div className="space-y-5 sm:space-y-6">
-      <section className="overflow-hidden rounded-2xl border border-[#E4E9EF] bg-white shadow-sm">
+      <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
         <div className="flex flex-col gap-5 p-5 sm:p-7 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-start gap-4">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#E6F4F1] text-[#0F766E]">
@@ -106,7 +106,7 @@ export default function BusinessOverviewPanel({
             </span>
             <div className="min-w-0">
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#0F766E]">OPERASYON MERKEZİ</p>
-              <h2 className="mt-1 text-xl font-semibold tracking-tight text-[#17212B] sm:text-2xl">Mağaza performansı</h2>
+              <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">Mağaza performansı</h2>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-[#718096]">Satış, sipariş ve operasyon göstergelerinizi tek ekranda izleyin.</p>
             </div>
           </div>
@@ -127,7 +127,7 @@ export default function BusinessOverviewPanel({
             </button>
           </div>
         </div>
-        <div className="grid grid-cols-1 border-t border-[#EEF1F5] bg-[#F8FAFC] sm:grid-cols-3">
+        <div className="grid grid-cols-1 border-t border-slate-100 bg-slate-50/80 sm:grid-cols-3">
           <div className="px-5 py-3.5 sm:px-7"><p className="text-xs font-medium text-gray-500">Mağaza türü</p><p className="mt-1 text-sm font-semibold text-gray-800">{business.typeName || "—"}</p></div>
           <div className="border-t border-[#EEF1F5] px-5 py-3.5 sm:border-l sm:border-t-0 sm:px-7"><p className="text-xs font-medium text-gray-500">Oluşturulma tarihi</p><p className="mt-1 text-sm font-semibold text-gray-800">{business.createdAt ? new Date(business.createdAt).toLocaleDateString("tr-TR") : "—"}</p></div>
           <div className="border-t border-[#EEF1F5] px-5 py-3.5 sm:border-l sm:border-t-0 sm:px-7"><p className="text-xs font-medium text-gray-500">Mağaza üyeleri</p><p className="mt-1 text-sm font-semibold text-gray-800">{membersCount} kullanıcı</p></div>
@@ -150,7 +150,7 @@ export default function BusinessOverviewPanel({
       </section>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-        <section className="rounded-2xl border border-[#E4E9EF] bg-white p-5 sm:p-6 xl:col-span-2">
+        <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 xl:col-span-2">
           <div className="flex items-center justify-between gap-3"><div><h3 className="text-base font-bold text-[#17212B]">Gelir trendi</h3><p className="mt-1 text-sm text-[#718096]">Son 30 günlük gelir hareketleri</p></div><span className="rounded-xl bg-[#E6F4F1] px-3.5 py-2 text-sm font-bold text-[#115E59]">{money(dashboard?.totalRevenue ?? 0)}</span></div>
           <div className="mt-5 h-64 sm:h-72">
             {dashboard?.revenueTrend?.length ? (
@@ -167,7 +167,7 @@ export default function BusinessOverviewPanel({
           </div>
         </section>
 
-        <section className="rounded-2xl border border-[#E4E9EF] bg-white p-5 sm:p-6">
+        <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
           <div>
             <h3 className="text-base font-bold text-[#17212B]">Sipariş durumu</h3>
             <p className="mt-1 text-sm text-[#718096]">Siparişlerin mevcut aşamalara göre dağılımı</p>
@@ -192,7 +192,7 @@ export default function BusinessOverviewPanel({
         </section>
       </div>
 
-      <section className="overflow-hidden rounded-2xl border border-[#E4E9EF] bg-white">
+      <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
         <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div>
             <h3 className="text-base font-bold text-[#17212B]">Son siparişler</h3>
