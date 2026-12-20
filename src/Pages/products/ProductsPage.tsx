@@ -19,6 +19,7 @@ import ProductsTable from "../../components/products/ProductsTable";
 import ProductEditForm from "../../components/products/ProductEditForm";
 import ProductCreateForm from "../../components/products/ProductCreateForm";
 import ProductVariantsTable from "../../components/products/ProductVariantsTable";
+import ProductVariantCreateForm from "../../components/products/ProductVariantCreateForm";
 import {
   getProducts,
   getProduct,
@@ -817,117 +818,20 @@ const handleAddOption = async (optionGroupId: string) => {
           </button>
         </div>
 
-        {showVariantForm && (
-          <div className="border border-[#E5EEE8] bg-[#F7FAF8] p-5">
-            <h4 className="mb-4 font-semibold text-[#173C2B]">
-              Yeni Varyant Ekle
-            </h4>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="mb-1.5 block text-sm font-medium text-[#547264]">
-                  Varyant Adı *
-                </label>
-                <input
-                  value={variantForm.name}
-                  onChange={(e) =>
-                    setVariantForm((current) => ({
-                      ...current,
-                      name: e.target.value,
-                    }))
-                  }
-                  placeholder="Örn. Siyah / M"
-                  className="w-full border border-[#E5EEE8] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#176B45]"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-sm font-medium text-[#547264]">
-                  SKU
-                </label>
-                <input
-                  value={variantForm.sku}
-                  onChange={(e) =>
-                    setVariantForm((current) => ({
-                      ...current,
-                      sku: e.target.value,
-                    }))
-                  }
-                  placeholder="Örn. TSH-BLK-M"
-                  className="w-full border border-[#E5EEE8] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#176B45]"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-sm font-medium text-[#547264]">
-                  Fiyat (₺) *
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={variantForm.price}
-                  onChange={(e) =>
-                    setVariantForm((current) => ({
-                      ...current,
-                      price: e.target.value,
-                    }))
-                  }
-                  placeholder="450.00"
-                  className="w-full border border-[#E5EEE8] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#176B45]"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-sm font-medium text-[#547264]">
-                  Stok Miktarı
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  step="1"
-                  value={variantForm.stockQuantity}
-                  onChange={(e) =>
-                    setVariantForm((current) => ({
-                      ...current,
-                      stockQuantity: e.target.value,
-                    }))
-                  }
-                  placeholder="0"
-                  className="w-full border border-[#E5EEE8] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#176B45]"
-                />
-              </div>
-            </div>
-
-            {variantError && (
-              <p className="mt-3 text-sm text-red-600">
-                {variantError}
-              </p>
-            )}
-
-            <div className="mt-5 flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowVariantForm(false);
-                  setVariantError("");
-                }}
-                className="border border-[#E5EEE8] px-4 py-2 text-sm font-medium text-[#547264] hover:bg-white"
-              >
-                Vazgeç
-              </button>
-
-              <button
-                type="button"
-                disabled={variantSaving}
-                onClick={() => void handleAddVariant()}
-                className="bg-[#176B45] px-5 py-2 text-sm font-semibold text-white transition hover:bg-[#123D2B] disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {variantSaving ? "Kaydediliyor..." : "Varyantı Kaydet"}
-              </button>
-            </div>
-          </div>
-        )}
+        <ProductVariantCreateForm
+          visible={showVariantForm}
+          value={variantForm}
+          saving={variantSaving}
+          error={variantError}
+          onChange={(field, value) =>
+            setVariantForm((current) => ({ ...current, [field]: value }))
+          }
+          onCancel={() => {
+            setShowVariantForm(false);
+            setVariantError("");
+          }}
+          onSubmit={() => void handleAddVariant()}
+        />
 
         <ProductVariantsTable variants={managingProduct.variants ?? []} />
 
