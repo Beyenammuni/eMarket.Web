@@ -20,6 +20,7 @@ import ProductEditForm from "../../components/products/ProductEditForm";
 import ProductCreateForm from "../../components/products/ProductCreateForm";
 import ProductVariantsTable from "../../components/products/ProductVariantsTable";
 import ProductVariantCreateForm from "../../components/products/ProductVariantCreateForm";
+import ProductOptionsManager from "../../components/products/ProductOptionsManager";
 import {
   getProducts,
   getProduct,
@@ -837,261 +838,35 @@ const handleAddOption = async (optionGroupId: string) => {
 
         <ProductNutritionEditor productId={managingProduct.id} businessId={businessId} />
 
-       {/* Option Groups */}
-<div className="mt-8 border-t border-[#E5EEE8] pt-6">
-  <div className="flex items-center justify-between gap-4">
-    <div>
-      <h3 className="text-lg font-semibold text-[#173C2B]">
-        Ürün Seçenekleri
-      </h3>
-      <p className="mt-1 text-sm text-[#82958A]">
-        Beden, renk ve ürün seçeneklerini yönetin.
-      </p>
-    </div>
-
-    <button
-      type="button"
-      onClick={() => {
-        setShowOptionGroupForm((current) => !current);
-        setOptionGroupError("");
-      }}
-      className="inline-flex h-10 items-center gap-2 border border-[#176B45] px-4 text-sm font-semibold text-[#176B45] transition hover:bg-[#EAF4ED]"
-    >
-      <Plus size={16} />
-      Yeni Seçenek Grubu
-    </button>
-  </div>
-
-  {showOptionGroupForm && (
-    <div className="mt-5 border border-[#E5EEE8] bg-[#F8FBF9] p-5">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="sm:col-span-2">
-          <label className="mb-2 block text-sm font-medium text-[#173C2B]">
-            Grup Adı
-          </label>
-          <input
-            value={optionGroupForm.name}
-            onChange={(e) =>
-              setOptionGroupForm((current) => ({
-                ...current,
-                name: e.target.value,
-              }))
-            }
-            placeholder="Örn. Beden, Renk, Ekstralar"
-            className="h-11 w-full border border-[#DCE8DF] bg-white px-3 text-sm outline-none focus:border-[#176B45]"
-          />
-        </div>
-
-        <div>
-          <label className="mb-2 block text-sm font-medium text-[#173C2B]">
-            Minimum Seçim
-          </label>
-          <input
-            type="number"
-            min="0"
-            value={optionGroupForm.minSelections}
-            onChange={(e) =>
-              setOptionGroupForm((current) => ({
-                ...current,
-                minSelections: e.target.value,
-              }))
-            }
-            className="h-11 w-full border border-[#DCE8DF] bg-white px-3 text-sm outline-none focus:border-[#176B45]"
-          />
-        </div>
-
-        <div>
-          <label className="mb-2 block text-sm font-medium text-[#173C2B]">
-            Maksimum Seçim
-          </label>
-          <input
-            type="number"
-            min="1"
-            value={optionGroupForm.maxSelections}
-            onChange={(e) =>
-              setOptionGroupForm((current) => ({
-                ...current,
-                maxSelections: e.target.value,
-              }))
-            }
-            className="h-11 w-full border border-[#DCE8DF] bg-white px-3 text-sm outline-none focus:border-[#176B45]"
-          />
-        </div>
-
-        <label className="flex items-center gap-3 text-sm text-[#173C2B] sm:col-span-2">
-          <input
-            type="checkbox"
-            checked={optionGroupForm.isRequired}
-            onChange={(e) =>
-              setOptionGroupForm((current) => ({
-                ...current,
-                isRequired: e.target.checked,
-              }))
-            }
-            className="h-4 w-4 accent-[#176B45]"
-          />
-          Bu grup zorunlu olarak seçilmeli
-        </label>
-      </div>
-
-      {optionGroupError && (
-        <p className="mt-3 text-sm text-red-600">{optionGroupError}</p>
-      )}
-
-      <div className="mt-5 flex justify-end gap-3">
-        <button
-          type="button"
-          onClick={() => setShowOptionGroupForm(false)}
-          className="h-10 border border-[#DCE8DF] px-4 text-sm text-[#547264] hover:bg-white"
-        >
-          Vazgeç
-        </button>
-
-        <button
-          type="button"
-          disabled={optionGroupSaving}
-          onClick={() => void handleAddOptionGroup()}
-          className="h-10 bg-[#176B45] px-5 text-sm font-semibold text-white transition hover:bg-[#125536] disabled:opacity-60"
-        >
-          {optionGroupSaving ? "Kaydediliyor..." : "Grubu Kaydet"}
-        </button>
-      </div>
-    </div>
-  )}
-
-  <div className="mt-5 space-y-3">
-    {(managingProduct.optionGroups ?? []).map((group) => (
-      <div
-        key={group.id}
-        className="border border-[#E5EEE8] bg-white p-4"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h4 className="font-semibold text-[#173C2B]">
-              {group.name}
-            </h4>
-            <p className="mt-1 text-xs text-[#82958A]">
-              {group.isRequired ? "Zorunlu" : "İsteğe bağlı"}
-              {" · "}
-              En az {group.minSelections}, en fazla {group.maxSelections} seçim
-            </p>
-          </div>
-
-          <div className="flex items-center gap-3">
-  <span className="text-xs text-[#82958A]">
-    {group.options?.length ?? 0} seçenek
-  </span>
-
-  <button
-    type="button"
-    onClick={() => {
-      setActiveOptionGroupId(
-        activeOptionGroupId === group.id ? null : group.id
-      );
-      setOptionError("");
-      setOptionForm({
-        name: "",
-        additionalPrice: "0",
-        displayOrder: "0",
-      });
-    }}
-    className="text-sm font-semibold text-[#176B45] hover:underline"
-  >
-    + Seçenek Ekle
-  </button>
-</div>
-        </div>
-        {activeOptionGroupId === group.id && (
-  <div className="mt-5 border-t border-[#E5EEE8] pt-4">
-    <div className="grid gap-3 sm:grid-cols-3">
-      <input
-        value={optionForm.name}
-        onChange={(e) =>
-          setOptionForm((current) => ({
-            ...current,
-            name: e.target.value,
-          }))
-        }
-        placeholder="Seçenek adı"
-        className="h-10 border border-[#DCE8DF] px-3 text-sm outline-none focus:border-[#176B45]"
-      />
-
-      <input
-        type="number"
-        min="0"
-        step="0.01"
-        value={optionForm.additionalPrice}
-        onChange={(e) =>
-          setOptionForm((current) => ({
-            ...current,
-            additionalPrice: e.target.value,
-          }))
-        }
-        placeholder="Ek fiyat (₺)"
-        className="h-10 border border-[#DCE8DF] px-3 text-sm outline-none focus:border-[#176B45]"
-      />
-
-      <input
-        type="number"
-        min="0"
-        step="1"
-        value={optionForm.displayOrder}
-        onChange={(e) =>
-          setOptionForm((current) => ({
-            ...current,
-            displayOrder: e.target.value,
-          }))
-        }
-        placeholder="Sıralama"
-        className="h-10 border border-[#DCE8DF] px-3 text-sm outline-none focus:border-[#176B45]"
-      />
-    </div>
-
-    {optionError && (
-      <p className="mt-2 text-sm text-red-600">{optionError}</p>
-    )}
-
-    <div className="mt-3 flex justify-end">
-      <button
-        type="button"
-        disabled={optionSaving}
-        onClick={() => void handleAddOption(group.id)}
-        className="bg-[#176B45] px-4 py-2 text-sm font-semibold text-white hover:bg-[#123D2B] disabled:opacity-60"
-      >
-        {optionSaving ? "Kaydediliyor..." : "Seçeneği Kaydet"}
-      </button>
-    </div>
-  </div>
-)}
-
-<div className="mt-4 flex flex-wrap gap-2">
-  {(group.options ?? []).map((option) => (
-    <span
-      key={option.id}
-      className="inline-flex items-center gap-2 border border-[#E5EEE8] bg-[#F7FAF8] px-3 py-2 text-sm text-[#173C2B]"
-    >
-      {option.name}
-      {option.additionalPrice > 0 && (
-        <span className="font-semibold text-[#176B45]">
-          +{option.additionalPrice.toLocaleString("tr-TR")} ₺
-        </span>
-      )}
-      {!option.isActive && (
-        <span className="text-xs text-red-500">Pasif</span>
-      )}
-    </span>
-  ))}
-</div>
-      </div>
-    ))}
-
-    {(managingProduct.optionGroups ?? []).length === 0 && (
-      <p className="border border-dashed border-[#DCE8DF] py-6 text-center text-sm text-[#82958A]">
-        Henüz seçenek grubu eklenmedi.
-      </p>
-    )}
-  </div>
-</div>
+        <ProductOptionsManager
+          groups={managingProduct.optionGroups ?? []}
+          groupForm={optionGroupForm}
+          showGroupForm={showOptionGroupForm}
+          groupSaving={optionGroupSaving}
+          groupError={optionGroupError}
+          onGroupFormChange={(field, value) =>
+            setOptionGroupForm((current) => ({ ...current, [field]: value }))
+          }
+          onToggleGroupForm={() => {
+            setShowOptionGroupForm((current) => !current);
+            setOptionGroupError("");
+          }}
+          onCancelGroupForm={() => setShowOptionGroupForm(false)}
+          onAddGroup={() => void handleAddOptionGroup()}
+          activeGroupId={activeOptionGroupId}
+          optionForm={optionForm}
+          optionSaving={optionSaving}
+          optionError={optionError}
+          onToggleOptionForm={(groupId) => {
+            setActiveOptionGroupId(activeOptionGroupId === groupId ? null : groupId);
+            setOptionError("");
+            setOptionForm({ name: "", additionalPrice: "0", displayOrder: "0" });
+          }}
+          onOptionFormChange={(field, value) =>
+            setOptionForm((current) => ({ ...current, [field]: value }))
+          }
+          onAddOption={(groupId) => void handleAddOption(groupId)}
+        />
       </div>
     </div>
   </div>
