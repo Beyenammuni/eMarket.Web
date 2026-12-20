@@ -281,7 +281,7 @@ useEffect(() => {
   const statuses = Array.from(new Set(orders.map((order) => order.status)));
 
   return (
-    <div className="min-h-full space-y-6 bg-gray-50/50 p-4 sm:p-6 lg:p-8">
+    <div className="pazora-workspace min-h-full space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <p className="text-sm text-gray-500">Mağaza yönetimi / Siparişler</p>
