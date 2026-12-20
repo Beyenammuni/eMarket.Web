@@ -2925,11 +2925,11 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
     SUBSCRIPTION DETAILS MODAL
 ========================= */}
 {selectedSubscription && (
-  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-2 sm:p-4">
-    <div className="flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-xl bg-white shadow-xl sm:rounded-2xl">
+  <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-2 backdrop-blur-sm sm:p-4">
+    <div className="flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:rounded-3xl">
 
       {/* Header */}
-      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-gray-200 px-4 py-3 sm:px-6 sm:py-4">
+      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 bg-white px-5 py-4 sm:px-7 sm:py-5">
 
         <div>
           <h2 className="text-lg font-semibold text-gray-900">
@@ -3120,7 +3120,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
   </div>
 )}
       {/* Content */}
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-3 sm:space-y-6 sm:p-6">
+      <div className="min-h-0 flex-1 space-y-6 overflow-y-auto bg-slate-50/70 p-4 sm:space-y-7 sm:p-7">
 
         {/* Müşteri Bilgileri */}
         <div>
@@ -3164,7 +3164,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
 
           <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
 
-           <div className="w-full rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto">
+           <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
 
               <span
                 className={`inline-flex rounded-full px-3 py-1 text-xs font-medium ${
