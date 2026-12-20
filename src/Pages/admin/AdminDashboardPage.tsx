@@ -13,7 +13,6 @@ import {
   Info,
   Pencil,
   UserCheck,
-  X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
@@ -51,6 +50,7 @@ import {
 } from "../../api/admin-dashboard.api";
 import PazoraLogo from "../../components/brand/PazoraLogo";
 import AdminPlatformMetrics, { type DashboardStat } from "../../components/admin/AdminPlatformMetrics";
+import SellerPlanEditorModal from "../../components/admin/SellerPlanEditorModal";
 
 export default function AdminDashboardPage() {
   const [dashboard, setDashboard] =
@@ -1604,138 +1604,17 @@ return (
   </div>
 </section>
 
-{/* Edit Seller Plan Modal */}
 {editingSellerPlan && (
-  <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/50 p-4">
-    <div className="w-full max-w-lg border border-gray-200 bg-white shadow-2xl">
-
-      <div className="flex items-center justify-between border-b border-gray-200 px-6 py-5">
-        <div>
-          <h2 className="text-lg font-semibold text-gray-950">
-            Abonelik Planını Düzenle
-          </h2>
-          <p className="mt-1 text-sm text-gray-500">
-            Plan bilgilerini ve fiyatlandırmayı güncelleyin.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setEditingSellerPlan(null)}
-          className="p-2 cursor-pointer text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
-        >
-          <X size={20} />
-        </button>
-      </div>
-
-      <div className="space-y-5 p-6">
-        <div>
-          <label className="mb-2 block text-sm font-medium text-gray-700">
-            Plan Adı
-          </label>
-          <input
-            type="text"
-            value={sellerPlanForm.name}
-            onChange={(e) =>
-              setSellerPlanForm({
-                ...sellerPlanForm,
-                name: e.target.value,
-              })
-            }
-            className="w-full border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-green-700"
-          />
-        </div>
-
-        <div>
-          <label className="mb-2 block text-sm font-medium text-gray-700">
-            Fiyat (TRY)
-          </label>
-          <input
-            type="number"
-            min="0"
-            step="0.01"
-            value={sellerPlanForm.price}
-            onChange={(e) =>
-              setSellerPlanForm({
-                ...sellerPlanForm,
-                price: Number(e.target.value),
-              })
-            }
-            className="w-full border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-green-700"
-          />
-        </div>
-
-        <div>
-          <label className="mb-2 block text-sm font-medium text-gray-700">
-            Abonelik Süresi (Gün)
-          </label>
-          <input
-            type="number"
-            min="0"
-            value={sellerPlanForm.durationDays}
-            onChange={(e) =>
-              setSellerPlanForm({
-                ...sellerPlanForm,
-                durationDays: Number(e.target.value),
-              })
-            }
-            className="w-full border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-green-700"
-          />
-          <p className="mt-1 text-xs text-gray-500">
-            Ücretsiz ve süresiz planlar için 0 kullanın.
-          </p>
-        </div>
-
-        <label className="flex cursor-pointer items-center justify-between border border-gray-200 p-4">
-          <div>
-            <p className="text-sm font-medium text-gray-900">
-              Plan Durumu
-            </p>
-            <p className="mt-1 text-xs text-gray-500">
-              Planın yeni abonelikler için kullanılabilirliğini belirler.
-            </p>
-          </div>
-
-          <input
-            type="checkbox"
-            checked={sellerPlanForm.isActive}
-            onChange={(e) =>
-              setSellerPlanForm({
-                ...sellerPlanForm,
-                isActive: e.target.checked,
-              })
-            }
-            className="h-5 w-5 accent-green-700"
-          />
-        </label>
-      </div>
-
-      <div className="flex justify-end gap-3 border-t border-gray-200 bg-gray-50 px-6 py-4">
-        <button
-          type="button"
-          onClick={() => setEditingSellerPlan(null)}
-          disabled={savingSellerPlan}
-          className="border cursor-pointer border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-50"
-        >
-          Vazgeç
-        </button>
-
-        <button
-          type="button"
-          onClick={handleSaveSellerPlan}
-          disabled={
-            savingSellerPlan ||
-            !sellerPlanForm.name.trim() ||
-            sellerPlanForm.price < 0 ||
-            sellerPlanForm.durationDays < 0
-          }
-          className="flex cursor-pointer items-center gap-2 bg-green-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {savingSellerPlan ? "Kaydediliyor..." : "Değişiklikleri Kaydet"}
-        </button>
-      </div>
-    </div>
-  </div>
+  <SellerPlanEditorModal
+    form={sellerPlanForm}
+    saving={savingSellerPlan}
+    onClose={() => setEditingSellerPlan(null)}
+    onSave={() => void handleSaveSellerPlan()}
+    onNameChange={(name) => setSellerPlanForm((current) => ({ ...current, name }))}
+    onPriceChange={(price) => setSellerPlanForm((current) => ({ ...current, price }))}
+    onDurationDaysChange={(durationDays) => setSellerPlanForm((current) => ({ ...current, durationDays }))}
+    onActiveChange={(isActive) => setSellerPlanForm((current) => ({ ...current, isActive }))}
+  />
 )}
 <section className="mt-6 border border-gray-200 bg-white">
   <div className="flex flex-col justify-between gap-3 border-b border-gray-200 p-5 sm:flex-row sm:items-center sm:px-6">
