@@ -289,7 +289,7 @@ async function openAddressPicker() {
 }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#f7f7f8] text-gray-900">
+    <div className="pazora-storefront flex min-h-screen flex-col bg-[#f7f7f8] text-gray-900">
       {/* Top bar */}
       <div className="hidden bg-[#111C2C] text-white sm:block">
         <div className="mx-auto flex h-9 max-w-360 items-center justify-between px-4 text-xs sm:px-6 lg:px-8">
