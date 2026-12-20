@@ -243,7 +243,7 @@ export default function SmartShoppingPage() {
   };
 
   return (
-    <div className="space-y-7">
+    <div className="pazora-smart-shopping space-y-7">
       <section className="border border-emerald-100 bg-white p-6 sm:p-8">
         <p className="text-xs font-bold tracking-[0.18em] text-emerald-700">PAZORA SMART SHOPPING</p>
         <h1 className="mt-2 text-2xl font-extrabold text-gray-950 sm:text-3xl">
