@@ -104,7 +104,7 @@ export default function MarketplaceApprovalsPage() {
   const items = queue?.items ?? [];
 
   return (
-    <div className="min-w-0 space-y-6 bg-[#f8faf8] p-4 text-gray-900 sm:p-6 xl:p-8">
+    <div className="pazora-admin-approvals min-w-0 space-y-6 bg-[#f8faf8] p-4 text-gray-900 sm:p-6 xl:p-8">
       <header className="flex flex-col justify-between gap-4 border-b border-gray-200 pb-5 sm:flex-row sm:items-end">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-green-700">Super Admin · Finans Operasyonları</p>
