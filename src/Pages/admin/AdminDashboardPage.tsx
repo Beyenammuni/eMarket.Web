@@ -16,6 +16,7 @@ import {
   Plus,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   getAdminDashboard,
    getSellerPlans,
@@ -771,6 +772,9 @@ return (
         <ShieldCheck size={17} />
         <span>Yetkili Yönetici</span>
       </div>
+      <Link to="/admin/marketplace-approvals" className="inline-flex w-fit items-center gap-2 border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:border-green-400 hover:text-green-800">
+        <CreditCard size={16} /> Marketplace onay mutabakatı
+      </Link>
     </header>
 
     {/* Welcome */}

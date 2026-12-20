@@ -31,6 +31,7 @@ import RegisterPage from "../Pages/auth/RegisterPage";
 import ForgotPasswordPage from "../Pages/auth/ForgotPasswordPage";
 import ResetPasswordPage from "../Pages/auth/ResetPasswordPage";
 import AdminDashboardPage from "../Pages/admin/AdminDashboardPage";
+import MarketplaceApprovalsPage from "../Pages/admin/MarketplaceApprovalsPage";
 import { Outlet } from "react-router-dom";
 import SellerPlansPage from "../Pages/businesses/SellerPlansPage";
 import SellerBillingPage from "../Pages/businesses/SellerBillingPage";
@@ -89,6 +90,7 @@ export default function AppRoutes() {
         <Route element={<SuperAdminRoute />}>
           <Route element={<DashboardLayout />}>
             <Route path="/admin" element={<AdminDashboardPage />} />
+            <Route path="/admin/marketplace-approvals" element={<MarketplaceApprovalsPage />} />
           </Route>
         </Route>
         <Route element={<ProtectedRoute />}>
