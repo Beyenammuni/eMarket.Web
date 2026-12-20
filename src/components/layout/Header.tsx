@@ -234,8 +234,8 @@ export default function Header({ onMenuClick }: HeaderProps) {
   return (
     <>
     
-<header className="sticky top-0 z-30 h-19 shrink-0 border-b border-[#E4E9EF] bg-white/95 backdrop-blur-xl">
-  <div className="flex h-full items-center justify-between gap-3 px-3 sm:px-6 lg:px-8">
+<header className="sticky top-0 z-30 h-[5.25rem] shrink-0 border-b border-slate-200/80 bg-white/90 shadow-[0_4px_24px_-20px_rgba(15,23,42,0.3)] backdrop-blur-2xl">
+  <div className="flex h-full items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 xl:px-10">
 
     {/* Left: Menu and Page Identity */}
     <div className="flex min-w-0 items-center gap-3 sm:gap-5">
@@ -244,17 +244,17 @@ export default function Header({ onMenuClick }: HeaderProps) {
         type="button"
         onClick={onMenuClick}
         aria-label="Menüyü aç"
-        className="flex h-10 w-10 shrink-0 items-center justify-center border border-[#E4E9EF] bg-[#F4F6F8] text-[#0F766E] transition-colors hover:bg-[#E8F4EC] lg:hidden"
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-700 transition-colors hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-800 lg:hidden"
       >
         <Menu size={21} strokeWidth={1.8} />
       </button>
 
       <div className="min-w-0">
-        <h1 className="truncate text-[15px] font-bold tracking-tight text-[#173C2B] sm:text-[17px]">
+        <h1 className="truncate text-base font-bold tracking-tight text-slate-950 sm:text-lg">
           {isCustomer ? "Alışveriş" : pageMeta.title}
         </h1>
 
-        <p className="mt-1 hidden truncate text-[11px] text-[#718096] sm:block">
+        <p className="mt-1 hidden truncate text-xs text-slate-500 sm:block">
           {isCustomer
             ? "İhtiyaçlarınızı kolayca keşfedin"
             : pageMeta.description}
@@ -271,7 +271,7 @@ export default function Header({ onMenuClick }: HeaderProps) {
           type="button"
           onClick={() => setCartOpen(true)}
           aria-label="Sepetim"
-          className="group relative flex h-10 w-10 items-center justify-center text-[#526274] transition-colors hover:bg-[#EDF5F4] hover:text-[#0F766E]"
+          className="group relative flex h-10 w-10 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-emerald-50 hover:text-emerald-800"
         >
           <ShoppingBag
             size={20}
@@ -301,7 +301,7 @@ export default function Header({ onMenuClick }: HeaderProps) {
           }}
           aria-label="Bildirimler"
           aria-expanded={notificationsOpen}
-          className={`relative flex h-10 w-10 items-center justify-center transition-colors ${
+          className={`relative flex h-10 w-10 items-center justify-center rounded-xl transition-colors ${
             notificationsOpen
               ? "bg-[#E6F4F1] text-[#0F766E]"
               : "text-[#526274] hover:bg-[#EDF5F4] hover:text-[#0F766E]"
@@ -318,8 +318,8 @@ export default function Header({ onMenuClick }: HeaderProps) {
 
         {/* Notifications Dropdown */}
         {notificationsOpen && (
-          <div className="absolute right-0 top-[calc(100%+14px)] z-50 w-[min(390px,calc(100vw-24px))] overflow-hidden border border-[#E4E9EF] bg-white shadow-[0_18px_55px_-15px_rgba(23,60,43,0.20)]">
-            <div className="flex items-center justify-between border-b border-[#EEF1F5] px-5 py-4">
+          <div className="absolute right-0 top-[calc(100%+14px)] z-50 w-[min(390px,calc(100vw-24px))] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_24px_70px_-24px_rgba(15,23,42,0.35)]">
+            <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-5 py-4">
               <div>
                 <h3 className="text-sm font-bold text-[#173C2B]">
                   Bildirimler
@@ -429,16 +429,16 @@ export default function Header({ onMenuClick }: HeaderProps) {
       </div>
 
       {/* Divider */}
-      <div className="mx-1 hidden h-8 w-px bg-[#E4E9EF] sm:block" />
+      <div className="mx-1 hidden h-8 w-px bg-slate-200 sm:block" />
 
       {/* Profile */}
       <button
         type="button"
         onClick={() => navigate("/profile")}
-        className="group flex items-center gap-2.5 py-1.5 pl-1.5 pr-1 transition-colors hover:bg-[#F4F6F8] sm:gap-3 sm:pl-2 sm:pr-2"
+        className="group flex items-center gap-2.5 rounded-xl py-1.5 pl-1.5 pr-2 transition-colors hover:bg-slate-50 sm:gap-3 sm:pl-2 sm:pr-3"
       >
         <div
-          className={`flex h-9 w-9 shrink-0 items-center justify-center text-sm font-bold text-white ${
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-bold text-white shadow-sm ring-2 ring-white ${
             isCustomer
               ? "bg-linear-to-br from-[#D6A34A] to-[#A8792D]"
               : isAdmin ? "bg-linear-to-br from-[#D6A34A] to-[#A8792D]" : "bg-linear-to-br from-[#0F766E] to-[#115E59]"
@@ -448,11 +448,11 @@ export default function Header({ onMenuClick }: HeaderProps) {
         </div>
 
         <div className="hidden min-w-0 text-left sm:block">
-          <p className="text-[12px] font-bold leading-5 text-[#173C2B]">
+          <p className="text-xs font-bold leading-5 text-slate-900">
             {isCustomer ? "Customer" : isAdmin ? "Admin" : "Seller"}
           </p>
 
-          <p className="text-[10px] leading-4 text-[#718096]">
+          <p className="text-[11px] leading-4 text-slate-500">
             {isCustomer ? "Alışveriş" : isAdmin ? "Platform Yönetimi" : "Mağaza Yönetimi"}
           </p>
         </div>
