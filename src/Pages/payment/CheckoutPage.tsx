@@ -402,6 +402,9 @@ async function handleCreateOrder() {
       "Order.EmptyOrder":
         "Sepetiniz boş.",
 
+      "Order.MixedCurrencies":
+        "Farklı para birimlerindeki ürünler tek bir ödemede birleştirilemez.",
+
       "Order.CartNotFound":
         "Aktif sepetiniz bulunamadı. Lütfen sayfayı yenileyin.",
     };
