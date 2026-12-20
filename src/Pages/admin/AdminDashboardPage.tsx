@@ -662,6 +662,18 @@ const handleToggleSettlementDetails = async (batchId: string) => {
 const handleSaveSellerPlan = async () => {
   if (!editingSellerPlan || savingSellerPlan) return;
 
+  const normalizedName = sellerPlanForm.name.trim();
+  if (
+    !normalizedName ||
+    !Number.isFinite(sellerPlanForm.price) ||
+    sellerPlanForm.price < 0 ||
+    !Number.isInteger(sellerPlanForm.durationDays) ||
+    sellerPlanForm.durationDays < 0
+  ) {
+    setSellerPlansError("Plan adı zorunludur; fiyat geçerli ve negatif olmayan bir sayı, abonelik süresi ise negatif olmayan tam gün olmalıdır.");
+    return;
+  }
+
   setSavingSellerPlan(true);
   setSellerPlansError(null);
 
@@ -669,6 +681,7 @@ const handleSaveSellerPlan = async () => {
     await updateSellerPlan({
       id: editingSellerPlan.id,
       ...sellerPlanForm,
+      name: normalizedName,
     });
 
     const updatedPlans = await getSellerPlans();
