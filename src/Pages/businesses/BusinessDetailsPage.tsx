@@ -1537,7 +1537,7 @@ setProductsTotalCount(response.totalCount);
         onClick={() =>
           navigate("/businesses")
         }
-        className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-gray-500 transition hover:text-gray-900"
+        className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-600 shadow-sm transition hover:border-slate-300 hover:text-slate-950"
       >
         <ArrowLeft size={17} />
         Mağazalara Dön
@@ -1550,14 +1550,14 @@ setProductsTotalCount(response.totalCount);
     <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
       {/* Business Info */}
       <div className="flex min-w-0 items-center gap-4">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#E6F4F1] text-[#0F766E] sm:h-16 sm:w-16 sm:rounded-2xl">
+        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0F766E] to-[#174B3C] text-white shadow-lg shadow-emerald-900/15 sm:h-[4.5rem] sm:w-[4.5rem]">
          <Store size={24} className="sm:h-7.5 sm:w-7.5" />
         </div>
 
         
 <div className="min-w-0 flex-1">
   <div className="flex flex-wrap items-center gap-3">
-    <h1 className="truncate text-xl font-bold text-gray-900 sm:text-2xl">
+    <h1 className="truncate text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
       {business.name}
     </h1>
 
@@ -1611,14 +1611,14 @@ setEditBusinessIdentityNumber(business.identityNumber ?? "");
 setEditBusinessTaxNumber(business.taxNumber ?? "");
 setEditBusinessTaxOffice(business.taxOffice ?? "");
         }}
-        className="rounded-lg border cursor-pointer border-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
+        className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-emerald-200 hover:bg-emerald-50/60 hover:text-[#0F766E]"
       >
         İşletmeyi Düzenle
       </button>
     )}
   </div>
 
-  <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-gray-500">
+  <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-500">
     <span>{business.typeName}</span>
 
     <span className="hidden text-gray-300 sm:inline">•</span>
