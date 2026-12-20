@@ -1,6 +1,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import StaffMembersTable from "../../components/staff/StaffMembersTable";
+import StaffActivityHistory from "../../components/staff/StaffActivityHistory";
 import {
   Users,
   UserPlus,
@@ -474,104 +475,14 @@ export default function StaffPage() {
         )}
 
 {advancedStaff && (
-  <section className="mt-6 border border-slate-200 bg-white p-5 shadow-sm">
-    <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <h2 className="text-lg font-semibold text-slate-900">
-          Personel İşlem Geçmişi
-        </h2>
-        <p className="mt-1 text-sm text-slate-500">
-          Mağazanızdaki personel işlemlerini takip edin.
-        </p>
-      </div>
-
-      <span className="text-sm text-slate-500">
-        Toplam {activityTotalCount} işlem
-      </span>
-    </div>
-
-    {activityLoading ? (
-      <div className="py-8 text-center text-sm text-slate-500">
-        İşlem geçmişi yükleniyor...
-      </div>
-    ) : activityLogs.length === 0 ? (
-      <div className="border border-dashed border-slate-200 py-8 text-center">
-        <p className="text-sm text-slate-500">
-          Henüz kaydedilmiş bir personel işlemi bulunmuyor.
-        </p>
-      </div>
-    ) : (
-      <>
-        <div className="divide-y divide-slate-100">
-          {activityLogs.map((log) => {
-            const actionLabels: Record<string, string> = {
-              MemberAdded: "Personel eklendi",
-              MemberRemoved: "Personel kaldırıldı",
-              MemberRoleChanged: "Personel rolü değiştirildi",
-              MemberPermissionChanged: "Personel izni güncellendi",
-            };
-
-            return (
-              <div
-                key={log.id}
-                className="flex flex-col gap-2 py-4 sm:flex-row sm:items-start sm:justify-between"
-              >
-                <div>
-                  <p className="text-sm font-medium text-slate-800">
-                    {actionLabels[log.action] || log.action}
-                  </p>
-
-                  <p className="mt-1 text-sm text-slate-600">
-                    {log.description}
-                  </p>
-
-                  <p className="mt-2 text-xs text-slate-400">
-                    İşlemi yapan: {log.actorUserId.slice(0, 8)}
-                    {log.targetUserId && (
-                      <> · İlgili personel: {log.targetUserId.slice(0, 8)}</>
-                    )}
-                  </p>
-                </div>
-
-                <time className="shrink-0 text-xs text-slate-400">
-                  {new Date(log.createdAt).toLocaleString("tr-TR")}
-                </time>
-              </div>
-            );
-          })}
-        </div>
-
-        <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-4">
-          <span className="text-sm text-slate-500">
-            Sayfa {activityPage} / {Math.max(1, Math.ceil(activityTotalCount / activityPageSize))}
-          </span>
-
-          <div className="flex gap-2">
-            <button
-              type="button"
-              disabled={activityPage <= 1 || activityLoading}
-              onClick={() => loadActivityLogs(businessId, activityPage - 1)}
-              className="border border-slate-200 px-3 py-2 text-sm text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Önceki
-            </button>
-
-            <button
-              type="button"
-              disabled={
-                activityPage * activityPageSize >= activityTotalCount ||
-                activityLoading
-              }
-              onClick={() => loadActivityLogs(businessId, activityPage + 1)}
-              className="border border-slate-200 px-3 py-2 text-sm text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Sonraki
-            </button>
-          </div>
-        </div>
-      </>
-    )}
-  </section>
+  <StaffActivityHistory
+    logs={activityLogs}
+    loading={activityLoading}
+    totalCount={activityTotalCount}
+    page={activityPage}
+    pageSize={activityPageSize}
+    onPageChange={(page) => void loadActivityLogs(businessId, page)}
+  />
 )}
 
 
