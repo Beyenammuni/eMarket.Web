@@ -7,7 +7,7 @@ import {
   CheckCircle2,
   Clock3,
 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   getMyBusinesses,
   createBusiness,
@@ -88,9 +88,11 @@ export default function BusinessesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const navigate = useNavigate();
+  const location = useLocation();
+  const isSellerApplication = location.pathname === "/seller/register";
 
   
-const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+const [isCreateModalOpen, setIsCreateModalOpen] = useState(location.pathname === "/seller/register");
 const [isCreating, setIsCreating] = useState(false);
 const [createError, setCreateError] = useState("");
 
@@ -218,11 +220,13 @@ const handleCreateBusiness = async (
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">
-            Mağazalarım
+            {isSellerApplication ? "Satıcı Başvurusu" : "Mağazalarım"}
           </h1>
 
           <p className="mt-1 text-sm text-gray-500">
-            Mağazalarınızı buradan yönetin.
+            {isSellerApplication
+              ? "Pazora’da mağazanızı açmak için işletme bilgilerinizi doldurun."
+              : "Mağazalarınızı buradan yönetin."}
           </p>
         </div>
 
@@ -442,10 +446,12 @@ const handleCreateBusiness = async (
             <div className="mb-6 flex items-center justify-between">
               <div>
                 <h2 className="text-xl font-bold text-gray-900">
-                  Yeni Mağaza Oluştur
+                  {isSellerApplication ? "Satıcı ve İşletme Bilgileri" : "Yeni Mağaza Oluştur"}
                 </h2>
                 <p className="mt-1 text-sm text-gray-500">
-                  İşletme bilgilerini eksiksiz doldurun.
+                  {isSellerApplication
+                    ? "Bu form hesap bilgilerinden ayrıdır. Mağazanızın ve işletmenizin resmi bilgilerini girin."
+                    : "İşletme bilgilerini eksiksiz doldurun."}
                 </p>
               </div>
 
@@ -699,7 +705,7 @@ const handleCreateBusiness = async (
                   disabled={isCreating}
                   className="rounded-lg bg-[#0F766E] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {isCreating ? "Oluşturuluyor..." : "Mağaza Oluştur"}
+                  {isCreating ? "Gönderiliyor..." : isSellerApplication ? "Satıcı Başvurusunu Gönder" : "Mağaza Oluştur"}
                 </button>
               </div>
             </form>
