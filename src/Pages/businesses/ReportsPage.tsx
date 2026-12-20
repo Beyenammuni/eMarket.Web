@@ -628,7 +628,7 @@ doc.setFont("NotoSans");
   // ------------------------------------------------
 
   return (
-    <div className="space-y-7 pb-10">
+    <div className="pazora-workspace space-y-7 pb-10">
 
       {/* Header */}
 
