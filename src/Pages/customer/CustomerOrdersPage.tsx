@@ -509,6 +509,11 @@ return (
                     <h3 className="mt-1 break-all text-sm font-bold text-gray-950">
                       #{order.id}
                     </h3>
+                    {order.storeCount && order.storeCount > 1 && (
+                      <p className="mt-1 text-xs font-semibold text-emerald-700">
+                        {order.storeCount} mağazadan · Tek ödeme
+                      </p>
+                    )}
                   </div>
                 </div>
 
