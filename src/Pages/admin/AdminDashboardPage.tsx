@@ -10,7 +10,7 @@ import {
   AlertCircle,
   CheckCircle2,
   Truck,
-  Info,
+  Percent,
   UserCheck,
   Plus,
 } from "lucide-react";
@@ -45,6 +45,9 @@ import {
   type IyzicoSettlementBatchSummary,
   getIyzicoSettlementBatch,
   type IyzicoSettlementBatchDetail,
+  getB2BCommissionPolicy,
+  updateB2BCommissionPolicy,
+  type B2BCommissionPolicy,
 } from "../../api/admin-dashboard.api";
 import PazoraLogo from "../../components/brand/PazoraLogo";
 import AdminPlatformMetrics, { type DashboardStat } from "../../components/admin/AdminPlatformMetrics";
@@ -110,6 +113,12 @@ const [bankMatchBusyId, setBankMatchBusyId] = useState<string | null>(null);
 const [expandedSettlementBatchId, setExpandedSettlementBatchId] = useState<string | null>(null);
 const [settlementDetails, setSettlementDetails] = useState<Record<string, IyzicoSettlementBatchDetail>>({});
 const [settlementDetailLoadingId, setSettlementDetailLoadingId] = useState<string | null>(null);
+const [b2bCommissionPolicy, setB2bCommissionPolicy] = useState<B2BCommissionPolicy | null>(null);
+const [b2bCommissionRate, setB2bCommissionRate] = useState("0");
+const [b2bCommissionLoading, setB2bCommissionLoading] = useState(true);
+const [b2bCommissionSaving, setB2bCommissionSaving] = useState(false);
+const [b2bCommissionError, setB2bCommissionError] = useState<string | null>(null);
+const [b2bCommissionNotice, setB2bCommissionNotice] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -181,6 +190,27 @@ useEffect(() => {
   };
 }, []);
 
+
+useEffect(() => {
+  let cancelled = false;
+  async function loadB2BCommissionPolicy() {
+    try {
+      setB2bCommissionLoading(true);
+      setB2bCommissionError(null);
+      const policy = await getB2BCommissionPolicy();
+      if (!cancelled) {
+        setB2bCommissionPolicy(policy);
+        if (policy) setB2bCommissionRate(String(policy.rate));
+      }
+    } catch {
+      if (!cancelled) setB2bCommissionError("B2B komisyon politikası yüklenemedi. Yönetici erişiminizi ve API bağlantısını kontrol edin.");
+    } finally {
+      if (!cancelled) setB2bCommissionLoading(false);
+    }
+  }
+  void loadB2BCommissionPolicy();
+  return () => { cancelled = true; };
+}, []);
 
 useEffect(() => {
   let cancelled = false;
@@ -692,6 +722,27 @@ const handleSaveSellerPlan = async () => {
   }
 };
 
+const handleSaveB2BCommissionPolicy = async () => {
+  const rate = Number(b2bCommissionRate);
+  if (!b2bCommissionRate.trim() || !Number.isFinite(rate) || rate < 0 || rate > 100) {
+    setB2bCommissionError("Komisyon oranı 0 ile 100 arasında geçerli bir sayı olmalıdır.");
+    return;
+  }
+  setB2bCommissionSaving(true);
+  setB2bCommissionError(null);
+  setB2bCommissionNotice(null);
+  try {
+    const updated = await updateB2BCommissionPolicy(rate);
+    setB2bCommissionPolicy(updated);
+    setB2bCommissionRate(String(updated.rate));
+    setB2bCommissionNotice("B2B komisyon politikası başarıyla güncellendi. Yeni oran yeni siparişlerde uygulanacaktır.");
+  } catch {
+    setB2bCommissionError("Komisyon politikası kaydedilemedi. Değişikliğin uygulanıp uygulanmadığını kontrol etmeden isteği tekrar göndermeyin.");
+  } finally {
+    setB2bCommissionSaving(false);
+  }
+};
+
 return (
   <div className="pazora-workspace min-w-0 space-y-8 bg-[#f8faf8] p-4 text-gray-900 sm:p-6 xl:p-8">
     {/* Header */}
@@ -759,18 +810,23 @@ return (
     </section>
 
 
-    {/* B2B commission policy endpoint is not available in the current backend */}
-    <section className="border border-amber-200 bg-amber-50 p-5 sm:p-6" aria-labelledby="b2b-commission-unavailable-title">
-      <div className="flex items-start gap-3">
-        <Info size={20} className="mt-0.5 shrink-0 text-amber-700" />
+    {/* B2B commission policy */}
+    <section className="space-y-5 border border-gray-200 bg-white p-5 sm:p-6" aria-labelledby="b2b-commission-title">
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
         <div>
-          <h2 id="b2b-commission-unavailable-title" className="text-base font-semibold text-amber-950">B2B tedarik komisyonu</h2>
-          <p className="mt-1 text-sm leading-6 text-amber-900">
-            Komisyon politikası yönetimi şu anda kullanılamıyor. Mevcut Backend, B2B komisyon politikası için yönetim GET/PUT uç noktalarını henüz sunmuyor.
-            Bu nedenle kaydedilemeyen bir oran göstermiyor veya değişiklik isteği göndermiyoruz.
-          </p>
+          <div className="flex items-center gap-2"><Percent size={19} className="text-green-700" /><h2 id="b2b-commission-title" className="text-lg font-semibold text-gray-950">B2B tedarik komisyonu</h2></div>
+          <p className="mt-1 max-w-2xl text-sm leading-6 text-gray-500">Tedarikçi ve mağaza arasındaki B2B siparişlerde uygulanacak platform komisyon oranını yönetin. Yeni oran yalnızca bundan sonra oluşturulan siparişlerin komisyon anlık görüntüsünü etkiler.</p>
         </div>
+        {b2bCommissionPolicy && <span className="w-fit border border-green-200 bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-800">Aktif politika</span>}
       </div>
+      {b2bCommissionLoading ? <p className="py-3 text-sm text-gray-500">Komisyon politikası yükleniyor…</p> : b2bCommissionError && !b2bCommissionPolicy ? <p role="alert" className="border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{b2bCommissionError}</p> : <>
+        <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
+          <div className="border border-gray-200 p-4"><p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Mevcut oran</p><p className="mt-2 text-3xl font-semibold tabular-nums text-gray-950">{b2bCommissionPolicy ? `%${b2bCommissionPolicy.rate.toLocaleString("tr-TR")}` : "Henüz ayarlanmadı"}</p>{b2bCommissionPolicy && <p className="mt-2 text-xs text-gray-500">Geçerlilik: {formatSellerDate(b2bCommissionPolicy.effectiveFromUtc)}</p>}</div>
+          <div className="space-y-3"><label htmlFor="b2b-commission-rate" className="block text-sm font-medium text-gray-700">Yeni komisyon oranı (%)</label><div className="flex flex-col gap-3 sm:flex-row"><input id="b2b-commission-rate" type="number" min="0" max="100" step="0.01" inputMode="decimal" value={b2bCommissionRate} onChange={(event) => setB2bCommissionRate(event.target.value)} className="min-w-0 flex-1 border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-green-600 focus:ring-2 focus:ring-green-100" placeholder="Örn. 5" /><button type="button" disabled={b2bCommissionSaving || b2bCommissionRate.trim() === "" || !Number.isFinite(Number(b2bCommissionRate)) || Number(b2bCommissionRate) < 0 || Number(b2bCommissionRate) > 100} onClick={() => void handleSaveB2BCommissionPolicy()} className="inline-flex items-center justify-center gap-2 bg-green-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50">{b2bCommissionSaving ? "Kaydediliyor…" : "Oranı güncelle"}</button></div><p className="text-xs leading-5 text-gray-500">0 ile 100 arasında değer girin. Değişiklik yeni bir politika oluşturur ve önceki aktif politikayı pasifleştirir.</p></div>
+        </div>
+        {b2bCommissionNotice && <p role="status" className="border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">{b2bCommissionNotice}</p>}
+        {b2bCommissionError && <p role="alert" className="border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{b2bCommissionError}</p>}
+      </>}
     </section>
 
 
