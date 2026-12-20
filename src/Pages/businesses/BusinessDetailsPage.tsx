@@ -1530,7 +1530,7 @@ setProductsTotalCount(response.totalCount);
   }
 
   return (
-   <div className="space-y-5 sm:space-y-8">
+   <div className="pazora-workspace pazora-business-details space-y-5 sm:space-y-8">
       {/* Back */}
       <button
         type="button"
