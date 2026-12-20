@@ -184,7 +184,7 @@ export default function CustomerSubscriptionsPage() {
   ).length;
 
   return (
-    <div className="space-y-7">
+    <div className="pazora-customer-subscriptions space-y-7">
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-sm text-gray-500">
         <button
