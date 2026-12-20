@@ -17,6 +17,7 @@ function formatPrice(amount: number, currency = "TRY") {
 function getStatusLabel(status: string) {
   const normalized = status.toLowerCase();
   if (normalized.includes("pending")) return "Bekliyor";
+  if (normalized === "paid") return "Ödeme alındı";
   if (normalized.includes("confirm")) return "Onaylandı";
   if (normalized.includes("process")) return "Hazırlanıyor";
   if (normalized.includes("ship")) return "Kargoda";
@@ -60,7 +61,13 @@ export default function OrderDetailsModal({ order, businessId, onClose, onStatus
       await action();
       onStatusChanged(nextStatus);
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "";
+      const apiError = error as {
+        response?: { data?: { detail?: string; message?: string; title?: string } };
+      };
+      const message = apiError.response?.data?.detail ??
+        apiError.response?.data?.message ??
+        apiError.response?.data?.title ??
+        (error instanceof Error ? error.message : "");
       setActionError(message || "Sipariş durumu güncellenemedi. Yetkinizi ve siparişin mevcut durumunu kontrol edin.");
     } finally {
       setActionLoading(false);
