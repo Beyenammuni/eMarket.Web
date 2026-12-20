@@ -46,11 +46,6 @@ export default function SellerPlanCard({
         <p className="break-words text-xl font-semibold tracking-tight text-gray-950">
           {isFree ? "Ücretsiz" : formatCurrency(plan.price, plan.currency)}
         </p>
-        <p className="mt-1 text-sm text-gray-500">
-          {plan.durationDays === 0
-            ? "Süresiz"
-            : `${plan.durationDays} gün`}
-        </p>
       </div>
 
       <dl className="mt-5 grid grid-cols-2 gap-3 rounded-xl border border-gray-100 bg-gray-50 p-3">
