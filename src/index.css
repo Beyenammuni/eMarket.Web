@@ -399,3 +399,70 @@ button:disabled { cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) {
   .pazora-auth-page *, .pazora-storefront *, .pazora-enterprise-shell * { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+
+/* High-impact storefront landing page and account surfaces */
+.pazora-customer-home { max-width: 1520px !important; }
+.pazora-customer-home > div:first-child > section:first-of-type {
+  overflow: hidden; border: 1px solid #e5eee7; border-radius: 28px;
+  background: linear-gradient(125deg,#fff 0%,#f8fcf8 58%,#edf6ef 100%);
+  box-shadow: 0 18px 54px rgba(20,48,39,.07);
+}
+.pazora-customer-home > div:first-child > section:first-of-type > div:first-child {
+  padding-top: clamp(42px,6vw,76px); padding-bottom: clamp(42px,6vw,76px);
+}
+.pazora-customer-home h1 { font-size: clamp(36px,4.4vw,62px); letter-spacing: -.06em; }
+.pazora-customer-home h1 span { color: var(--pazora-forest); }
+.pazora-customer-home > div:first-child > section:first-of-type img {
+  border-radius: 18px; box-shadow: 0 16px 36px rgba(20,48,39,.13);
+}
+.pazora-customer-home section { scroll-margin-top: 130px; }
+.pazora-customer-home section > div > h2 { letter-spacing: -.045em; }
+.pazora-customer-home article {
+  border-radius: 18px; overflow: hidden; background: white;
+}
+.pazora-customer-home article img { transition: transform .45s ease; }
+.pazora-customer-home button { border-radius: 12px; }
+.pazora-customer-home section[class*="bg-[#f5faf7]"],
+.pazora-customer-home section[class*="bg-gray-50"] { border-radius: 22px; }
+.pazora-customer-profile { max-width: 1120px; margin: 0 auto; }
+.pazora-customer-profile > section {
+  border-radius: 22px; border-color: #e5ece6;
+  box-shadow: 0 10px 32px rgba(20,48,39,.05);
+}
+.pazora-customer-profile > section:first-of-type > div:first-child {
+  background: linear-gradient(110deg,#164f40,#1b8065) !important;
+}
+.pazora-customer-profile > section button { border-radius: 12px; }
+.pazora-customer-profile > section button[class*="bg-green-600"] {
+  background: var(--pazora-forest); box-shadow: 0 7px 18px rgba(20,107,88,.15);
+}
+/* Password reset uses a dedicated split layout rather than the login grid */
+.pazora-auth-recovery > main.pazora-auth-content {
+  position: relative; z-index: 1; max-width: 1440px;
+  min-height: calc(100svh - 88px); gap: clamp(42px,7vw,112px);
+}
+.pazora-auth-recovery > main.pazora-auth-content > section:first-child h1 {
+  font-size: clamp(38px,4vw,58px); letter-spacing: -.055em;
+}
+.pazora-auth-recovery > main.pazora-auth-content > section:last-child {
+  max-width: 490px; width: 100%; justify-self: center;
+  border: 1px solid #e2eae3; border-radius: 24px; background: rgba(255,255,255,.94);
+  padding: clamp(24px,3vw,38px); box-shadow: 0 28px 80px rgba(18,54,42,.10);
+}
+.pazora-auth-recovery > main.pazora-auth-content > section:last-child h2 {
+  font-weight: 800; letter-spacing: -.045em; color: var(--pazora-ink);
+}
+.pazora-auth-recovery > main.pazora-auth-content input {
+  min-height: 52px; border-radius: 13px; border-color: #e2e9e4; background: #fbfcfb;
+}
+.pazora-auth-recovery > main.pazora-auth-content button[type="submit"] {
+  min-height: 52px; border-radius: 13px; background: linear-gradient(110deg,#176e59,#0e5547);
+  box-shadow: 0 10px 22px rgba(20,107,88,.18);
+}
+@media (max-width: 767px) {
+  .pazora-customer-home > div:first-child > section:first-of-type { border-radius: 20px; }
+  .pazora-customer-home > div:first-child > section:first-of-type > div:first-child { padding: 32px 20px; }
+  .pazora-auth-recovery > main.pazora-auth-content { min-height: auto; padding-top: 28px; }
+  .pazora-auth-recovery > main.pazora-auth-content > section:last-child { border-radius: 20px; }
+}
