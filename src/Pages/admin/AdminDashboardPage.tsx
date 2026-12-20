@@ -63,6 +63,7 @@ export default function AdminDashboardPage() {
   useState<SellerPlan | null>(null);
 const [showCreateSellerPlan, setShowCreateSellerPlan] = useState(false);
 const [creatingSellerPlan, setCreatingSellerPlan] = useState(false);
+const [createSellerPlanError, setCreateSellerPlanError] = useState<string | null>(null);
 const [newSellerPlanForm, setNewSellerPlanForm] = useState<SellerPlanCreateFormValues>({ code: "", name: "", price: 0, durationDays: 0, currency: "TRY" });
 
 const [sellerPlanForm, setSellerPlanForm] = useState({
@@ -686,12 +687,12 @@ const handleCreateSellerPlan = async () => {
     request.durationDays < 0 ||
     !/^[A-Z]{3}$/.test(request.currency)
   ) {
-    setSellerPlansError("Plan kodu, adı, fiyatı, süresi veya para birimi geçersiz.");
+    setCreateSellerPlanError("Plan kodu, adı, fiyatı, süresi veya para birimi geçersiz.");
     return;
   }
 
   setCreatingSellerPlan(true);
-  setSellerPlansError(null);
+  setCreateSellerPlanError(null);
   try {
     await createSellerPlan(request);
     const updatedPlans = await getSellerPlans();
@@ -699,7 +700,7 @@ const handleCreateSellerPlan = async () => {
     setShowCreateSellerPlan(false);
     setNewSellerPlanForm({ code: "", name: "", price: 0, durationDays: 0, currency: "TRY" });
   } catch (error: any) {
-    setSellerPlansError(
+    setCreateSellerPlanError(
       error.response?.data?.message ?? "Yeni abonelik planı oluşturulamadı. Plan kodunun daha önce kullanılmadığını kontrol edin."
     );
   } finally {
@@ -1526,7 +1527,7 @@ return (
 
     <div className="flex flex-wrap items-center gap-2">
       <span className="w-fit border border-green-200 bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-800">Plan yönetimi</span>
-      <button type="button" onClick={() => { setSellerPlansError(null); setShowCreateSellerPlan(true); }} disabled={sellerPlansLoading} className="inline-flex items-center justify-center gap-2 rounded-xl bg-green-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50">
+      <button type="button" onClick={() => { setCreateSellerPlanError(null); setShowCreateSellerPlan(true); }} disabled={sellerPlansLoading} className="inline-flex items-center justify-center gap-2 rounded-xl bg-green-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50">
         <Plus size={16} /> Yeni Plan Oluştur
       </button>
     </div>
@@ -1574,6 +1575,7 @@ return (
   <SellerPlanCreateModal
     form={newSellerPlanForm}
     saving={creatingSellerPlan}
+    error={createSellerPlanError}
     onClose={() => { if (!creatingSellerPlan) setShowCreateSellerPlan(false); }}
     onSave={() => void handleCreateSellerPlan()}
     onChange={(field, value) => setNewSellerPlanForm((current) => ({ ...current, [field]: value }))}
