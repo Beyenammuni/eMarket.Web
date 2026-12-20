@@ -43,18 +43,18 @@ export default function BusinessMembersPanel({
   onChangeRole,
 }: Props) {
   return (
-    <section className="rounded-2xl border border-[#E4E9EF] bg-white p-5 shadow-sm sm:p-6">
+    <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E6F4F1] text-[#0F766E]">
+          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-800 ring-1 ring-emerald-800/5">
             <Users size={19} />
           </span>
           <div>
-            <h2 className="text-sm font-semibold text-gray-900">Üyeler</h2>
+            <h2 className="text-base font-bold tracking-tight text-slate-900">Üyeler</h2>
             <p className="mt-1 text-xs text-gray-500">Mağazada yetkili kullanıcılar ve rolleri</p>
           </div>
         </div>
-        <button type="button" onClick={onShowAddMember} className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#115E59]">
+        <button type="button" onClick={onShowAddMember} className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-800 to-teal-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-emerald-950/10 transition hover:from-emerald-900 hover:to-teal-800">
           <Plus size={16} /> Üye Ekle
         </button>
       </div>
@@ -64,7 +64,7 @@ export default function BusinessMembersPanel({
       )}
 
       {showAddMember && (
-        <div className="mt-5 rounded-2xl border border-[#E4E9EF] bg-[#F8FAFC] p-4 sm:p-5">
+        <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50/80 p-4 sm:p-5">
           <div className="flex items-center justify-between gap-3">
             <h3 className="font-semibold text-gray-900">Çalışan Ekle</h3>
             <button type="button" onClick={onCloseAddMember} aria-label="Üye ekleme formunu kapat" className="rounded-lg p-2 text-gray-400 transition hover:bg-white hover:text-gray-700">
@@ -90,14 +90,14 @@ export default function BusinessMembersPanel({
             <p className="mt-1 text-sm text-gray-500">Üyeleri eklediğinizde burada görüntülenecek.</p>
           </div>
         ) : members.map((member) => (
-          <article key={member.userId} className="flex flex-col gap-3 rounded-xl border border-[#EEF1F5] bg-[#F8FAFC] px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <article key={member.userId} className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-4 transition hover:border-slate-300 hover:shadow-sm sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-gray-900">{users[member.userId]?.fullName ?? "Kullanıcı"}</p>
               <p className="mt-1 truncate text-xs text-gray-500">{users[member.userId]?.email ?? "E-posta yükleniyor..."}</p>
               {member.role !== "Owner" && member.userId !== currentUserId && (
                 <label className="mt-3 block">
                   <span className="sr-only">Üye rolü</span>
-                  <select value={member.role} disabled={changingRole === member.userId} onChange={(event) => onChangeRole(member.userId, event.target.value as "Manager" | "Employee")} className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs outline-none transition focus:border-teal-500 disabled:opacity-60">
+                  <select value={member.role} disabled={changingRole === member.userId} onChange={(event) => onChangeRole(member.userId, event.target.value as "Manager" | "Employee")} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 disabled:opacity-60">
                     <option value="Manager">Müdür</option>
                     <option value="Employee">Personel</option>
                   </select>
