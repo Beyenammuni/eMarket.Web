@@ -517,7 +517,7 @@ const handleAddOption = async (optionGroupId: string) => {
         </div>
       )}
       {showCreateForm && (
-  <div className="border border-gray-200 bg-white p-5 sm:p-6">
+  <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
     <h2 className="text-lg font-semibold text-gray-900">
       Yeni ürün ekle
     </h2>
@@ -694,7 +694,7 @@ const handleAddOption = async (optionGroupId: string) => {
   </div>
 )}
 {editingProduct && (
-  <div className="mb-6 border border-gray-200 bg-white p-5 sm:p-6">
+  <div className="mb-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
     <h2 className="text-lg font-semibold text-gray-900">
       Ürünü düzenle
     </h2>
@@ -708,18 +708,19 @@ const handleAddOption = async (optionGroupId: string) => {
 
         const formData = new FormData(event.currentTarget);
 
-        setSaving(true);
         setFormError("");
         const name = String(formData.get("name") ?? "").trim();
-const sku = String(formData.get("sku") ?? "").trim();
-const description = String(formData.get("description") ?? "").trim();
-const price = Number(formData.get("price"));
-const categoryId = String(formData.get("categoryId") ?? "");
+        const sku = String(formData.get("sku") ?? "").trim();
+        const description = String(formData.get("description") ?? "").trim();
+        const price = Number(formData.get("price"));
+        const categoryId = String(formData.get("categoryId") ?? "");
 
-if (!name || !sku || !description || !categoryId || price <= 0) {
-  setFormError("Lütfen tüm zorunlu alanları doğru şekilde doldurun.");
-  return;
-}
+        if (!name || !sku || !description || !categoryId || !Number.isFinite(price) || price <= 0) {
+          setFormError("Lütfen tüm zorunlu alanları doğru şekilde doldurun.");
+          return;
+        }
+
+        setSaving(true);
         try {
           await updateProduct(businessId, {
             id: editingProduct.id,
@@ -865,7 +866,7 @@ if (!name || !sku || !description || !categoryId || price <= 0) {
 )}
 
 
-      <div className="border border-gray-200 bg-white">
+      <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
         <div className="flex flex-col justify-between gap-3 border-b border-gray-100 p-4 sm:flex-row sm:items-center">
           <div>
             <h2 className="font-semibold text-gray-900">
