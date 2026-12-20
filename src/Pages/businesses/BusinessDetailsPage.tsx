@@ -1545,8 +1545,8 @@ setProductsTotalCount(response.totalCount);
 
     
      {/* Business Header */}
-<div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-  <div className="p-4 sm:p-6">
+<div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+  <div className="relative bg-gradient-to-br from-white via-white to-emerald-50/70 p-5 sm:p-7">
     <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
       {/* Business Info */}
       <div className="flex min-w-0 items-center gap-4">
