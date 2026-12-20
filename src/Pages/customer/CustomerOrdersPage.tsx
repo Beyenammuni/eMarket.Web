@@ -229,7 +229,7 @@ async function handlePayOrder(orderId: string) {
 
  
 return (
-  <div className="min-h-screen space-y-8 pb-10">
+  <div className="pazora-customer-orders min-h-screen space-y-8 pb-10">
 
     {/* Breadcrumb */}
     <nav className="flex items-center gap-2 text-xs font-medium text-gray-400">
