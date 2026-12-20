@@ -9,6 +9,7 @@ on:
       - feature/pazora-unified-revenue-dashboard
       - feature/pazora-b2b-checkout-ui
       - feature/pazora-seller-workspace-redesign
+      - feature/pazora-seller-workspace-redesign-v2
   pull_request:
     branches:
       - main
