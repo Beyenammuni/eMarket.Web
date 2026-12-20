@@ -106,7 +106,7 @@ strong{color:#173c2b}.note{margin-top:28px;padding:12px;background:#f4f8f5;font-
   };
 
   return (
-    <div className="mx-auto max-w-7xl space-y-7">
+    <div className="pazora-workspace mx-auto max-w-7xl space-y-7">
       <header className="flex flex-col gap-5 border-b border-[#E2EAE4] pb-6 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="text-xs font-bold tracking-[0.18em] text-[#27805A]">PAZORA · FINANCE</p>
