@@ -245,10 +245,12 @@ setError(translations[message.trim()] ?? message);
             </div>
 
             <h2 className="text-3xl font-bold tracking-tight">
-              Aramıza katıl
+              {isSellerSignup ? "Satıcı hesabını oluştur" : "Aramıza katıl"}
             </h2>
             <p className="mt-3 text-sm leading-6 text-gray-500">
-              Hesabını oluştur, Pazora ile alışverişe başla.
+              {isSellerSignup
+                ? "Bu aşamada kişisel kullanıcı hesabını oluşturuyorsun. İşletme ve mağaza bilgilerini sonraki adımda ayrı olarak gireceksin."
+                : "Hesabını oluştur, Pazora ile alışverişe başla."}
             </p>
           </div>
 
