@@ -6,12 +6,8 @@ import {
   ShoppingBag,
   ChevronLeft,
   ChevronRight,
-  X,
-  Package,
   Clock,
   CheckCircle2,
-  Truck,
-  XCircle,
 } from "lucide-react";
 import { getMyBusinesses } from "../../api/businesses.api";
 import OrdersList, { type Order } from "../../components/orders/OrdersList";
