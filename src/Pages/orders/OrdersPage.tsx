@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { getMyBusinesses } from "../../api/businesses.api";
 import OrdersList, { type Order } from "../../components/orders/OrdersList";
+import OrderDetailsModal from "../../components/orders/OrderDetailsModal";
 import { apiClient } from "../../api/client";
 import { getAdvancedOrderAnalytics, type AdvancedOrderAnalytics } from "../../api/advanced-order-analytics.api";
 import {
@@ -576,130 +577,10 @@ useEffect(() => {
         </div>
       </div>
 
-      {selectedOrder && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-          onClick={() => setSelectedOrder(null)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            className="max-h-[85vh] w-full max-w-xl overflow-y-auto border border-gray-200 bg-white"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="flex items-start justify-between border-b border-gray-100 p-5">
-              <div>
-                <p className="text-sm text-gray-500">Sipariş detayı</p>
-                <h2 className="mt-1 text-lg font-semibold text-gray-900">
-                  #{selectedOrder.orderNumber ?? selectedOrder.id.slice(0, 8)}
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedOrder(null)}
-                className="text-gray-400 hover:text-gray-700"
-                aria-label="Kapat"
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            <div className="space-y-5 p-5">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <p className="text-xs text-gray-500">Müşteri</p>
-                  <p className="mt-1 font-medium text-gray-900">
-                    {selectedOrder.customerName ?? "Müşteri"}
-                  </p>
-                  {selectedOrder.customerEmail && (
-                    <p className="mt-1 break-all text-sm text-gray-500">
-                      {selectedOrder.customerEmail}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <p className="text-xs text-gray-500">Sipariş tarihi</p>
-                  <p className="mt-1 font-medium text-gray-900">
-                    {new Date(selectedOrder.createdAt).toLocaleString("tr-TR")}
-                  </p>
-                </div>
-              </div>
-
-              <div>
-                <h3 className="font-medium text-gray-900">Sipariş ürünleri</h3>
-
-                <div className="mt-3 divide-y divide-gray-100 border-y border-gray-100">
-                  {selectedOrder.items?.length ? (
-                    selectedOrder.items.map((item, index) => (
-                      <div
-                        key={item.id ?? index}
-                        className="flex items-center justify-between gap-4 py-3"
-                      >
-                        <div className="flex items-center gap-3">
-                          <div className="flex h-9 w-9 items-center justify-center bg-gray-50 text-gray-500">
-                            <Package size={17} />
-                          </div>
-                          <div>
-                            <p className="text-sm font-medium text-gray-900">
-                              {item.productName ?? item.name ?? "Ürün"}
-                            </p>
-                            <p className="mt-1 text-xs text-gray-500">
-                              Adet: {item.quantity}
-                            </p>
-                          </div>
-                        </div>
-
-                        <p className="text-sm font-medium text-gray-900">
-                          {formatPrice(
-                            (item.unitPrice ?? item.unitPrice ?? 0) * item.quantity,
-                            selectedOrder.currency ?? "TRY"
-                          )}
-                        </p>
-                      </div>
-                    ))
-                  ) : (
-                    <p className="py-4 text-sm text-gray-500">
-                      Bu yanıtta ürün detayları bulunmuyor.
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between border-t border-gray-100 pt-4">
-                <span className="font-medium text-gray-700">Toplam</span>
-                <span className="text-xl font-semibold text-gray-900">
-                  {formatPrice(
-                    selectedOrder.totalAmount ?? selectedOrder.total ?? 0,
-                    selectedOrder.currency ?? "TRY"
-                  )}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2 text-sm text-gray-600">
-                {selectedOrder.status.toLowerCase().includes("ship") ? (
-                  <Truck size={17} />
-                ) : selectedOrder.status.toLowerCase().includes("cancel") ? (
-                  <XCircle size={17} />
-                ) : (
-                  <Clock size={17} />
-                )}
-                Durum: {getStatusLabel(selectedOrder.status)}
-              </div>
-            </div>
-
-            <div className="border-t border-gray-100 p-5 text-right">
-              <button
-                type="button"
-                onClick={() => setSelectedOrder(null)}
-                className="border border-gray-200 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50"
-              >
-                Kapat
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <OrderDetailsModal
+        order={selectedOrder}
+        onClose={() => setSelectedOrder(null)}
+      />
     </div>
   );
 }
