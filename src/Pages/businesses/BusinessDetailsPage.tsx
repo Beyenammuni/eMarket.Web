@@ -3,14 +3,18 @@ import {
   ArrowLeft,
   CalendarDays,
   Store,
-  Plus,
-  X,
-  Users,
 } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import { apiClient } from "../../api/client";
 import BusinessBranchesPanel from "../../components/businesses/BusinessBranchesPanel";
+import BusinessOverviewPanel from "../../components/businesses/BusinessOverviewPanel";
+import BusinessDetailsTabs from "../../components/businesses/BusinessDetailsTabs";
+import BusinessMembersPanel from "../../components/businesses/BusinessMembersPanel";
+import BusinessProductsToolbar from "../../components/businesses/BusinessProductsToolbar";
+import BusinessProductsList from "../../components/businesses/BusinessProductsList";
+import BusinessCategoriesPanel from "../../components/businesses/BusinessCategoriesPanel";
+import BusinessOrdersPanel from "../../components/businesses/BusinessOrdersPanel";
 import {
   getBusinessSubscriptions,
   cancelSubscription,
@@ -50,15 +54,6 @@ import {
   type Product,
 } from "../../api/products.api";
 
-import {
-  ResponsiveContainer,
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  Tooltip,
-  CartesianGrid,
-} from "recharts";
 import {
   activateCategory,
   createCategory,
@@ -180,21 +175,6 @@ function getStatusLabel(status: string) {
   }
 }
 
-function getRoleStyle(role: string) {
-  switch (role) {
-    case "Owner":
-      return "bg-purple-50 text-purple-700";
-
-    case "Manager":
-      return "bg-blue-50 text-blue-700";
-
-    case "Employee":
-      return "bg-gray-100 text-gray-700";
-
-    default:
-      return "bg-gray-100 text-gray-600";
-  }
-}
 
 export default function BusinessDetailsPage() {
   const { businessId } = useParams<{
@@ -1237,11 +1217,7 @@ const handleUpdateCategory = async () => {
 
     const data = await getCategories(businessId);
 
-    setCategories(
-      data.filter(
-        (category) => category.status === "Active"
-      )
-    );
+    setCategories(data);
   } catch (error) {
     console.error(
       "Kategori güncellenemedi:",
@@ -1276,6 +1252,18 @@ const handleDeactivateCategory = async (
     );
   }
 };
+const handleActivateCategory = async (category: Category) => {
+  if (!businessId) return;
+
+  try {
+    await activateCategory(businessId, category.id);
+    const data = await getCategories(businessId);
+    setCategories(data);
+  } catch (error) {
+    console.error("Kategori aktifleştirilemedi:", error);
+  }
+};
+
   // Add member
   async function handleAddMember() {
     if (
@@ -1351,6 +1339,28 @@ const handleDeactivateCategory = async (
       setAddingMember(false);
     }
   }
+
+  const handleChangeMemberRole = async (
+    userId: string,
+    role: "Manager" | "Employee"
+  ) => {
+    if (!businessId) return;
+
+    const newRole = role === "Manager" ? 2 : 7;
+    setChangingRole(userId);
+    setMemberError("");
+
+    try {
+      await changeBusinessMemberRole(businessId, userId, newRole);
+      const updatedMembers = await getBusinessMembers(businessId);
+      setMembers(updatedMembers);
+    } catch (error) {
+      console.error("Change member role error:", error);
+      setMemberError("Üye rolü değiştirilemedi.");
+    } finally {
+      setChangingRole(null);
+    }
+  };
 
   // Save product
   async function handleSaveProduct() {
@@ -1857,476 +1867,84 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
         </section>
       )}
 
-      {/* Tabs */}
-      <div className="rounded-2xl border border-gray-200 bg-white shadow-sm">
-        <nav className="flex overflow-x-auto">
-          {(
-           [
-  ["overview", "Genel Bakış", Store],
-  ["members", "Üyeler", Users],
-  ["products", "Ürünler", Store],
-  ["categories", "Kategoriler", Store],
-  ["orders", "Siparişler", CalendarDays],
-  ["subscriptions", "Abonelikler", CalendarDays],
-] as const
-          ).map(([tab, label]) => (
-            <button
-              key={tab}
-              type="button"
-              onClick={() => {
-  setActiveTab(tab);
+      <BusinessDetailsTabs
+        activeTab={activeTab}
+        subscriptionsAvailable={Boolean(planFeatures?.subscriptions.management)}
+        onChange={(tab) => {
+          setActiveTab(tab);
+          if (tab === "subscriptions" && planFeatures?.subscriptions.management) {
+            loadSubscriptions();
+          }
+        }}
+      />
 
-  if (tab === "subscriptions" && planFeatures?.subscriptions.management) {
-    loadSubscriptions();
-  }
-}}
-              className={`cursor-pointer border-b-2 px-5 py-4 text-sm font-medium transition ${
-                activeTab === tab
-                  ? "border-[#0F766E] font-semibold text-[#0F766E]"
-                  : "border-transparent text-gray-500 hover:text-gray-900"
-              }`}
-            >
-              {label}
-              {tab === "subscriptions" && !planFeatures?.subscriptions.management && <span className="ml-2 bg-amber-50 px-1.5 py-0.5 text-[9px] font-bold text-amber-700">PRO</span>}
-            </button>
-          ))}
-        </nav>
-      </div>
-
-{/* Overview */}
-{activeTab === "overview" && (
-  <div className="space-y-5 sm:space-y-6">
-    {/* Store welcome */}
-    <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
-      <div className="flex flex-col gap-5 p-5 sm:p-7 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-start gap-4">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#E6F4F1] text-[#0F766E]">
-            <Store size={23} />
-          </div>
-          <div className="min-w-0">
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#0F766E]">OPERASYON MERKEZİ</p>
-            <h2 className="mt-1 text-xl font-semibold tracking-tight text-[#17212B] sm:text-2xl">Mağaza performansı</h2>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-[#718096]">Satış, sipariş ve operasyon göstergelerinizi tek ekranda izleyin.</p>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <span className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold ${business?.status?.toLowerCase() === "active" ? "border-[#B9DCD5] bg-[#E6F4F1] text-[#115E59]" : "border-amber-200 bg-amber-50 text-amber-800"}`}>
-            <span className={`h-2 w-2 rounded-full ${business?.status?.toLowerCase() === "active" ? "bg-[#0F766E]" : "bg-amber-500"}`} />
-            {getStatusLabel(business?.status ?? "")}
-          </span>
-         <button
-  type="button"
-  onClick={handleToggleSubscriptionSupport}
-  disabled={subscriptionSupportLoading}
-  aria-pressed={business?.supportsSubscriptions ?? false}
-  className={`inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-[#0F766E] focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${
-    business?.supportsSubscriptions
-      ? "border-[#B9DCD5] bg-[#E6F4F1] text-[#115E59] hover:bg-teal-100"
-      : "border-gray-200 bg-white text-gray-700 hover:border-[#B9DCD5] hover:bg-[#E6F4F1]"
-  }`}
->
-  <span
-    className={`h-2 w-2 rounded-full ${
-      business?.supportsSubscriptions ? "bg-[#0F766E]" : "bg-gray-400"
-    }`}
-  />
-  {subscriptionSupportLoading
-    ? "Güncelleniyor..."
-    : business?.supportsSubscriptions
-      ? "Abonelikler Aktif"
-      : "Abonelikleri Etkinleştir"}
-</button>
-
-<button
-  type="button"
-  onClick={() => setActiveTab("orders")}
-  className="rounded-xl cursor-pointer bg-[#0F766E] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#115E59] focus:outline-none focus:ring-2 focus:ring-[#0F766E] focus:ring-offset-2"
->
-  Siparişleri Gör
-</button>
-        </div>
-      </div>
-      <div className="grid grid-cols-1 border-t border-gray-100 bg-gray-50/70 sm:grid-cols-3">
-        <div className="px-5 py-3.5 sm:px-7"><p className="text-xs font-medium text-gray-500">Mağaza Türü</p><p className="mt-1 text-sm font-semibold text-gray-800">{business?.typeName || "—"}</p></div>
-        <div className="border-t border-gray-100 px-5 py-3.5 sm:border-l sm:border-t-0 sm:px-7"><p className="text-xs font-medium text-gray-500">Oluşturulma Tarihi</p><p className="mt-1 text-sm font-semibold text-gray-800">{business?.createdAt ? new Date(business.createdAt).toLocaleDateString("tr-TR") : "—"}</p></div>
-        <div className="border-t border-gray-100 px-5 py-3.5 sm:border-l sm:border-t-0 sm:px-7"><p className="text-xs font-medium text-gray-500">Mağaza Üyeleri</p><p className="mt-1 text-sm font-semibold text-gray-800">{members.length} kullanıcı</p></div>
-      </div>
-    </section>
-
-    {/* Performance cards */}
-    <section>
-      <div className="mb-3"><h3 className="text-base font-bold text-gray-900">Performans Özeti</h3><p className="mt-1 text-sm text-gray-500">Son 30 günlük mağaza verileri</p></div>
-      <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-2xl border border-gray-200 bg-white p-5 transition hover:border-[#B9DCD5]">
-          <div className="flex items-start justify-between gap-3"><div><p className="text-sm font-medium text-gray-500">Toplam Gelir</p><p className="mt-2 text-2xl font-bold tracking-tight text-gray-950">{Number(dashboard?.totalRevenue ?? 0).toLocaleString("tr-TR",{minimumFractionDigits:2,maximumFractionDigits:2})} ₺</p></div><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E6F4F1] text-lg font-bold text-[#0F766E]">₺</span></div>
-          <div className="mt-4 border-t border-gray-100 pt-3 text-xs text-gray-500">Bugün <span className="font-semibold text-gray-800">{Number(dashboard?.revenueToday ?? 0).toLocaleString("tr-TR",{minimumFractionDigits:2,maximumFractionDigits:2})} ₺</span></div>
-        </div>
-        <div className="rounded-2xl border border-gray-200 bg-white p-5 transition hover:border-blue-200">
-          <div className="flex items-start justify-between gap-3"><div><p className="text-sm font-medium text-gray-500">Toplam Sipariş</p><p className="mt-2 text-2xl font-bold tracking-tight text-gray-950">{dashboard?.totalOrders ?? 0}</p></div><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-lg font-bold text-blue-700">#</span></div>
-          <div className="mt-4 border-t border-gray-100 pt-3 text-xs text-gray-500">Bugün <span className="font-semibold text-gray-800">{dashboard?.ordersToday ?? 0} sipariş</span></div>
-        </div>
-        <div className="rounded-2xl border border-gray-200 bg-white p-5 transition hover:border-purple-200">
-          <div className="flex items-start justify-between gap-3"><div><p className="text-sm font-medium text-gray-500">Ürünler</p><p className="mt-2 text-2xl font-bold tracking-tight text-gray-950">{dashboard?.totalProducts ?? 0}</p></div><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-50 text-purple-700"><Store size={20}/></span></div>
-          <div className="mt-4 border-t border-gray-100 pt-3 text-xs text-gray-500">Aktif <span className="font-semibold text-gray-800">{dashboard?.activeProducts ?? 0} ürün</span></div>
-        </div>
-        <div className="rounded-2xl border border-gray-200 bg-white p-5 transition hover:border-amber-200">
-          <div className="flex items-start justify-between gap-3"><div><p className="text-sm font-medium text-gray-500">Ödeme Bekliyor</p><p className="mt-2 text-2xl font-bold tracking-tight text-gray-950">{dashboard?.pendingPaymentOrders ?? 0}</p></div><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-700"><CalendarDays size={20}/></span></div>
-          <div className="mt-4 border-t border-gray-100 pt-3 text-xs text-gray-500">Kontrol edilmesi gereken siparişler</div>
-        </div>
-      </div>
-    </section>
-
-    {/* Analytics */}
-    <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-      <section className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 xl:col-span-2">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"><div><h3 className="text-base font-bold text-gray-900">Gelir Trendi</h3><p className="mt-1 text-sm text-gray-500">Son 30 günlük gelir hareketleri</p></div><div className="rounded-xl bg-[#E6F4F1] px-3.5 py-2"><p className="text-[11px] font-medium text-[#0F766E]">Toplam Gelir</p><p className="mt-0.5 text-sm font-bold text-[#115E59]">{Number(dashboard?.totalRevenue ?? 0).toLocaleString("tr-TR",{minimumFractionDigits:2,maximumFractionDigits:2})} ₺</p></div></div>
-        <div className="mt-5 h-64 sm:h-72"><ResponsiveContainer width="100%" height="100%"><LineChart data={dashboard?.revenueTrend ?? []} margin={{top:8,right:8,left:-18,bottom:0}}>
-          <CartesianGrid stroke="#e5e7eb" strokeDasharray="4 4" vertical={false}/>
-          <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{fontSize:11,fill:"#6b7280"}} tickFormatter={(value)=>(new Date(String(value))).toLocaleDateString("tr-TR",{day:"2-digit",month:"short"})}/>
-          <YAxis axisLine={false} tickLine={false} tick={{fontSize:11,fill:"#6b7280"}}/>
-          <Tooltip contentStyle={{borderRadius:12,border:"1px solid #e5e7eb",boxShadow:"0 8px 24px rgba(15,23,42,0.08)"}} labelFormatter={(value)=>new Date(String(value)).toLocaleDateString("tr-TR")} formatter={(value)=>`${Number(value).toLocaleString("tr-TR",{minimumFractionDigits:2,maximumFractionDigits:2})} ₺`}/>
-          <Line type="monotone" dataKey="revenue" name="Gelir" stroke="#15803d" strokeWidth={2.5} dot={false} activeDot={{r:5,strokeWidth:0}}/>
-        </LineChart></ResponsiveContainer></div>
-      </section>
-
-      <section className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
-        <div><h3 className="text-base font-bold text-gray-900">Sipariş Durumu</h3><p className="mt-1 text-sm text-gray-500">Siparişlerin güncel dağılımı</p></div>
-        <div className="mt-5 space-y-4">
-          {([
-            ["Ödeme Bekliyor",dashboard?.pendingPaymentOrders ?? 0,"bg-amber-500","bg-amber-50","text-amber-800"],
-            ["Ödendi",dashboard?.paidOrders ?? 0,"bg-blue-500","bg-blue-50","text-blue-800"],
-            ["Hazırlanıyor",dashboard?.processingOrders ?? 0,"bg-purple-500","bg-purple-50","text-purple-800"],
-            ["Kargoda",dashboard?.shippedOrders ?? 0,"bg-indigo-500","bg-indigo-50","text-indigo-800"],
-            ["Teslim Edildi",dashboard?.deliveredOrders ?? 0,"bg-[#0F766E]","bg-[#E6F4F1]","text-[#115E59]"],
-            ["İptal Edildi",dashboard?.cancelledOrders ?? 0,"bg-red-500","bg-red-50","text-red-800"],
-          ] as const).map(([label,count,barColor,badgeBg,badgeText])=>{const total=Math.max(Number(dashboard?.totalOrders ?? 0),1);const percentage=Math.min(100,(Number(count)/total)*100);return <div key={label}><div className="mb-2 flex items-center justify-between gap-3"><span className="text-sm text-gray-600">{label}</span><span className={`rounded-lg px-2 py-1 text-xs font-bold ${badgeBg} ${badgeText}`}>{count}</span></div><div className="h-1.5 overflow-hidden rounded-full bg-gray-100"><div className={`h-full rounded-full ${barColor}`} style={{width:`${percentage}%`}}/></div></div>;})}
-        </div>
-      </section>
-    </div>
-
-    {/* Store details */}
-    <section className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
-      <div className="mb-5 flex items-center justify-between gap-3"><div><h3 className="text-base font-bold text-gray-900">Mağaza Bilgileri</h3><p className="mt-1 text-sm text-gray-500">Mağazanızın temel bilgileri</p></div><Store className="h-5 w-5 text-gray-400"/></div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {([["Mağaza Adı",business?.name],["Mağaza Türü",business?.typeName],["Durum",getStatusLabel(business?.status ?? "")],["Oluşturulma Tarihi",business?.createdAt ? new Date(business.createdAt).toLocaleDateString("tr-TR") : "—"]] as const).map(([label,value])=><div key={label} className="rounded-xl border border-gray-100 bg-gray-50/70 p-4">
-        <p className="text-xs font-medium text-gray-500">{label}</p><p className="mt-2 wrap-break-word text-sm font-semibold text-gray-900">{value || "—"}</p></div>)}
-      </div>
-    </section>
-
-    {/* Recent orders */}
-    <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
-      <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"><div><h3 className="text-base font-bold text-gray-900">Son Siparişler</h3><p className="mt-1 text-sm text-gray-500">Mağazanızdaki en son siparişler</p></div><button type="button" onClick={()=>setActiveTab("orders")} className="inline-flex items-center justify-center rounded-xl border border-gray-200 px-3.5 py-2 text-sm font-semibold text-gray-700 transition hover:border-[#B9DCD5] hover:bg-[#E6F4F1] hover:text-[#115E59]">Tüm Siparişler</button></div>
-      {dashboard?.recentOrders?.length ? <div className="overflow-x-auto"><table className="w-full min-w-155 text-sm"><thead className="bg-gray-50/80 text-left"><tr><th className="px-5 py-3 text-xs font-semibold text-gray-500 sm:px-6">Sipariş</th><th className="px-5 py-3 text-xs font-semibold text-gray-500 sm:px-6">Tutar</th><th className="px-5 py-3 text-xs font-semibold text-gray-500 sm:px-6">Durum</th><th className="px-5 py-3 text-xs font-semibold text-gray-500 sm:px-6">Tarih</th></tr></thead><tbody className="divide-y divide-gray-100">{dashboard.recentOrders.map(order=><tr key={order.orderId} className="transition hover:bg-gray-50/70"><td className="whitespace-nowrap px-5 py-4 font-semibold text-gray-900 sm:px-6">#{order.orderId.slice(0,8)}</td><td className="whitespace-nowrap px-5 py-4 font-semibold text-gray-900 sm:px-6">{Number(order.totalAmount).toLocaleString("tr-TR",{minimumFractionDigits:2,maximumFractionDigits:2})} ₺</td><td className="whitespace-nowrap px-5 py-4 sm:px-6"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${getOrderStatusStyle(order.status)}`}>{getOrderStatusLabel(order.status)}</span></td><td className="whitespace-nowrap px-5 py-4 text-gray-500 sm:px-6">{new Date(order.createdAt).toLocaleDateString("tr-TR")}</td></tr>)}</tbody></table></div> : <div className="px-5 pb-6 sm:px-6"><div className="flex min-h-40 flex-col items-center justify-center rounded-xl border border-dashed border-gray-200 bg-gray-50/70 px-4 text-center"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-gray-400 shadow-sm"><CalendarDays size={20}/></span><p className="mt-3 text-sm font-semibold text-gray-800">Henüz sipariş bulunmuyor</p><p className="mt-1 text-sm text-gray-500">Yeni siparişler burada görüntülenecek.</p></div></div>}
-    </section>
-  </div>
-)}
-      {/* Members */}
-      {activeTab === "members" && (
-        <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E6F4F1] text-[#0F766E]">
-                <Users size={19} />
-              </div>
-
-              <div>
-                <p className="text-sm font-semibold text-gray-900">
-                  Üyeler
-                </p>
-
-                <p className="mt-1 text-xs text-gray-500">
-                  Mağazada yetkili kullanıcılar ve rolleri
-                </p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                setMemberError("");
-                setShowAddMember(true);
-              }}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#0F766E] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#115E59]"
-            >
-              <Plus size={16} />
-              Üye Ekle
-            </button>
-          </div>
-
-          {/* Add Member */}
-          {showAddMember && (
-            <div className="mb-4 mt-5 rounded-2xl border border-gray-200 bg-gray-50 p-3 sm:p-5">
-              <div className="flex items-center justify-between">
-                <h3 className="font-semibold text-gray-900">
-                  Çalışan Ekle
-                </h3>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowAddMember(false);
-                    setMemberError("");
-                    setNewMemberUserId("");
-                  }}
-                  className="cursor-pointer text-gray-400 transition hover:text-gray-700"
-                >
-                  <X size={18} />
-                </button>
-              </div>
-
-              <div className="mt-4">
-                <label className="text-sm font-medium text-gray-700">
-                  Kullanıcı ID
-                </label>
-
-                <input
-                  type="text"
-                  value={newMemberUserId}
-                  onChange={(event) =>
-                    setNewMemberUserId(
-                      event.target.value
-                    )
-                  }
-                  placeholder="Kullanıcı UUID"
-                  className="mt-2 w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
-                />
-              </div>
-
-              {memberError && (
-                <p className="mt-3 text-sm text-red-600">
-                  {memberError}
-                </p>
-              )}
-
-              <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowAddMember(false);
-                    setMemberError("");
-                    setNewMemberUserId("");
-                  }}
-                  className="cursor-pointer rounded-xl px-4 py-2 text-sm font-medium text-gray-600 transition hover:bg-white"
-                >
-                  İptal
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleAddMember}
-                  disabled={
-                    addingMember ||
-                    !newMemberUserId.trim()
-                  }
-                  className="cursor-pointer rounded-xl bg-[#0F766E] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {addingMember
-                    ? "Ekleniyor..."
-                    : "Ekle"}
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Members List */}
-          <div className="mt-5 space-y-3">
-            {members.map((member) => (
-              <div
-                key={member.userId}
-               className="flex flex-col gap-3 rounded-xl bg-gray-50 px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-4"
-              >
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-gray-900">
-                    {users[member.userId]
-                      ?.fullName ??
-                      "Kullanıcı"}
-                  </p>
-
-                  <p className="mt-1 truncate text-xs text-gray-400">
-                    {users[member.userId]
-                      ?.email ??
-                      "E-posta yükleniyor..."}
-                  </p>
-
-                  {member.role !== "Owner" &&
-                    member.userId !==
-                      currentUserId && (
-                      <select
-                        value={member.role}
-                        disabled={
-                          changingRole ===
-                          member.userId
-                        }
-                        onChange={async (
-                          event
-                        ) => {
-                          if (!businessId) {
-                            return;
-                          }
-
-                          const newRole =
-                            event.target.value ===
-                            "Manager"
-                              ? 2
-                              : 7;
-
-                          try {
-                            setChangingRole(
-                              member.userId
-                            );
-
-                            await changeBusinessMemberRole(
-                              businessId,
-                              member.userId,
-                              newRole
-                            );
-
-                            const updatedMembers =
-                              await getBusinessMembers(
-                                businessId
-                              );
-
-                            setMembers(
-                              updatedMembers
-                            );
-                          } catch {
-                            setMemberError(
-                              "Üye rolü değiştirilemedi."
-                            );
-                          } finally {
-                            setChangingRole(
-                              null
-                            );
-                          }
-                        }}
-                        className="mt-2 rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs outline-none focus:border-teal-500"
-                      >
-                        <option value="Manager">
-                          Müdür
-                        </option>
-
-                        <option value="Employee">
-                          Personel
-                        </option>
-                      </select>
-                    )}
-                </div>
-
-                <div className="flex shrink-0 items-center gap-2">
-                  <span
-                    className={`rounded-full px-2.5 py-1 text-xs font-medium ${getRoleStyle(
-                      member.role
-                    )}`}
-                  >
-                    {member.role}
-                  </span>
-
-                  <span
-                    className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-                      member.isActive
-                        ? "bg-[#E6F4F1] text-[#0F766E]"
-                        : "bg-red-50 text-red-600"
-                    }`}
-                  >
-                    {member.isActive
-                      ? "Aktif"
-                      : "Pasif"}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+      {activeTab === "overview" && (
+        <BusinessOverviewPanel
+          business={business}
+          dashboard={dashboard}
+          membersCount={members.length}
+          subscriptionSupportLoading={subscriptionSupportLoading}
+          onToggleSubscriptionSupport={handleToggleSubscriptionSupport}
+          onOpenOrders={() => setActiveTab("orders")}
+        />
       )}
 
+      {/* Members */}
+      {activeTab === "members" && (
+        <BusinessMembersPanel
+          members={members}
+          users={users}
+          currentUserId={currentUserId}
+          changingRole={changingRole}
+          showAddMember={showAddMember}
+          newMemberUserId={newMemberUserId}
+          addingMember={addingMember}
+          memberError={memberError}
+          onShowAddMember={() => {
+            setMemberError("");
+            setShowAddMember(true);
+          }}
+          onCloseAddMember={() => {
+            setShowAddMember(false);
+            setMemberError("");
+            setNewMemberUserId("");
+          }}
+          onUserIdChange={setNewMemberUserId}
+          onAddMember={handleAddMember}
+          onChangeRole={handleChangeMemberRole}
+        />
+      )}
 
       {/* Products */}
       {activeTab === "products" && (
         <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <div>
-              <h2 className="text-lg font-semibold text-gray-900">
-                Ürünler
-              </h2>
-
-              <p className="mt-1 text-sm text-gray-500">
-                Bu mağazanın ürünlerini yönetin.
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                setProductError("");
-                setEditingProduct(null);
-
-                setNewProduct({
-                  name: "",
-                  description: "",
-                  price: "",
-                  sku: "",
-                  categoryId: "",
-                  imageUrl: "",
-                });
-
-                setShowAddProduct(true);
-              }}
-              className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#115E59]"
-            >
-              <Plus size={17} />
-              Ürün Ekle
-            </button>
-          </div>
-<div className="mt-4 grid grid-cols-1 gap-3 sm:mt-6 sm:grid-cols-2 lg:grid-cols-4">
-  <input
-    type="text"
-    placeholder="Ürün ara..."
-    value={productSearch}
-    onChange={(e) => setProductSearch(e.target.value)}
-    className="rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500"
-  />
-
-  <select
-    value={productCategoryFilter}
-    onChange={(e) => setProductCategoryFilter(e.target.value)}
-    className="rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500"
-  >
-    <option value="">Tüm kategoriler</option>
-
-    {categories.map((category) => (
-      <option key={category.id} value={category.id}>
-        {category.name}
-      </option>
-    ))}
-  </select>
-
- 
-  <select
-    value={productPageSize}
-    onChange={(e) => {
-      setProductPageSize(Number(e.target.value));
-      setProductsPage(1);
-    }}
-    className="rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500"
-  >
-    <option value={10}>10 ürün</option>
-    <option value={20}>20 ürün</option>
-    <option value={50}>50 ürün</option>
-  </select>
-
-  <button
-    type="button"
-    onClick={() => {
-      setProductSearch("");
-      setProductCategoryFilter("");
-      setProductStatusFilter("");
-      setProductsPage(1);
-    }}
-    className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-600 transition hover:bg-gray-50"
-  >
-    Filtreleri Temizle
-  </button>
-</div>
+          <BusinessProductsToolbar
+            categories={categories}
+            productSearch={productSearch}
+            onProductSearchChange={setProductSearch}
+            productCategoryFilter={productCategoryFilter}
+            onProductCategoryFilterChange={setProductCategoryFilter}
+            productPageSize={productPageSize}
+            onProductPageSizeChange={(size) => {
+              setProductPageSize(size);
+              setProductsPage(1);
+            }}
+            onClearFilters={() => {
+              setProductSearch("");
+              setProductCategoryFilter("");
+              setProductStatusFilter("");
+              setProductsPage(1);
+            }}
+            onAddProduct={() => {
+              setProductError("");
+              setEditingProduct(null);
+              setNewProduct({
+                name: "", description: "", price: "", sku: "",
+                categoryId: "", imageUrl: "",
+              });
+              setShowAddProduct(true);
+            }}
+          />
           {/* Product Form */}
           {showAddProduct && (
             <div className="mt-6 rounded-2xl border border-gray-200 bg-gray-50 p-3 sm:p-6">
@@ -2544,295 +2162,47 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
             </div>
           )}
 
-          {/* Products Loading */}
-          {productsLoading && (
-            <div className="mt-6 rounded-xl bg-gray-50 px-6 py-10 text-center">
-              <p className="text-sm text-gray-500">
-                Ürünler yükleniyor...
-              </p>
-            </div>
-          )}
-
-          {/* Products Error */}
-          {productsError &&
-            !productsLoading && (
-              <div className="mt-6 rounded-xl bg-red-50 px-6 py-4 text-center">
-                <p className="text-sm text-red-600">
-                  {productsError}
-                </p>
-              </div>
-            )}
-
-          {/* Empty */}
-          {!productsLoading &&
-            !productsError &&
-            products.length === 0 && (
-              <div className="mt-6 rounded-xl border border-dashed border-gray-300 bg-gray-50 px-6 py-10 text-center">
-                <Store
-                  size={30}
-                  className="mx-auto text-gray-400"
-                />
-
-                <p className="mt-3 text-sm font-medium text-gray-700">
-                  Henüz ürün bulunmuyor.
-                </p>
-
-                <p className="mt-1 text-xs text-gray-500">
-                  Bu mağazaya ürün eklediğinizde
-                  burada görünecek.
-                </p>
-              </div>
-            )}
-
-          {/* Products List */}
-          
-          {!productsLoading &&
-            !productsError &&
-            
-            products.length > 0 && (
-              
-              
-              <div className="mt-6 space-y-3">
-                
-                {filteredProducts.map((product) => (
-                  
-                    <div
-                      key={product.id}
-                      className="flex flex-col gap-4 rounded-xl border border-gray-200 bg-gray-50 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4"
-                    >
-                      <div className="flex min-w-0 items-center gap-4">
-                        {product.imageUrl ? (
-                          <img
-                            src={
-                              product.imageUrl
-                            }
-                            alt={product.name}
-                            className="h-14 w-14 shrink-0 rounded-xl object-cover"
-                          />
-                        ) : (
-                          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-[#E6F4F1] text-[#0F766E]">
-                            <Store size={22} />
-                            
-                          </div>
-                        )}
-                        
-
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-gray-900">
-                            {product.name}
-                          </p>
-                           <p className="mt-1 text-xs text-gray-500">
-  Kategori:{" "}
-  {categories.find(
-    (category) =>
-      category.id === product.categoryId
-  )?.name ?? "—"}
-</p>
-                          <p className="mt-1 text-xs text-gray-500">
-                            Stok:{" "}
-                            {
-                              product.stockQuantity
-                            }
-                          </p>
-                          
-                        </div>
-                        
-                      </div>
-
-                     <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0 sm:gap-3">
-                        <div className="text-right">
-                          <p className="text-sm font-semibold text-gray-900">
-                            {product.price.toFixed(
-                              2
-                            )}{" "}
-                            ₺
-                          </p>
-
-                        <p className="mt-1 text-xs text-gray-500">
-  {product.status === "Active"
-    ? "Aktif"
-    : product.status === "Draft"
-      ? "Taslak"
-      : product.status === "Inactive"
-        ? "Pasif"
-        : "Arşivlendi"}
-</p>
-                        </div>
-                        
-<button
-  type="button"
-  
-  onClick={() => {
-    setStockProduct(product);
-    setStockAction("add");
-    setStockQuantity("");
-     setProductError("");
-  }}
-  className="cursor-pointer rounded-lg border border-[#B9DCD5] bg-white px-3 py-2 text-xs font-semibold text-[#0F766E] transition hover:bg-[#E6F4F1]"
->
-  + Stok Ekle
-</button>
-
-
-<button
-  type="button"
-  onClick={() => {
-    setStockProduct(product);
-    setStockAction("remove");
-    setStockQuantity("");
-     setProductError("");
-  }}
-  className="cursor-pointer rounded-lg border border-orange-200 bg-white px-3 py-2 text-xs font-semibold text-orange-600 transition hover:bg-orange-50"
->
-  − Stok Azalt
-</button>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            if (!businessId) {
-                              return;
-                            }
-
-                            try {
-                              setProductError(
-                                ""
-                              );
-
-                              const productDetails =
-                                await getProduct(
-                                  businessId,
-                                  product.id
-                                );
-
-                              setEditingProduct(
-                                productDetails
-                              );
-
-                              setNewProduct({
-                                name:
-                                  productDetails.name,
-                                description:
-                                  productDetails.description,
-                                price:
-                                  productDetails.price.toString(),
-                                sku:
-                                  productDetails.sku,
-                                categoryId:
-                                  productDetails.categoryId,
-                                imageUrl:
-                                  productDetails.imageUrl ??
-                                  "",
-                              });
-
-                              setShowAddProduct(
-                                true
-                              );
-                            } catch (error) {
-                              console.error(
-                                "Get product details error:",
-                                error
-                              );
-
-                              setProductError(
-                                "Ürün bilgileri yüklenemedi."
-                              );
-                            }
-                          }}
-                          className="cursor-pointer rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-semibold text-gray-700 transition hover:border-teal-500 hover:text-[#0F766E]"
-                        >
-                          Düzenle
-                        </button>
-                          {product.status === "Active" && (
-  <button
-    type="button"
-    onClick={() =>
-  setProductToDeactivate(product)
-}
-    className="cursor-pointer rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50"
-  >
-    Devre Dışı Bırak
-  </button>
-)}
-
-{(product.status === "Draft" ||
-  product.status === "Inactive") && (
-  <button
-    type="button"
-    onClick={() =>
-      handleActivateProduct(
-        product.id
-      )
-    }
-    className="cursor-pointer rounded-lg border border-[#B9DCD5] bg-white px-3 py-2 text-xs font-semibold text-[#0F766E] transition hover:bg-[#E6F4F1]"
-  >
-    Aktifleştir
-  </button>
-)}
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleDeleteProduct(
-                              product.id
-                            )
-                          }
-                          disabled={
-                            deletingProductId ===
-                            product.id
-                          }
-                          className="cursor-pointer rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                          {deletingProductId ===
-                          product.id
-                            ? "Siliniyor..."
-                            : "Sil"}
-                        </button>
-                      </div>
-                    </div>
-                  )
-                )}
-              </div>
-            )}
-            {/* Products Pagination */}
-{!productsLoading &&
-  !productsError &&
-  productsTotalCount > productsPageSize && (
-    <div className="mt-6 flex flex-col gap-3 border-t border-gray-200 pt-4 sm:flex-row sm:items-center sm:justify-between">
-      <p className="text-sm text-gray-500">
-        Sayfa {productsPage} /{" "}
-        {Math.ceil(productsTotalCount / productsPageSize)}
-      </p>
-
-      <div className="flex gap-2">
-        <button
-          type="button"
-          disabled={productsPage === 1}
-          onClick={() =>
-            setProductsPage((page) => page - 1)
-          }
-          className="rounded-lg cursor-pointer border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          Önceki
-        </button>
-
-        <button
-          type="button"
-          disabled={
-            productsPage >=
-            Math.ceil(
-              productsTotalCount / productsPageSize
-            )
-          }
-          onClick={() =>
-            setProductsPage((page) => page + 1)
-          }
-          className="rounded-lg cursor-pointer border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          Sonraki
-        </button>
-      </div>
-    </div>
-  )}
-        </div>
+          <BusinessProductsList
+            products={products}
+            filteredProducts={filteredProducts}
+            categories={categories}
+            productsLoading={productsLoading}
+            productsError={productsError}
+            productsTotalCount={productsTotalCount}
+            productsPageSize={productsPageSize}
+            productsPage={productsPage}
+            deletingProductId={deletingProductId}
+            onPageChange={setProductsPage}
+            onStockChange={(product, action) => {
+              setStockProduct(product);
+              setStockAction(action);
+              setStockQuantity("");
+              setProductError("");
+            }}
+            onEditProduct={async (product) => {
+              if (!businessId) return;
+              try {
+                setProductError("");
+                const productDetails = await getProduct(businessId, product.id);
+                setEditingProduct(productDetails);
+                setNewProduct({
+                  name: productDetails.name,
+                  description: productDetails.description,
+                  price: productDetails.price.toString(),
+                  sku: productDetails.sku,
+                  categoryId: productDetails.categoryId,
+                  imageUrl: productDetails.imageUrl ?? "",
+                });
+                setShowAddProduct(true);
+              } catch (error) {
+                console.error("Get product details error:", error);
+                setProductError("Ürün bilgileri yüklenemedi.");
+              }
+            }}
+            onDeactivateProduct={setProductToDeactivate}
+            onActivateProduct={handleActivateProduct}
+            onDeleteProduct={handleDeleteProduct}
+          />        </div>
       )}
 
 {productToDeactivate && (
@@ -2958,143 +2328,17 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
   </div>
 )}
 {activeTab === "categories" && (
- <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
-<div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-    <div>
-    <h2 className="text-lg font-semibold text-gray-900">
-      Kategoriler
-    </h2>
-
-    <p className="mt-1 text-sm text-gray-500">
-      Bu mağazanın ürün kategorilerini yönetin.
-    </p>
-  </div>
-
-  <button
-    type="button"
-    onClick={() => setIsCategoryModalOpen(true)}
-    className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#0F766E] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#115E59]"
-  >
-    <Plus size={18} />
-    Yeni Kategori
-  </button>
-</div>
-
-    {categories.length === 0 ? (
-      <div className="mt-6 rounded-xl border border-dashed border-gray-300 bg-gray-50 px-6 py-10 text-center">
-        <Store
-          size={30}
-          className="mx-auto text-gray-400"
-        />
-
-        <p className="mt-3 text-sm font-medium text-gray-700">
-          Henüz kategori bulunmuyor.
-        </p>
-
-        <p className="mt-1 text-xs text-gray-500">
-          Bu mağazaya ait kategoriler burada görünecek.
-        </p>
-      </div>
-    ) : (
-      <div className="mt-6 w-full overflow-x-auto">
-  <table className="w-full min-w-120 text-left text-sm">
-          <thead>
-            <tr className="border-b border-gray-200 text-sm text-gray-500">
-              <th className="px-4 py-3 font-medium">
-                Kategori
-              </th>
-
-              <th className="px-4 py-3 text-right font-medium">
-  İşlemler
-</th>
-            </tr>
-          </thead>
-
-          <tbody>
-           {categories.map((category) => (
-  <tr
-    key={category.id}
-    className="border-b border-gray-100 last:border-0"
-  >
-    <td className="px-4 py-4">
-  <div className="flex items-center gap-3">
-    <span className="font-medium text-gray-900">
-      {category.name}
-    </span>
-
-    {category.status === "Active" ? (
-      <span className="rounded-full bg-[#E6F4F1] px-2.5 py-1 text-xs font-medium text-[#0F766E]">
-        Aktif
-      </span>
-    ) : (
-      <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-500">
-        Pasif
-      </span>
-    )}
-  </div>
-</td>
-
-   <td className="px-4 py-4">
-  <div className="flex flex-wrap justify-end gap-2">
-      <button
-        type="button"
-        onClick={() => {
-          setEditingCategoryId(category.id);
-          setCategoryName(category.name);
-          setIsEditCategoryModalOpen(true);
-        }}
-        className="cursor-pointer rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-700 transition hover:bg-gray-50"
-      >
-        Düzenle
-      </button>
-      {category.status === "Active" && (
-  <button
-    type="button"
-    onClick={() => setCategoryToDeactivate(category)}
-    className="cursor-pointer rounded-lg border border-red-200 px-3 py-2 text-xs font-medium text-red-600 transition hover:bg-red-50"
-  >
-    Devre Dışı Bırak
-  </button>
-)}
-{category.status !== "Active" && (
-  <button
-    type="button"
-    onClick={async () => {
-      if (!businessId) {
-        return;
-      }
-
-      try {
-        await activateCategory(
-          businessId,
-          category.id
-        );
-
-        const data = await getCategories(businessId);
-
-        setCategories(data);
-      } catch (error) {
-        console.error(
-          "Kategori aktifleştirilemedi:",
-          error
-        );
-      }
+  <BusinessCategoriesPanel
+    categories={categories}
+    onCreate={() => setIsCategoryModalOpen(true)}
+    onEdit={(category) => {
+      setEditingCategoryId(category.id);
+      setCategoryName(category.name);
+      setIsEditCategoryModalOpen(true);
     }}
-    className="cursor-pointer rounded-lg border border-[#B9DCD5] px-3 py-2 text-xs font-medium text-[#0F766E] transition hover:bg-[#E6F4F1]"
-  >
-    Aktifleştir
-  </button>
-)}
-  </div>
-    </td>
-    
-  </tr>
-))}
-          </tbody>
-        </table>
-      </div>
-    )}
-  </div>
+    onDeactivate={setCategoryToDeactivate}
+    onActivate={handleActivateCategory}
+  />
 )}
 
 {/* Subscriptions */}
@@ -3461,150 +2705,15 @@ onClick={() => handleOpenSubscription(subscription)}
 )}
       {/* Orders */}
       {activeTab === "orders" && (
-        <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
-          <div>
-            <h2 className="text-lg font-semibold text-gray-900">
-              Siparişler
-            </h2>
-
-            <p className="mt-1 text-sm text-gray-500">
-              Bu mağazanın siparişlerini yönetin.
-            </p>
-          </div>
-
-          {ordersLoading && (
-            <div className="mt-6 text-sm text-gray-500">
-              Siparişler yükleniyor...
-            </div>
-          )}
-
-          {ordersError && (
-            <div className="mt-6 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">
-              {ordersError}
-            </div>
-          )}
-
-          {!ordersLoading &&
-            !ordersError &&
-            orders.length === 0 && (
-              <div className="mt-6 rounded-xl border border-dashed border-gray-300 bg-gray-50 px-6 py-10 text-center">
-                <Store
-                  size={30}
-                  className="mx-auto text-gray-400"
-                />
-
-                <p className="mt-3 text-sm font-medium text-gray-700">
-                  Henüz sipariş bulunmuyor.
-                </p>
-
-                <p className="mt-1 text-xs text-gray-500">
-                  Bu mağazaya ait siparişler burada
-                  görünecek.
-                </p>
-              </div>
-            )}
-
-          {!ordersLoading &&
-            !ordersError &&
-            orders.length > 0 && (
-              <div className="mt-6 w-full overflow-x-auto">
-  <table className="w-full min-w-162.5 text-left text-sm">
-                  <thead>
-                    <tr className="border-b border-gray-200 text-sm text-gray-500">
-                      <th className="px-4 py-3 font-medium">
-                        Sipariş
-                      </th>
-
-                      <th className="px-4 py-3 font-medium">
-                        Durum
-                      </th>
-
-                      <th className="px-4 py-3 font-medium">
-                        Tarih
-                      </th>
-
-                      <th className="px-4 py-3 font-medium">
-                        Ürün
-                      </th>
-
-                      <th className="px-4 py-3 text-right font-medium">
-                        Toplam
-                      </th>
-                    </tr>
-                  </thead>
-
-                  <tbody>
-                    {orders.map(
-                      (order) => (
-                        <tr
-                          key={order.id}
-                          className="border-b border-gray-100 last:border-0"
-                        >
-                          <td className="px-4 py-4 text-sm font-medium text-gray-900">
-                            #
-                            {order.id.slice(
-                              0,
-                              8
-                            )}
-                          </td>
-
-                          <td className="px-4 py-4">
-                            <span
-                              className={`rounded-full px-3 py-1 text-xs font-medium ${getOrderStatusStyle(
-                                order.status
-                              )}`}
-                            >
-                              {getOrderStatusLabel(
-                                order.status
-                              )}
-                            </span>
-                          </td>
-
-                          <td className="px-4 py-4 text-sm text-gray-600">
-                            {new Date(
-                              order.createdAt
-                            ).toLocaleDateString(
-                              "tr-TR"
-                            )}
-                          </td>
-
-                          <td className="px-4 py-4 text-sm text-gray-600">
-                            {
-                              order.totalItems
-                            }
-                          </td>
-
-                          <td className="px-4 py-4 text-right">
-                            <div className="flex items-center justify-end gap-3">
-                              <span className="text-sm font-semibold text-gray-900">
-                                ₺
-                                {order.totalAmount.toFixed(
-                                  2
-                                )}
-                              </span>
-
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  handleOpenOrder(
-                                    order.id
-                                  )
-                                }
-                                className="rounded-lg cursor-pointer border border-gray-200 px-3 py-2 text-xs font-medium text-gray-700 transition hover:bg-gray-50"
-                              >
-                                Detaylar
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      )
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            )}
-        </div>
-      )}
+  <BusinessOrdersPanel
+    orders={orders}
+    loading={ordersLoading}
+    error={ordersError}
+    getStatusStyle={getOrderStatusStyle}
+    getStatusLabel={getOrderStatusLabel}
+    onOpenOrder={handleOpenOrder}
+  />
+)}
 {/* =========================
     ORDER DETAILS MODAL
 ========================= */}
