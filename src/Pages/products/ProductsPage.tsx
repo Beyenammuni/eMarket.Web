@@ -48,6 +48,7 @@ const [editingProduct, setEditingProduct] =
   useState<ProductDetails | null>(null);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const [refreshKey, setRefreshKey] = useState(0);
   const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -200,7 +201,7 @@ const [form, setForm] = useState({
   return () => {
     cancelled = true;
   };
-}, [businessId, page]);
+}, [businessId, page, refreshKey]);
 
   const filteredProducts = products.filter((product) =>
     product.name.toLocaleLowerCase("tr-TR").includes(
@@ -896,7 +897,7 @@ const handleAddOption = async (optionGroupId: string) => {
             {error}
             <button
               type="button"
-              onClick={() => setPage((current) => current)}
+              onClick={() => setRefreshKey((current) => current + 1)}
               className="ml-auto cursor-pointer inline-flex items-center gap-1 font-medium"
             >
               <RefreshCw size={14} />
