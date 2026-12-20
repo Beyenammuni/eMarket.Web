@@ -133,7 +133,7 @@ const filteredBusinesses = useMemo(() => {
 
   if (loading) {
     return (
-      <div className="space-y-8">
+      <div className="pazora-marketplace-page space-y-8">
         <div className="h-8 w-48 animate-pulse rounded-lg bg-gray-200" />
         <div className="h-12 w-full animate-pulse rounded-2xl bg-gray-200" />
 
