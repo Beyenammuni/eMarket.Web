@@ -6,7 +6,6 @@ import {
   ShoppingBag,
   ChevronLeft,
   ChevronRight,
-  Eye,
   X,
   Package,
   Clock,
@@ -46,27 +45,6 @@ function getStatusLabel(status: string) {
   return status;
 }
 
-function getStatusStyle(status: string) {
-  const normalized = status.toLowerCase();
-
-  if (normalized.includes("cancel") || normalized.includes("refund")) {
-    return "border-red-200 bg-red-50 text-red-700";
-  }
-
-  if (normalized.includes("deliver") || normalized.includes("complete")) {
-    return "border-[#B9DCD5] bg-[#E6F4F1] text-[#115E59]";
-  }
-
-  if (normalized.includes("ship") || normalized.includes("process")) {
-    return "border-blue-200 bg-blue-50 text-blue-700";
-  }
-
-  if (normalized.includes("pending")) {
-    return "border-amber-200 bg-amber-50 text-amber-700";
-  }
-
-  return "border-gray-200 bg-gray-50 text-gray-700";
-}
 
 export default function OrdersPage() {
   const [businessId, setBusinessId] = useState("");
