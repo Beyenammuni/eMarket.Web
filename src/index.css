@@ -466,3 +466,128 @@ button:disabled { cursor: not-allowed; }
   .pazora-auth-recovery > main.pazora-auth-content { min-height: auto; padding-top: 28px; }
   .pazora-auth-recovery > main.pazora-auth-content > section:last-child { border-radius: 20px; }
 }
+
+
+/* Customer journeys: browse → decide → basket → checkout → follow-up */
+.pazora-storefront main .pazora-cart-page,
+.pazora-storefront main .pazora-customer-orders,
+.pazora-storefront main .pazora-customer-subscriptions,
+.pazora-storefront main .pazora-smart-shopping,
+.pazora-storefront main .pazora-marketplace-page,
+.pazora-storefront main .pazora-nutrition-recipes,
+.pazora-storefront main .pazora-address-page {
+  color: var(--pazora-ink);
+}
+.pazora-storefront main .pazora-cart-page > section:first-child,
+.pazora-storefront main .pazora-customer-orders > section:first-of-type,
+.pazora-storefront main .pazora-customer-subscriptions > section:first-of-type,
+.pazora-storefront main .pazora-smart-shopping > section:first-of-type {
+  border: 1px solid #e5ece6; border-radius: 22px;
+  background: linear-gradient(120deg,#fff,#f8fbf8);
+  box-shadow: 0 10px 30px rgba(20,48,39,.045);
+}
+.pazora-storefront main .pazora-customer-orders article,
+.pazora-storefront main .pazora-customer-subscriptions article,
+.pazora-storefront main .pazora-marketplace-page article,
+.pazora-storefront main .pazora-cart-page article {
+  border-radius: 18px; border-color: #e5ece6;
+  box-shadow: 0 8px 26px rgba(20,48,39,.045);
+}
+.pazora-storefront main .pazora-marketplace-page article:hover,
+.pazora-storefront main .pazora-customer-orders article:hover,
+.pazora-storefront main .pazora-customer-subscriptions article:hover {
+  border-color: #c5dfce; box-shadow: 0 14px 34px rgba(20,48,39,.075);
+  transform: translateY(-1px);
+}
+.pazora-storefront main .pazora-marketplace-page img,
+.pazora-storefront main .pazora-smart-shopping img { border-radius: 14px; }
+.pazora-storefront main .pazora-address-page > div {
+  max-width: 900px; border: 1px solid #e5ece6; border-radius: 22px;
+  background: white; padding: clamp(18px,3vw,30px);
+  box-shadow: 0 16px 42px rgba(20,48,39,.06);
+}
+.pazora-storefront main .pazora-nutrition-recipes > header {
+  padding: 25px 28px; border: 1px solid #e1ece3; border-radius: 20px;
+  background: linear-gradient(115deg,#123f34,#176b56); color: white;
+  box-shadow: var(--pazora-elevation);
+}
+.pazora-storefront main .pazora-nutrition-recipes > header h1 { color: white; font-size: clamp(24px,3vw,32px); }
+.pazora-storefront main .pazora-nutrition-recipes > header p { color: #d2e7dc; line-height: 1.8; }
+.pazora-storefront main .pazora-nutrition-recipes > section {
+  padding: clamp(18px,2.5vw,26px); border: 1px solid #e5ece6;
+  border-radius: 18px; background: white; box-shadow: 0 8px 26px rgba(20,48,39,.04);
+}
+.pazora-storefront main .pazora-nutrition-recipes h2 { font-weight: 800; letter-spacing: -.03em; }
+.pazora-storefront main .pazora-nutrition-recipes :where(input,select,textarea) {
+  min-height: 46px; border-radius: 11px; border-color: #e2eae3;
+}
+.pazora-storefront main .pazora-nutrition-recipes button { border-radius: 11px; }
+
+/* Checkout and payment surfaces: clarity, trust and mobile-first form controls */
+.pazora-storefront main :where(form) {
+  color: var(--pazora-ink);
+}
+.pazora-storefront main :where(form > section, form > div[class*="rounded-"]) {
+  border-color: #e5ece6;
+}
+.pazora-storefront main :where(input,select,textarea) {
+  color: #1d3029; background-color: #fff;
+}
+.pazora-storefront main :where(input,select,textarea)::placeholder { color: #9aa7a0; }
+.pazora-storefront main :where(button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible) {
+  outline: 3px solid rgba(20,107,88,.22); outline-offset: 2px;
+}
+
+/* Seller workspaces: tables, filters, forms and KPI surfaces share one system */
+.pazora-enterprise-shell .pazora-workspace,
+.pazora-enterprise-shell .pazora-businesses-page,
+.pazora-enterprise-shell .pazora-business-details {
+  color: #1b3029;
+}
+.pazora-enterprise-shell .pazora-workspace :where(article,.rounded-2xl.border,.rounded-xl.border) {
+  border-color: #e4ebe5;
+}
+.pazora-enterprise-shell .pazora-workspace :where(table) {
+  width: 100%; border-collapse: separate; border-spacing: 0;
+}
+.pazora-enterprise-shell .pazora-workspace :where(thead th) {
+  background: #f6f9f6; color: #64736b; font-size: 11px;
+  font-weight: 800; letter-spacing: .055em; text-transform: uppercase;
+}
+.pazora-enterprise-shell .pazora-workspace :where(tbody tr) { transition: background-color .16s ease; }
+.pazora-enterprise-shell .pazora-workspace :where(tbody tr:hover) { background: #f7fbf7; }
+.pazora-enterprise-shell .pazora-workspace :where(input,select,textarea) {
+  min-height: 42px; border: 1px solid #e1e9e2; border-radius: 11px;
+  background: white; color: #20352c;
+}
+.pazora-enterprise-shell .pazora-workspace :where(input,select,textarea):focus {
+  border-color: #36866b; box-shadow: 0 0 0 4px rgba(20,107,88,.08);
+}
+.pazora-enterprise-shell .pazora-workspace :where(button:not(:disabled)) { border-radius: 11px; }
+.pazora-enterprise-shell .pazora-workspace :where(button:disabled) { opacity: .55; }
+.pazora-enterprise-shell .pazora-businesses-page > div:first-child {
+  padding: 24px 26px; border: 1px solid #e4ebe5; border-radius: 20px;
+  background: linear-gradient(120deg,#fff,#f7fbf8);
+}
+.pazora-enterprise-shell .pazora-business-details > :where(section,article) {
+  border-color: #e4ebe5; border-radius: 17px;
+}
+.pazora-enterprise-shell .pazora-admin-approvals {
+  border: 1px solid #e5ece6; border-radius: 20px; background: #fff !important;
+  box-shadow: 0 12px 34px rgba(20,48,39,.05);
+}
+.pazora-enterprise-shell .pazora-admin-approvals > header {
+  border-color: #e5ece6;
+}
+.pazora-enterprise-shell .pazora-admin-approvals > header h1 {
+  color: #18352b; font-size: clamp(23px,2.5vw,30px); font-weight: 850;
+}
+.pazora-enterprise-shell .pazora-admin-approvals > :where(section,div) {
+  min-width: 0;
+}
+@media (max-width: 767px) {
+  .pazora-storefront main .pazora-address-page > div { padding: 16px; border-radius: 16px; }
+  .pazora-storefront main .pazora-nutrition-recipes > header { padding: 20px; }
+  .pazora-enterprise-shell .pazora-admin-approvals { padding: 16px; border-radius: 16px; }
+  .pazora-enterprise-shell .pazora-workspace :where(table) { font-size: 12px; }
+}
