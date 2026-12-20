@@ -96,7 +96,7 @@ if (items.length === 0) {
 }
 
 return (
-  <div className="space-y-7">
+  <div className="pazora-cart-page space-y-7">
     {/* Header */}
     <section className="border-b border-gray-100 bg-white px-5 py-7 sm:px-8 sm:py-9">
       <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
