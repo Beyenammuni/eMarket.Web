@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   Truck,
   Percent,
+  Info,
   UserCheck,
   Plus,
 } from "lucide-react";
