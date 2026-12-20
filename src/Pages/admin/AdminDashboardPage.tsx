@@ -689,7 +689,7 @@ const handleSaveSellerPlan = async () => {
 };
 
 return (
-  <div className="min-w-0 space-y-8 bg-[#f8faf8] p-4 text-gray-900 sm:p-6 xl:p-8">
+  <div className="pazora-workspace min-w-0 space-y-8 bg-[#f8faf8] p-4 text-gray-900 sm:p-6 xl:p-8">
     {/* Header */}
     <header className="flex flex-col justify-between gap-5 border-b border-gray-200 pb-6 sm:flex-row sm:items-center">
       <div className="flex items-center gap-4">
