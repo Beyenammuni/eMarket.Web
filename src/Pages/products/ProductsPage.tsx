@@ -6,9 +6,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Plus,
-  Pencil,
-  Trash2,
-  Power,
   X
 } from "lucide-react";
 import { getCategories, type Category } from "../../api/categories.api";
@@ -18,6 +15,7 @@ import {
   type SellerPlanFeatures,
 } from "../../api/businesses.api";
 import ProductNutritionEditor from "../../components/products/ProductNutritionEditor";
+import ProductsTable from "../../components/products/ProductsTable";
 import {
   getProducts,
   getProduct,
@@ -924,174 +922,56 @@ const handleAddOption = async (optionGroupId: string) => {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-175 text-left text-sm">
-              <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
-                <tr>
-                  <th className="px-5 py-3 font-medium">Ürün</th>
-                  <th className="px-5 py-3 font-medium">Fiyat</th>
-                  <th className="px-5 py-3 font-medium">Stok</th>
-                  <th className="px-5 py-3 font-medium">Durum</th>
-                  <th className="px-5 py-3 text-right text-xs font-medium text-gray-500">İşlemler</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {filteredProducts.map((product) => (
-                  <tr key={product.id} className="hover:bg-gray-50">
-                    <td className="px-5 py-4">
-                      <div className="flex items-center gap-3">
-                        {product.imageUrl ? (
-                          <img
-                            src={product.imageUrl}
-                            alt={product.name}
-                            className="h-11 w-11 border border-gray-100 object-cover"
-                          />
-                        ) : (
-                          <div className="flex h-11 w-11 items-center justify-center bg-gray-100 text-gray-400">
-                            <Package size={20} />
-                          </div>
-                        )}
-                        <div>
-                          <p className="font-medium text-gray-900">
-                            {product.name}
-                          </p>
-                          <p className="mt-1 text-xs text-gray-400">
-                            {product.id.slice(0, 8)}
-                          </p>
-                        </div>
-                      </div>
-                    </td>
-      <td className="px-5 py-4">
-  {product.promotion ? (
-    <div className="flex flex-col gap-1">
-      <span className="text-xs text-gray-400 line-through">
-        {product.promotion.originalPrice.toLocaleString("tr-TR", {
-          style: "currency",
-          currency: "TRY",
-        })}
-      </span>
-
-      <span className="font-bold text-[#173C2B]">
-        {product.promotion.discountedPrice.toLocaleString("tr-TR", {
-          style: "currency",
-          currency: "TRY",
-        })}
-      </span>
-
-      <span className="text-xs font-medium text-orange-600">
-        {product.promotion.promotionName}
-      </span>
-    </div>
-  ) : (
-    <span className="font-medium text-gray-800">
-      {product.price.toLocaleString("tr-TR", {
-        style: "currency",
-        currency: "TRY",
-      })}
-    </span>
-  )}
-</td>
-                    <td className="px-5 py-4 text-gray-700">
-                      {product.stockQuantity}
-                    </td>
-                    <td className="px-5 py-4">
-                      <span className="inline-flex border border-gray-200 px-2.5 py-1 text-xs text-gray-700">
-                        {product.status}
-                      </span>
-                    </td>
-                    <td className="px-5 py-4 text-right">
-  <button
-    type="button"
-    onClick={async () => {
-  if (!businessId) return;
-
-  setFormError("");
-
-  try {
-    const details = await getProduct(businessId, product.id);
-    setEditingProduct(details);
-  } catch {
-    setFormError("Ürün bilgileri yüklenemedi.");
-  }
-}}
-    className="inline-flex cursor-pointer items-center gap-2 border border-gray-200 px-3 py-2 text-sm text-gray-700 transition hover:border-[#115E59] hover:text-[#115E59]"
-  >
-    <Pencil size={15} />
-    Düzenle
-  </button>
-  <button
-  type="button"
-  onClick={() => void openVariantManager(product.id)}
-  title="Varyantları Yönet"
-  className="inline-flex h-9 items-center gap-2 border border-[#E5EEE8] px-3 text-sm font-medium text-[#176B45] transition hover:bg-[#EAF4ED]"
->
-  <Package size={16} />
-  Varyantlar
-</button>
-  <button
-  type="button"
-  onClick={async () => {
-    if (!businessId) return;
-
-    const confirmed = window.confirm(
-      "Bu ürünü silmek istediğinizden emin misiniz?"
-    );
-
-    if (!confirmed) return;
-
-    try {
-      await deleteProduct(businessId, product.id);
-
-      const result = await getProducts(businessId, page, pageSize);
-
-      if (result.items.length === 0 && page > 1) {
-        setTotalCount(result.totalCount);
-        setPage((current) => Math.max(1, current - 1));
-      } else {
-        setProducts(result.items);
-        setTotalCount(result.totalCount);
-      }
-
-      setFormError("");
-    } catch {
-      setFormError("Ürün silinemedi. Lütfen tekrar deneyin.");
-    }
-  }}
-  className="ml-2 inline-flex cursor-pointer items-center gap-2 border border-red-200 px-3 py-2 text-sm text-red-600 transition hover:bg-red-50"
->
-  <Trash2 size={15} />
-  Sil
-</button>
-<button
-  type="button"
-  onClick={async () => {
-    if (!businessId) return;
-
-    try {
-      if (product.status.toLowerCase() === "active") {
-        await deactivateProduct(businessId, product.id);
-      } else {
-        await activateProduct(businessId, product.id);
-      }
-
-      const result = await getProducts(businessId, page, pageSize);
-      setProducts(result.items);
-      setTotalCount(result.totalCount);
-    } catch {
-      setFormError("Ürün durumu değiştirilemedi.");
-    }
-  }}
-  className="ml-2 inline-flex cursor-pointer items-center gap-2 border border-gray-200 px-3 py-2 text-sm text-gray-700 transition hover:border-[#115E59] hover:text-[#115E59]"
->
-  <Power size={15} />
-  {product.status.toLowerCase() === "active" ? "Durdur" : "Aktifleştir"}
-</button>
-</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ProductsTable
+            products={filteredProducts}
+            onEdit={async (product) => {
+              if (!businessId) return;
+              setFormError("");
+              try {
+                const details = await getProduct(businessId, product.id);
+                setEditingProduct(details);
+              } catch {
+                setFormError("Ürün bilgileri yüklenemedi.");
+              }
+            }}
+            onManageVariants={(product) => void openVariantManager(product.id)}
+            onDelete={async (product) => {
+              if (!businessId) return;
+              const confirmed = window.confirm(
+                "Bu ürünü silmek istediğinizden emin misiniz?"
+              );
+              if (!confirmed) return;
+              try {
+                await deleteProduct(businessId, product.id);
+                const result = await getProducts(businessId, page, pageSize);
+                if (result.items.length === 0 && page > 1) {
+                  setTotalCount(result.totalCount);
+                  setPage((current) => Math.max(1, current - 1));
+                } else {
+                  setProducts(result.items);
+                  setTotalCount(result.totalCount);
+                }
+                setFormError("");
+              } catch {
+                setFormError("Ürün silinemedi. Lütfen tekrar deneyin.");
+              }
+            }}
+            onToggleStatus={async (product) => {
+              if (!businessId) return;
+              try {
+                if (product.status.toLowerCase() === "active") {
+                  await deactivateProduct(businessId, product.id);
+                } else {
+                  await activateProduct(businessId, product.id);
+                }
+                const result = await getProducts(businessId, page, pageSize);
+                setProducts(result.items);
+                setTotalCount(result.totalCount);
+              } catch {
+                setFormError("Ürün durumu değiştirilemedi.");
+              }
+            }}
+          />
         )}
 
         <div className="flex items-center justify-between border-t border-gray-100 px-4 py-3">
