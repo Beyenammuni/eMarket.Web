@@ -29,6 +29,7 @@ import {
 } from "../../api/pazora-decision.api";
 import { getAdvancedInventory, type AdvancedInventoryResponse } from "../../api/advanced-inventory.api";
 import InventoryProductsList from "../../components/inventory/InventoryProductsList";
+import StockAdjustmentDialog from "../../components/inventory/StockAdjustmentDialog";
 import {
   addProductStock,
   getProducts,
@@ -804,109 +805,16 @@ useEffect(() => {
         </div>
       </div>
 
-      {selectedProduct && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-          onClick={() => !saving && setSelectedProduct(null)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="stock-dialog-title"
-            className="w-full max-w-md border border-gray-200 bg-white p-6 shadow-xl"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h2
-                  id="stock-dialog-title"
-                  className="text-lg font-semibold text-gray-900"
-                >
-                  {operation === "add" ? "Stok ekle" : "Stok azalt"}
-                </h2>
-                <p className="mt-1 text-sm text-gray-500">
-                  {selectedProduct.name}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => setSelectedProduct(null)}
-                className="text-gray-400 hover:text-gray-700 disabled:opacity-50"
-                aria-label="Kapat"
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            <div className="mt-5 border border-gray-100 bg-gray-50 p-4">
-              <p className="text-sm text-gray-500">Mevcut stok</p>
-              <p className="mt-1 text-2xl font-semibold text-gray-900">
-                {selectedProduct.stockQuantity} adet
-              </p>
-            </div>
-
-            <form
-              className="mt-5 space-y-4"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void handleStockUpdate();
-              }}
-            >
-              <div>
-                <label className="mb-1.5 block text-sm font-medium text-gray-700">
-                  {operation === "add" ? "Eklenecek miktar" : "Çıkarılacak miktar"}
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  step="1"
-                  required
-                  value={quantity}
-                  onChange={(event) => setQuantity(event.target.value)}
-                  className="w-full border border-gray-200 px-3 py-3 text-sm outline-none focus:border-[#115E59]"
-                />
-              </div>
-
-              <div className="flex items-center justify-between border-t border-gray-100 pt-4">
-                <span className="text-sm text-gray-500">Yeni stok</span>
-                <span className="text-lg font-semibold text-gray-900">
-                  {Math.max(
-                    0,
-                    selectedProduct.stockQuantity +
-                      (operation === "add" ? 1 : -1) * (Number(quantity) || 0)
-                  )}{" "}
-                  adet
-                </span>
-              </div>
-
-              <div className="flex gap-3 pt-2">
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="flex-1 bg-[#115E59] px-4 py-3 text-sm font-medium text-white transition hover:bg-[#134E4A] disabled:opacity-50"
-                >
-                  {saving
-                    ? "Kaydediliyor..."
-                    : operation === "add"
-                      ? "Stoku artır"
-                      : "Stoku azalt"}
-                </button>
-
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={() => setSelectedProduct(null)}
-                  className="border border-gray-200 px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50"
-                >
-                  İptal
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <StockAdjustmentDialog
+        product={selectedProduct}
+        operation={operation}
+        quantity={quantity}
+        saving={saving}
+        error={error}
+        onQuantityChange={setQuantity}
+        onClose={() => setSelectedProduct(null)}
+        onSubmit={() => void handleStockUpdate()}
+      />
     </div>
   );
 }
