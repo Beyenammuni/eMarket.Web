@@ -18,9 +18,9 @@ export default function BusinessCategoriesPanel({
 }: BusinessCategoriesPanelProps) {
   return (
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <div className="flex flex-col gap-4 border-b border-slate-100 px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <div className="flex flex-col gap-4 border-b border-slate-100 bg-gradient-to-r from-white to-slate-50/70 px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div className="flex items-start gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-50 to-emerald-100 text-teal-700 ring-1 ring-teal-100">
             <FolderOpen size={20} />
           </div>
           <div>
@@ -73,7 +73,7 @@ export default function BusinessCategoriesPanel({
           </div>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[34rem] text-left text-sm">
-              <thead className="bg-slate-50/80 text-xs uppercase tracking-wide text-slate-500">
+              <thead className="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500">
                 <tr>
                   <th className="px-6 py-3.5 font-semibold">Kategori</th>
                   <th className="px-6 py-3.5 font-semibold">Durum</th>
@@ -84,10 +84,10 @@ export default function BusinessCategoriesPanel({
                 {categories.map((category) => {
                   const isActive = category.status === "Active";
                   return (
-                    <tr key={category.id} className="transition hover:bg-slate-50/70">
+                    <tr key={category.id} className="transition-colors hover:bg-teal-50/40">
                       <td className="px-6 py-4">
                         <div className="flex min-w-0 items-center gap-3">
-                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500 ring-1 ring-slate-200/70">
                             <FolderOpen size={16} />
                           </span>
                           <span className="font-semibold text-slate-800">{category.name}</span>
@@ -105,7 +105,7 @@ export default function BusinessCategoriesPanel({
                             type="button"
                             onClick={() => onEdit(category)}
                             aria-label={`${category.name} kategorisini düzenle`}
-                            className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-teal-200 hover:bg-teal-50 hover:text-teal-800"
+                            className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-teal-200 hover:bg-teal-50 hover:text-teal-800 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-1"
                           >
                             <Pencil size={14} />
                             Düzenle
@@ -115,7 +115,7 @@ export default function BusinessCategoriesPanel({
                               type="button"
                               onClick={() => onDeactivate(category)}
                               aria-label={`${category.name} kategorisini devre dışı bırak`}
-                              className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-600 transition hover:bg-rose-50"
+                              className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-rose-100 bg-rose-50/70 px-3 py-2 text-xs font-semibold text-rose-700 transition hover:border-rose-300 hover:bg-rose-100 focus:outline-none focus:ring-2 focus:ring-rose-400 focus:ring-offset-1"
                             >
                               <Power size={14} />
                               Devre dışı
@@ -125,7 +125,7 @@ export default function BusinessCategoriesPanel({
                               type="button"
                               onClick={() => onActivate(category)}
                               aria-label={`${category.name} kategorisini aktifleştir`}
-                              className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-200 px-3 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-50"
+                              className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-100 bg-emerald-50/70 px-3 py-2 text-xs font-semibold text-emerald-800 transition hover:border-emerald-300 hover:bg-emerald-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-1"
                             >
                               <CheckCircle2 size={14} />
                               Aktifleştir
