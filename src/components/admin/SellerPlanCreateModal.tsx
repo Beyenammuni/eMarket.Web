@@ -11,6 +11,7 @@ export interface SellerPlanCreateFormValues {
 interface SellerPlanCreateModalProps {
   form: SellerPlanCreateFormValues;
   saving: boolean;
+  error: string | null;
   onClose: () => void;
   onSave: () => void;
   onChange: (field: keyof SellerPlanCreateFormValues, value: string | number) => void;
@@ -19,6 +20,7 @@ interface SellerPlanCreateModalProps {
 export default function SellerPlanCreateModal({
   form,
   saving,
+  error,
   onClose,
   onSave,
   onChange,
@@ -76,6 +78,7 @@ export default function SellerPlanCreateModal({
           ))}
         </div>
 
+        {error && <p role="alert" className="mx-6 mb-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
         {validationError && <p role="alert" className="mx-6 mb-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">{validationError}</p>}
 
         <div className="flex flex-col-reverse gap-2 border-t border-gray-200 bg-gray-50 px-6 py-4 sm:flex-row sm:justify-end sm:gap-3">
