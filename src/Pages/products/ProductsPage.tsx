@@ -1043,8 +1043,15 @@ const handleAddOption = async (optionGroupId: string) => {
       await deleteProduct(businessId, product.id);
 
       const result = await getProducts(businessId, page, pageSize);
-      setProducts(result.items);
-      setTotalCount(result.totalCount);
+
+      if (result.items.length === 0 && page > 1) {
+        setTotalCount(result.totalCount);
+        setPage((current) => Math.max(1, current - 1));
+      } else {
+        setProducts(result.items);
+        setTotalCount(result.totalCount);
+      }
+
       setFormError("");
     } catch {
       setFormError("Ürün silinemedi. Lütfen tekrar deneyin.");
