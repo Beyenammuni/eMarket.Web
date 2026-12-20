@@ -12,11 +12,13 @@ import {
   Truck,
   Info,
   UserCheck,
+  Plus,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
   getAdminDashboard,
    getSellerPlans,
+  createSellerPlan,
   getSellerPlanSubscriptions,
   getSellerPlanPayments,
   updateSellerPlan,
@@ -51,6 +53,7 @@ import PazoraLogo from "../../components/brand/PazoraLogo";
 import AdminPlatformMetrics, { type DashboardStat } from "../../components/admin/AdminPlatformMetrics";
 import SellerPlanEditorModal from "../../components/admin/SellerPlanEditorModal";
 import SellerPlanCard from "../../components/admin/SellerPlanCard";
+import SellerPlanCreateModal, { type SellerPlanCreateFormValues } from "../../components/admin/SellerPlanCreateModal";
 
 export default function AdminDashboardPage() {
   const [dashboard, setDashboard] =
@@ -58,6 +61,9 @@ export default function AdminDashboardPage() {
     const [sellerPlans, setSellerPlans] = useState<SellerPlan[]>([]);
     const [editingSellerPlan, setEditingSellerPlan] =
   useState<SellerPlan | null>(null);
+const [showCreateSellerPlan, setShowCreateSellerPlan] = useState(false);
+const [creatingSellerPlan, setCreatingSellerPlan] = useState(false);
+const [newSellerPlanForm, setNewSellerPlanForm] = useState<SellerPlanCreateFormValues>({ code: "", name: "", price: 0, durationDays: 0, currency: "TRY" });
 
 const [sellerPlanForm, setSellerPlanForm] = useState({
   name: "",
@@ -656,6 +662,48 @@ const handleToggleSettlementDetails = async (batchId: string) => {
     setSettlementError("Mutabakat satırlarının ayrıntıları yüklenemedi.");
   } finally {
     setSettlementDetailLoadingId(null);
+  }
+};
+
+
+const handleCreateSellerPlan = async () => {
+  if (creatingSellerPlan) return;
+  const request = {
+    code: newSellerPlanForm.code.trim().toUpperCase(),
+    name: newSellerPlanForm.name.trim(),
+    price: newSellerPlanForm.price,
+    durationDays: newSellerPlanForm.durationDays,
+    currency: newSellerPlanForm.currency.trim().toUpperCase(),
+  };
+
+  if (
+    !request.code ||
+    !/^[A-Z0-9_-]+$/.test(request.code) ||
+    !request.name ||
+    !Number.isFinite(request.price) ||
+    request.price < 0 ||
+    !Number.isInteger(request.durationDays) ||
+    request.durationDays < 0 ||
+    !/^[A-Z]{3}$/.test(request.currency)
+  ) {
+    setSellerPlansError("Plan kodu, adı, fiyatı, süresi veya para birimi geçersiz.");
+    return;
+  }
+
+  setCreatingSellerPlan(true);
+  setSellerPlansError(null);
+  try {
+    await createSellerPlan(request);
+    const updatedPlans = await getSellerPlans();
+    setSellerPlans(updatedPlans);
+    setShowCreateSellerPlan(false);
+    setNewSellerPlanForm({ code: "", name: "", price: 0, durationDays: 0, currency: "TRY" });
+  } catch (error: any) {
+    setSellerPlansError(
+      error.response?.data?.message ?? "Yeni abonelik planı oluşturulamadı. Plan kodunun daha önce kullanılmadığını kontrol edin."
+    );
+  } finally {
+    setCreatingSellerPlan(false);
   }
 };
 
@@ -1476,9 +1524,12 @@ return (
       </div>
     </div>
 
-    <span className="w-fit border border-green-200 bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-800">
-      Plan yönetimi
-    </span>
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="w-fit border border-green-200 bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-800">Plan yönetimi</span>
+      <button type="button" onClick={() => { setSellerPlansError(null); setShowCreateSellerPlan(true); }} disabled={sellerPlansLoading} className="inline-flex items-center justify-center gap-2 rounded-xl bg-green-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50">
+        <Plus size={16} /> Yeni Plan Oluştur
+      </button>
+    </div>
   </div>
 
   <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-3 sm:p-6">
@@ -1518,6 +1569,16 @@ return (
     </div>
   </div>
 </section>
+
+{showCreateSellerPlan && (
+  <SellerPlanCreateModal
+    form={newSellerPlanForm}
+    saving={creatingSellerPlan}
+    onClose={() => { if (!creatingSellerPlan) setShowCreateSellerPlan(false); }}
+    onSave={() => void handleCreateSellerPlan()}
+    onChange={(field, value) => setNewSellerPlanForm((current) => ({ ...current, [field]: value }))}
+  />
+)}
 
 {editingSellerPlan && (
   <SellerPlanEditorModal
