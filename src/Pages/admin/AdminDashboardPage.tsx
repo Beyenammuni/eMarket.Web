@@ -9,6 +9,7 @@ import {
   ChartNoAxesCombined,
   AlertCircle,
   CheckCircle2,
+  Truck,
   Info,
   UserCheck,
   Plus,
