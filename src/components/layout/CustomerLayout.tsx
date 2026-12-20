@@ -784,7 +784,7 @@ className={`flex w-full items-start gap-3 rounded-xl border p-4 text-left transi
 
 
       {/* Page content */}
-<main className="mx-auto w-full max-w-360 flex-1 px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:py-8 lg:pb-10">
+<main className="pazora-storefront-content mx-auto w-full max-w-360 flex-1 px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:py-8 lg:pb-10">
           <Outlet />
       </main>
 <StorefrontFooter />
