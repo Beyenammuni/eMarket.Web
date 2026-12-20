@@ -558,3 +558,25 @@ export async function getIyzicoSettlementBatch(
   );
   return response.data;
 }
+
+
+export interface CreateSellerPlanRequest {
+  code: string;
+  name: string;
+  price: number;
+  durationDays: number;
+  currency: string;
+}
+
+export async function createSellerPlan(request: CreateSellerPlanRequest): Promise<{ id: string }> {
+  const response = await apiClient.post<{ id: string }>("/api/admin/seller-plans/", request);
+  return response.data;
+}
+
+export async function approveBusiness(businessId: string): Promise<void> {
+  await apiClient.post(`/api/admin/businesses/${businessId}/approve`);
+}
+
+export async function closeBusiness(businessId: string): Promise<void> {
+  await apiClient.post(`/api/admin/businesses/${businessId}/close`);
+}
