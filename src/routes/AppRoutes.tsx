@@ -94,6 +94,8 @@ export default function AppRoutes() {
           </Route>
         </Route>
         <Route element={<ProtectedRoute />}>
+          {/* Seller application: authenticated customers can apply before approval */}
+          <Route path="/seller/register" element={<BusinessesPage />} />
 
           {/* Customer area: no Seller Sidebar */}
           <Route
