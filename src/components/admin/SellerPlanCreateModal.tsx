@@ -69,8 +69,9 @@ export default function SellerPlanCreateModal({
                 type={field.type}
                 min={field.min}
                 step={field.step}
-                value={form[field.key]}
-                onChange={(event) => onChange(field.key, field.type === "number" ? Number(event.target.value) : event.target.value)}
+                required
+                value={field.type === "number" && !Number.isFinite(form[field.key] as number) ? "" : form[field.key]}
+                onChange={(event) => onChange(field.key, field.type === "number" ? (event.target.value === "" ? Number.NaN : Number(event.target.value)) : event.target.value)}
                 className="w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-green-700 focus:ring-2 focus:ring-green-100"
               />
               {field.hint && <p className="mt-1 text-xs text-gray-500">{field.hint}</p>}
