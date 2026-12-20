@@ -14,72 +14,59 @@ export default function SellerPlanCard({
   formatCurrency,
   onEdit,
 }: SellerPlanCardProps) {
-  const planCode = plan.code.toLowerCase();
-  const isFree =
-    plan.price === 0 ||
-    planCode.includes("free") ||
-    planCode.includes("ücretsiz");
-  const isAnnual =
-    planCode.includes("annual") ||
-    planCode.includes("yearly") ||
-    planCode.includes("year");
-  const features = isFree
-    ? ["Ürün ve stok yönetimi", "Sipariş yönetimi", "Temel mağaza araçları"]
-    : [
-        "Gelişmiş satış analizleri",
-        "Detaylı ve dışa aktarılabilir raporlar",
-        "Gelişmiş stok analizleri",
-      ];
+  const isFree = plan.price === 0;
 
   return (
     <article
-      className={`flex flex-col rounded-2xl border p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-green-950/5 ${
+      className={`flex min-w-0 flex-col rounded-2xl border p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-green-950/5 ${
         index === 1
           ? "border-green-600 bg-green-50/40"
           : "border-gray-200 bg-white"
       }`}
     >
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <h3 className="font-semibold text-gray-950">{plan.name}</h3>
-          <p className="mt-1 text-xs leading-5 text-gray-500">
-            {isFree
-              ? "Standart mağaza yönetimi"
-              : isAnnual
-                ? "Uzun vadeli kullanım için"
-                : "Mağaza yönetimi için gelişmiş özellikler"}
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="break-words font-semibold text-gray-950">{plan.name}</h3>
+          <p className="mt-1 break-all text-xs text-gray-500">
+            Kod: {plan.code}
           </p>
         </div>
-        {isAnnual && (
-          <span className="shrink-0 rounded-lg bg-green-700 px-2 py-1 text-[10px] font-semibold text-white">
-            YILLIK
-          </span>
-        )}
+        <span
+          className={`shrink-0 rounded-lg px-2 py-1 text-[10px] font-semibold ${
+            isFree
+              ? "bg-slate-100 text-slate-700"
+              : "bg-emerald-50 text-emerald-800"
+          }`}
+        >
+          {isFree ? "ÜCRETSİZ" : "ÜCRETLİ"}
+        </span>
       </div>
 
-      <div className="mt-5">
-        <p className="text-lg font-semibold text-green-800">
+      <div className="mt-6">
+        <p className="break-words text-xl font-semibold tracking-tight text-gray-950">
           {isFree ? "Ücretsiz" : formatCurrency(plan.price, plan.currency)}
         </p>
-        <p className="mt-1 text-xs text-gray-500">
-          {plan.durationDays === 0 ? "Süresiz" : `${plan.durationDays} gün`}
+        <p className="mt-1 text-sm text-gray-500">
+          {plan.durationDays === 0
+            ? "Süresiz"
+            : `${plan.durationDays} gün`}
         </p>
       </div>
 
-      <div className="my-5 border-t border-gray-200" />
-      <ul className="flex-1 space-y-3">
-        {features.map((feature) => (
-          <li
-            key={feature}
-            className="flex items-start gap-2 text-sm leading-5 text-gray-600"
-          >
-            <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-green-600" />
-            {feature}
-          </li>
-        ))}
-      </ul>
+      <dl className="mt-5 grid grid-cols-2 gap-3 rounded-xl border border-gray-100 bg-gray-50 p-3">
+        <div className="min-w-0">
+          <dt className="text-xs text-gray-500">Para birimi</dt>
+          <dd className="mt-1 text-sm font-semibold text-gray-800">{plan.currency}</dd>
+        </div>
+        <div className="min-w-0">
+          <dt className="text-xs text-gray-500">Süre</dt>
+          <dd className="mt-1 text-sm font-semibold text-gray-800">
+            {plan.durationDays === 0 ? "Süresiz" : `${plan.durationDays} gün`}
+          </dd>
+        </div>
+      </dl>
 
-      <div className="mt-6 space-y-3">
+      <div className="mt-auto space-y-3 pt-5">
         <div
           className={`rounded-lg border px-3 py-2 text-center text-xs font-medium ${
             plan.isActive
@@ -92,7 +79,7 @@ export default function SellerPlanCard({
         <button
           type="button"
           onClick={() => onEdit(plan)}
-          className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:border-green-700 hover:bg-green-50 hover:text-green-800"
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:border-green-700 hover:bg-green-50 hover:text-green-800"
         >
           <Pencil size={16} />
           Düzenle
