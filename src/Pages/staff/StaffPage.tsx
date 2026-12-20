@@ -301,7 +301,7 @@ export default function StaffPage() {
   const inactiveCount = members.length - activeCount;
 
   return (
-    <div className="min-h-screen bg-slate-50 px-4 py-6 sm:px-6 lg:px-8">
+    <div className="pazora-workspace min-h-full">
       <div className="mx-auto max-w-7xl space-y-6">
         {/* Header */}
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
