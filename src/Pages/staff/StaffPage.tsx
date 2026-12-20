@@ -200,11 +200,7 @@ export default function StaffPage() {
   }, [businessId, advancedStaff, loadActivityLogs]);
 
 
-  useEffect(() => {
-    if (businessId) {
-      loadMembers(businessId);
-    }
-  }, [businessId, loadMembers]);
+
 
   const openAddModal = async () => {
     setShowAddModal(true);
