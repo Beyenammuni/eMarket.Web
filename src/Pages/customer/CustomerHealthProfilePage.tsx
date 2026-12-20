@@ -90,7 +90,7 @@ export default function CustomerHealthProfilePage() {
   if (loading) return <div className="p-8 text-sm text-gray-500">Sağlık profiliniz yükleniyor...</div>;
 
   return (
-    <main className="mx-auto max-w-4xl space-y-6">
+    <main className="pazora-health-page mx-auto max-w-4xl space-y-6">
       <header>
         <h1 className="text-2xl font-bold text-gray-900">Sağlık ve Beslenme Profilim</h1>
         <p className="mt-2 text-sm text-gray-500">Alerjileriniz ve beslenme tercihlerinizi yönetin. Bu bilgiler yalnızca kişisel beslenme analizlerinde kullanılır.</p>
