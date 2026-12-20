@@ -575,6 +575,11 @@ useEffect(() => {
 
       <OrderDetailsModal
         order={selectedOrder}
+        businessId={businessId}
+        onStatusChanged={(status) => {
+          setSelectedOrder((current) => current ? { ...current, status } : current);
+          setRefreshKey((current) => current + 1);
+        }}
         onClose={() => setSelectedOrder(null)}
       />
     </div>
