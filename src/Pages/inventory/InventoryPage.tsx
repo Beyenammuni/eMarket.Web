@@ -3,8 +3,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   Boxes,
-  Minus,
-  Plus,
   RefreshCw,
   Search,
   X,
