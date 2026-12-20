@@ -2932,12 +2932,12 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
       <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 bg-white px-5 py-4 sm:px-7 sm:py-5">
 
         <div>
-          <h2 className="text-lg font-semibold text-gray-900">
+          <h2 className="text-xl font-bold tracking-tight text-slate-900">
             Abonelik Detayı
           </h2>
 
-          <p className="mt-1 text-xs text-gray-500">
-            #{selectedSubscription.id.slice(0, 8)}
+          <p className="mt-1 text-xs font-semibold tracking-wide text-slate-500">
+            ABONELİK #{selectedSubscription.id.slice(0, 8)}
           </p>
         </div>
 
@@ -2952,12 +2952,12 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
       </div>
 {/* Sipariş Durumu */}
 {selectedSubscription.lastGeneratedOrderId && (
-  <div>
-    <h3 className="mb-3 text-sm font-semibold text-gray-900">
+  <div className="mx-4 mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:mx-7 sm:mt-5 sm:p-5">
+    <h3 className="mb-3 text-sm font-bold tracking-tight text-slate-900">
       Sipariş Durumu
     </h3>
 
-    <div className="rounded-xl border border-gray-200 bg-gray-50 p-3 sm:p-4">
+    <div className="rounded-xl border border-slate-100 bg-slate-50 p-3 sm:p-4">
       {!subscriptionOrder ? (
         <p className="text-sm text-gray-500">
           Sipariş bilgileri yükleniyor...
