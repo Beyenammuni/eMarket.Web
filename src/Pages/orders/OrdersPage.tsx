@@ -15,38 +15,13 @@ import {
   XCircle,
 } from "lucide-react";
 import { getMyBusinesses } from "../../api/businesses.api";
+import OrdersList, { type Order } from "../../components/orders/OrdersList";
 import { apiClient } from "../../api/client";
 import { getAdvancedOrderAnalytics, type AdvancedOrderAnalytics } from "../../api/advanced-order-analytics.api";
 import {
   getSellerPlanFeatures,
   type SellerPlanFeatures,
 } from "../../api/businesses.api";
-interface OrderItem {
-  id?: string;
-  productId: string;
-  productName: string;
-  name?: string;
-  quantity: number;
-  unitPrice: number;
-  price?: number;
-  totalPrice: number;
-}
-
-interface Order {
-  id: string;
-  orderNumber?: string;
-  customerName: string;
-  customerUsername: string;
-  customerEmail?: string;
-  status: string;
-  createdAt: string;
-  totalAmount: number;
-  total?: number;
-  totalItems: number;
-  currency?: string;
-  items: OrderItem[];
-}
-
 const PAGE_SIZE = 10;
 
 function formatPrice(amount: number, currency = "TRY") {
@@ -579,103 +554,11 @@ useEffect(() => {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-190 text-left text-sm">
-            <thead className="bg-gray-50 text-xs text-gray-500">
-              <tr>
-                <th className="px-5 py-3 font-medium">Sipariş</th>
-                <th className="px-5 py-3 font-medium">Müşteri</th>
-                <th className="px-5 py-3 font-medium">Tarih</th>
-                <th className="px-5 py-3 font-medium">Tutar</th>
-                <th className="px-5 py-3 font-medium">Durum</th>
-                <th className="px-5 py-3 text-right font-medium">Detay</th>
-              </tr>
-            </thead>
-
-            <tbody className="divide-y divide-gray-100">
-              {loading ? (
-                <tr>
-                  <td colSpan={6} className="px-5 py-12 text-center text-gray-500">
-                    Siparişler yükleniyor...
-                  </td>
-                </tr>
-              ) : paginatedOrders.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="px-5 py-12 text-center">
-                    <ShoppingBag size={30} className="mx-auto mb-3 text-gray-300" />
-                    <p className="font-medium text-gray-700">
-                      Sipariş bulunamadı
-                    </p>
-                    <p className="mt-1 text-sm text-gray-500">
-                      Arama veya filtre kriterlerinizi değiştirebilirsiniz.
-                    </p>
-                  </td>
-                </tr>
-              ) : (
-                paginatedOrders.map((order) => (
-                  <tr key={order.id} className="transition hover:bg-gray-50">
-                    <td className="px-5 py-4">
-                      <p className="font-medium text-gray-900">
-                        #{order.orderNumber ?? order.id.slice(0, 8)}
-                      </p>
-                      <p className="mt-1 text-xs text-gray-400">
-                       {order.totalItems} ürün kalemi
-                      </p>
-                    </td>
-
-                    <td className="px-5 py-4">
-                      <p className="text-gray-800">
-                       <div className="font-medium text-gray-900">
-  {order.customerName || "Müşteri"}
-</div>
-<div className="text-xs text-gray-500">
-  @{order.customerUsername}
-</div>
-                      </p>
-                      {order.customerEmail && (
-                        <p className="mt-1 text-xs text-gray-400">
-                          {order.customerEmail}
-                        </p>
-                      )}
-                    </td>
-
-                    <td className="px-5 py-4 text-gray-600">
-                      {new Date(order.createdAt).toLocaleDateString("tr-TR")}
-                    </td>
-
-                    <td className="px-5 py-4 font-medium text-gray-900">
-                      {formatPrice(
-                        order.totalAmount ?? order.totalAmount ?? 0,
-                        order.currency ?? "TRY"
-                      )}
-                    </td>
-
-                    <td className="px-5 py-4">
-                      <span
-                        className={`inline-flex border px-2.5 py-1 text-xs ${getStatusStyle(
-                          order.status
-                        )}`}
-                      >
-                        {getStatusLabel(order.status)}
-                      </span>
-                    </td>
-
-                    <td className="px-5 py-4 text-right">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedOrder(order)}
-                        className="inline-flex items-center gap-2 border border-gray-200 px-3 py-2 text-sm text-gray-700 transition hover:border-[#115E59] hover:text-[#115E59]"
-                      >
-                        <Eye size={15} />
-                        Detay
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+        <OrdersList
+          orders={paginatedOrders}
+          loading={loading}
+          onSelect={setSelectedOrder}
+        />
 
         <div className="flex flex-col justify-between gap-3 border-t border-gray-100 px-5 py-4 sm:flex-row sm:items-center">
           <p className="text-sm text-gray-500">
