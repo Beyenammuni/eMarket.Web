@@ -15,6 +15,7 @@ import BusinessProductsToolbar from "../../components/businesses/BusinessProduct
 import BusinessProductsList from "../../components/businesses/BusinessProductsList";
 import BusinessCategoriesPanel from "../../components/businesses/BusinessCategoriesPanel";
 import BusinessOrdersPanel from "../../components/businesses/BusinessOrdersPanel";
+import BusinessSubscriptionsPanel from "../../components/businesses/BusinessSubscriptionsPanel";
 import {
   getBusinessSubscriptions,
   cancelSubscription,
@@ -2343,203 +2344,22 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
 
 {/* Subscriptions */}
 {activeTab === "subscriptions" && !planFeatures?.subscriptions.management && (
-  <section className="border border-[#E7D9B9] bg-[#FFFCF5] p-8 text-center">
-    <p className="text-xs font-bold tracking-widest text-[#9B6A24]">PAZORA PRO</p>
-    <h2 className="mt-2 text-xl font-semibold text-[#173C2B]">Müşteri aboneliklerini yönetin</h2>
-    <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-[#718579]">Tekrarlayan müşteri siparişlerini görüntülemek ve yönetmek için aktif PRO aboneliği gerekir.</p>
-    <Link to="/seller-plans" className="mt-5 inline-flex bg-[#0F766E] px-5 py-3 text-sm font-semibold text-white">PRO planını incele</Link>
+  <section className="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-white p-6 text-center shadow-sm sm:p-8">
+    <p className="text-xs font-bold tracking-[0.18em] text-amber-700">PAZORA PRO</p>
+    <h2 className="mt-2 text-xl font-semibold text-slate-900">Müşteri aboneliklerini yönetin</h2>
+    <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-slate-600">Tekrarlayan müşteri siparişlerini görüntülemek ve yönetmek için aktif PRO aboneliği gerekir.</p>
+    <Link to="/seller-plans" className="mt-5 inline-flex rounded-xl bg-[#0F766E] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#115E59]">PRO planını incele</Link>
   </section>
 )}
-
 {activeTab === "subscriptions" && planFeatures?.subscriptions.management && (
-  <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-    <div>
-      <h2 className="text-lg font-semibold text-gray-900">
-        Abonelikler
-      </h2>
-
-      <p className="mt-1 text-sm text-gray-500">
-        Bu mağazanın aboneliklerini görüntüleyin.
-      </p>
-    </div>
-
-    {subscriptionsLoading && (
-      <div className="mt-6 rounded-xl bg-gray-50 px-6 py-10 text-center">
-        <p className="text-sm text-gray-500">
-          Abonelikler yükleniyor...
-        </p>
-      </div>
-    )}
-
-    {subscriptionsError &&
-      !subscriptionsLoading && (
-        <div className="mt-6 rounded-xl bg-red-50 px-6 py-4 text-center">
-          <p className="text-sm text-red-600">
-            {subscriptionsError}
-          </p>
-        </div>
-      )}
-
-    {!subscriptionsLoading &&
-      !subscriptionsError &&
-      subscriptions.length === 0 && (
-        <div className="mt-6 rounded-xl border border-dashed border-gray-300 bg-gray-50 px-6 py-10 text-center">
-          <p className="text-sm font-medium text-gray-700">
-            Henüz abonelik bulunmuyor.
-          </p>
-
-          <p className="mt-1 text-xs text-gray-500">
-            Bu mağazaya ait abonelikler burada görünecek.
-          </p>
-        </div>
-      )}
-
-    {!subscriptionsLoading &&
-      !subscriptionsError &&
-      subscriptions.length > 0 && (
-        <div className="mt-6 w-full overflow-x-auto">
-  <table className="w-full min-w-225 text-left text-sm">
-            <thead>
-              <tr className="border-b border-gray-200 text-sm text-gray-500">
-                <th className="px-4 py-3 font-medium">
-                  Abonelik
-                </th>
-
-                <th className="px-4 py-3 font-medium">
-                  Kullanıcı
-                </th>
-
-                <th className="px-4 py-3 font-medium">
-                  Durum
-                </th>
-                <th className="px-4 py-3 font-medium">
-     Sipariş Durumu
-     </th>
-                <th className="px-4 py-3 font-medium">
-                  Sonraki Teslimat
-                </th>
-
-                <th className="px-4 py-3 text-right font-medium">
-                  Ürün Sayısı
-                </th>
-                <th className="px-4 py-3 text-right font-medium">
-  İşlem
-</th>
-              </tr>
-            </thead>
-            
-            <tbody>
-              {subscriptions.map((subscription) => (
-                <tr
-                  key={subscription.id}
-                  className="border-b border-gray-100 last:border-0"
-                >
-                  <td className="px-4 py-4 text-sm font-medium text-gray-900">
-                    #{subscription.id.slice(0, 8)}
-                  </td>
-
-                  <td className="px-4 py-4">
-  <div className="text-sm font-medium text-gray-900">
-    {subscription.customerName}
-  </div>
-
-  <div className="mt-1 text-xs text-gray-500">
-    @{subscription.customerUsername}
-  </div>
-</td>
-
-                  <td className="px-4 py-4">
-                    <span
-  className={`rounded-full px-3 py-1 text-xs font-medium ${
-    subscription.status === "Active"
-      ? "bg-[#E6F4F1] text-[#0F766E]"
-      : subscription.status === "Cancelled"
-        ? "bg-red-50 text-red-700"
-        : "bg-gray-100 text-gray-700"
-  }`}
->
-  {subscription.status === "Active"
-    ? "Aktif"
-    : subscription.status === "Cancelled"
-      ? "İptal Edildi"
-      : subscription.status}
-</span>
-                  </td>
-<td className="px-4 py-4">
-  {subscription.lastGeneratedOrderId ? (
-    <span
-      className={`rounded-full px-3 py-1 text-xs font-medium ${
-        subscriptionOrderStatuses[subscription.id] === "Paid"
-          ? "bg-yellow-50 text-yellow-700"
-          : subscriptionOrderStatuses[subscription.id] === "Processing"
-            ? "bg-blue-50 text-blue-700"
-            : subscriptionOrderStatuses[subscription.id] === "Shipped"
-              ? "bg-indigo-50 text-indigo-700"
-              : subscriptionOrderStatuses[subscription.id] === "Delivered"
-                ? "bg-[#E6F4F1] text-[#0F766E]"
-                : subscriptionOrderStatuses[subscription.id] === "Cancelled"
-                  ? "bg-red-50 text-red-700"
-                  : "bg-gray-100 text-gray-700"
-      }`}
-    >
-      {subscriptionOrderStatuses[subscription.id] === "Paid"
-        ? "Ödendi"
-        : subscriptionOrderStatuses[subscription.id] === "Processing"
-          ? "İşleniyor"
-          : subscriptionOrderStatuses[subscription.id] === "Shipped"
-            ? "Kargoda"
-            : subscriptionOrderStatuses[subscription.id] === "Delivered"
-              ? "Teslim Edildi"
-              : subscriptionOrderStatuses[subscription.id] === "Cancelled"
-                ? "İptal Edildi"
-                : "Yükleniyor..."}
-    </span>
-  ) : (
-    <span className="text-sm text-gray-400">
-      Sipariş yok
-    </span>
-  )}
-</td>
-                  <td className="px-4 py-4 text-sm text-gray-600">
-  <div>
-    {new Date(
-      subscription.nextDeliveryDate
-    ).toLocaleDateString("tr-TR")}
-  </div>
-
-  <div className="mt-1 text-xs text-gray-400">
-    Teslimat günü:{" "}
-{[
-  "Pazar",
-  "Pazartesi",
-  "Salı",
-  "Çarşamba",
-  "Perşembe",
-  "Cuma",
-  "Cumartesi",
-][subscription.deliveryDay] ?? "Bilinmiyor"}
-  </div>
-</td>
-
-                  <td className="px-4 py-4 text-right text-sm text-gray-600">
-                    {subscription.items.length}
-                  </td>
-                  <td className="px-4 py-4 text-right">
-  <button
-    type="button"
-onClick={() => handleOpenSubscription(subscription)}
-    className="rounded-lg border cursor-pointer border-gray-200 px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
-  >
-    Detaylar
-  </button>
-</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-  </div>
+  <BusinessSubscriptionsPanel
+    subscriptions={subscriptions}
+    loading={subscriptionsLoading}
+    error={subscriptionsError}
+    orderStatuses={subscriptionOrderStatuses}
+    onOpenSubscription={handleOpenSubscription}
+    onRetry={loadSubscriptions}
+  />
 )}
 {isCategoryModalOpen && (
   <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
