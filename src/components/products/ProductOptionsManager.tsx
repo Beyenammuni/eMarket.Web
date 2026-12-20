@@ -20,7 +20,8 @@ interface ProductOptionsManagerProps {
   showGroupForm: boolean;
   groupSaving: boolean;
   groupError: string;
-  onGroupFormChange: (field: keyof OptionGroupFormValues, value: string | boolean) => void;
+  onGroupTextChange: (field: "name" | "minSelections" | "maxSelections", value: string) => void;
+  onGroupRequiredChange: (value: boolean) => void;
   onToggleGroupForm: () => void;
   onCancelGroupForm: () => void;
   onAddGroup: () => void;
@@ -39,7 +40,8 @@ export default function ProductOptionsManager({
   showGroupForm,
   groupSaving,
   groupError,
-  onGroupFormChange,
+  onGroupTextChange,
+  onGroupRequiredChange,
   onToggleGroupForm,
   onCancelGroupForm,
   onAddGroup,
@@ -77,7 +79,7 @@ export default function ProductOptionsManager({
               <input
                 id="option-group-name"
                 value={groupForm.name}
-                onChange={(event) => onGroupFormChange("name", event.target.value)}
+                onChange={(event) => onGroupTextChange("name", event.target.value)}
                 placeholder="Örn. Beden, Renk, Ekstralar"
                 className="h-11 w-full rounded-lg border border-[#DCE8DF] bg-white px-3 text-sm outline-none transition focus:border-[#176B45] focus:ring-2 focus:ring-[#176B45]/10"
               />
@@ -92,7 +94,7 @@ export default function ProductOptionsManager({
                 type="number"
                 min="0"
                 value={groupForm.minSelections}
-                onChange={(event) => onGroupFormChange("minSelections", event.target.value)}
+                onChange={(event) => onGroupTextChange("minSelections", event.target.value)}
                 className="h-11 w-full rounded-lg border border-[#DCE8DF] bg-white px-3 text-sm outline-none transition focus:border-[#176B45]"
               />
             </div>
@@ -106,7 +108,7 @@ export default function ProductOptionsManager({
                 type="number"
                 min="1"
                 value={groupForm.maxSelections}
-                onChange={(event) => onGroupFormChange("maxSelections", event.target.value)}
+                onChange={(event) => onGroupTextChange("maxSelections", event.target.value)}
                 className="h-11 w-full rounded-lg border border-[#DCE8DF] bg-white px-3 text-sm outline-none transition focus:border-[#176B45]"
               />
             </div>
@@ -115,7 +117,7 @@ export default function ProductOptionsManager({
               <input
                 type="checkbox"
                 checked={groupForm.isRequired}
-                onChange={(event) => onGroupFormChange("isRequired", event.target.checked)}
+                onChange={(event) => onGroupRequiredChange(event.target.checked)}
                 className="h-4 w-4 accent-[#176B45]"
               />
               Bu grup zorunlu olarak seçilmeli
