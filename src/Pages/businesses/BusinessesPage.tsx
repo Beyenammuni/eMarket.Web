@@ -236,7 +236,7 @@ const handleCreateBusiness = async (
   }
 
   return (
-    <div className="mx-auto max-w-[1440px] space-y-7">
+    <div className="pazora-workspace pazora-businesses-page mx-auto max-w-[1440px] space-y-7">
       {/* Page Header */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>

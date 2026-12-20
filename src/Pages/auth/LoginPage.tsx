@@ -108,7 +108,7 @@ async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
 }
 
   return (
-    <main className="min-h-screen bg-[#f7f9f6] text-gray-900">
+    <main className="pazora-auth-page pazora-auth-login min-h-screen bg-[#f7f9f6] text-gray-900">
       <header className="mx-auto flex h-20 max-w-7xl items-center justify-between px-5 sm:px-8">
        <Link to="/" aria-label="Pazora ana sayfa" className="inline-flex">
   <PazoraLogo />

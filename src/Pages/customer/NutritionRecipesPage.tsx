@@ -61,7 +61,7 @@ export default function NutritionRecipesPage() {
     setShoppingList(await getWeeklyMealPlanShoppingList(planId.trim()));
   }, "Alışveriş listesi hazır.");
 
-  return <main className="mx-auto max-w-5xl space-y-6">
+  return <main className="pazora-nutrition-recipes mx-auto max-w-5xl space-y-6">
     <header><h1 className="text-2xl font-bold text-gray-900">Tarifler ve Haftalık Yemek Planı</h1><p className="mt-2 text-sm text-gray-500">Tariflerinizi katalog ürünlerine bağlayarak haftalık plan oluşturun. Tarif ve plan güvenlik kontrolleri Backend tarafından uygulanır.</p></header>
     {error && <p role="alert" className="border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
     {notice && <p role="status" className="border border-green-200 bg-green-50 p-3 text-sm text-green-700">{notice}</p>}

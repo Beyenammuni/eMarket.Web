@@ -289,7 +289,7 @@ async function openAddressPicker() {
 }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#f7f7f8] text-gray-900">
+    <div className="pazora-storefront flex min-h-screen flex-col bg-[#f7f7f8] text-gray-900">
       {/* Top bar */}
       <div className="hidden bg-[#111C2C] text-white sm:block">
         <div className="mx-auto flex h-9 max-w-360 items-center justify-between px-4 text-xs sm:px-6 lg:px-8">
@@ -784,7 +784,7 @@ className={`flex w-full items-start gap-3 rounded-xl border p-4 text-left transi
 
 
       {/* Page content */}
-<main className="mx-auto w-full max-w-360 flex-1 px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:py-8 lg:pb-10">
+<main className="pazora-storefront-content mx-auto w-full max-w-360 flex-1 px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:py-8 lg:pb-10">
           <Outlet />
       </main>
 <StorefrontFooter />

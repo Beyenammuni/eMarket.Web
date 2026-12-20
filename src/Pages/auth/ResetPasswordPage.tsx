@@ -78,7 +78,7 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f7f9f6] text-gray-900">
+    <div className="pazora-auth-page pazora-auth-recovery min-h-screen bg-[#f7f9f6] text-gray-900">
       <header className="mx-auto flex h-20 max-w-7xl items-center justify-between px-5 sm:px-8">
         <Link to="/" aria-label="Pazora ana sayfa">
           <PazoraLogo />
@@ -93,7 +93,7 @@ export default function ResetPasswordPage() {
         </Link>
       </header>
 
-      <main className="mx-auto grid max-w-7xl items-center gap-10 px-5 pb-12 pt-4 sm:px-8 lg:min-h-[calc(100vh-80px)] lg:grid-cols-2 lg:gap-16 lg:py-12">
+      <main className="pazora-auth-content mx-auto grid max-w-7xl items-center gap-10 px-5 pb-12 pt-4 sm:px-8 lg:min-h-[calc(100vh-80px)] lg:grid-cols-2 lg:gap-16 lg:py-12">
         <section className="hidden lg:block">
           <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-green-100 bg-white px-4 py-2 text-sm font-medium text-green-700">
             <ShieldCheck size={17} />
