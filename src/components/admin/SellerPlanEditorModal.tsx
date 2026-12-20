@@ -28,6 +28,14 @@ export default function SellerPlanEditorModal({
   onDurationDaysChange,
   onActiveChange,
 }: SellerPlanEditorModalProps) {
+  const validationError = !form.name.trim()
+    ? "Plan adı boş bırakılamaz."
+    : !Number.isFinite(form.price) || form.price < 0
+      ? "Fiyat geçerli ve negatif olmayan bir sayı olmalıdır."
+      : !Number.isInteger(form.durationDays) || form.durationDays < 0
+        ? "Abonelik süresi negatif olmayan tam gün olmalıdır."
+        : null;
+
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm" role="presentation">
       <div
@@ -117,7 +125,13 @@ export default function SellerPlanEditorModal({
           </label>
         </div>
 
-        <div className="flex justify-end gap-3 border-t border-gray-200 bg-gray-50 px-6 py-4">
+        {validationError && (
+          <p role="alert" className="mx-6 mb-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            {validationError}
+          </p>
+        )}
+
+        <div className="flex flex-col-reverse gap-2 border-t border-gray-200 bg-gray-50 px-6 py-4 sm:flex-row sm:justify-end sm:gap-3">
           <button
             type="button"
             onClick={onClose}
@@ -129,7 +143,7 @@ export default function SellerPlanEditorModal({
           <button
             type="button"
             onClick={onSave}
-            disabled={saving || !form.name.trim() || form.price < 0 || form.durationDays < 0}
+            disabled={saving || validationError !== null}
             className="rounded-xl bg-green-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {saving ? "Kaydediliyor..." : "Değişiklikleri Kaydet"}
