@@ -107,3 +107,54 @@ main :where(input, select, textarea):focus {
 main :where(button[class*="bg-\\[\\#0F766E\\]"], a[class*="bg-\\[\\#0F766E\\]"]) {
   box-shadow: 0 4px 12px rgba(15, 118, 110, .14);
 }
+
+/* Seller module pages: consistent surfaces, spacing and controls */
+.pazora-workspace {
+  color: #17212b;
+}
+.pazora-workspace > div:first-child h1 {
+  color: #14232d;
+  font-size: clamp(1.45rem, 2vw, 1.8rem);
+  font-weight: 750;
+  letter-spacing: -.04em;
+}
+.pazora-workspace > div:first-child > div > p,
+.pazora-workspace > div:first-child > p {
+  color: #718096;
+}
+.pazora-workspace :where(.border.border-gray-200.bg-white, .border.border-gray-100.bg-white) {
+  border-color: #e4e9ef;
+  border-radius: 15px;
+  box-shadow: 0 7px 24px rgba(17, 28, 44, .045);
+}
+.pazora-workspace :where(button, select, input, textarea) {
+  border-radius: 10px;
+}
+.pazora-workspace :where(button:not(:disabled)) {
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+.pazora-workspace :where(button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible) {
+  outline: 3px solid rgba(15, 118, 110, .22);
+  outline-offset: 2px;
+}
+.pazora-workspace :where(table thead) {
+  background: #f7f9fb;
+}
+.pazora-workspace :where(table th) {
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+.pazora-workspace :where(table tbody tr) {
+  transition: background-color .15s ease;
+}
+.pazora-workspace :where(table tbody tr:hover) {
+  background: #f8fbfa;
+}
+@media (max-width: 640px) {
+  .pazora-workspace { padding-bottom: 1.5rem; }
+  .pazora-workspace :where(table) { min-width: 680px; }
+}
+
