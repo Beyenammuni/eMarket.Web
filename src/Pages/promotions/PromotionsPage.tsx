@@ -401,7 +401,7 @@ const handleClosePromotionForm = () => {
 };
 
   return (
-    <div className="space-y-6">
+    <div className="pazora-workspace space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-bold text-[#173C2B]">
