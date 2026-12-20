@@ -246,34 +246,6 @@ export async function getSellerPlanSubscriptionHistory(
   );
   return response.data;
 }
-export interface B2BCommissionPolicy {
-  id: string;
-  rate: number;
-  effectiveFromUtc: string;
-  createdAtUtc: string;
-  createdByUserId: string;
-}
-
-export async function getB2BCommissionPolicy(): Promise<B2BCommissionPolicy | null> {
-  try {
-    const response = await apiClient.get<B2BCommissionPolicy>(
-      "/api/admin/marketplace/b2b-commission-policy"
-    );
-    return response.data;
-  } catch (error: any) {
-    if (error.response?.status === 404) return null;
-    throw error;
-  }
-}
-
-export async function updateB2BCommissionPolicy(rate: number): Promise<B2BCommissionPolicy> {
-  const response = await apiClient.put<B2BCommissionPolicy>(
-    "/api/admin/marketplace/b2b-commission-policy",
-    { rate }
-  );
-  return response.data;
-}
-
 export interface PlatformRevenueCategorySummary {
   category: string;
   currency: string;
@@ -555,6 +527,80 @@ export async function getIyzicoSettlementBatch(
 ): Promise<IyzicoSettlementBatchDetail> {
   const response = await apiClient.get<IyzicoSettlementBatchDetail>(
     `/api/admin/revenue/settlements/${batchId}`
+  );
+  return response.data;
+}
+
+
+export interface CreateSellerPlanRequest {
+  code: string;
+  name: string;
+  price: number;
+  durationDays: number;
+  currency: string;
+}
+
+export async function createSellerPlan(request: CreateSellerPlanRequest): Promise<{ id: string }> {
+  const response = await apiClient.post<{ id: string }>("/api/admin/seller-plans/", request);
+  return response.data;
+}
+
+export async function approveBusiness(businessId: string): Promise<void> {
+  await apiClient.post(`/api/admin/businesses/${businessId}/approve`);
+}
+
+export async function closeBusiness(businessId: string): Promise<void> {
+  await apiClient.post(`/api/admin/businesses/${businessId}/close`);
+}
+
+
+export interface B2BCommissionPolicy {
+  id: string;
+  rate: number;
+  effectiveFromUtc: string;
+  createdAtUtc: string;
+  createdByUserId: string;
+}
+
+export async function getB2BCommissionPolicy(): Promise<B2BCommissionPolicy | null> {
+  try {
+    const response = await apiClient.get<B2BCommissionPolicy>("/api/admin/marketplace/b2b-commission-policy");
+    return response.data;
+  } catch (error: any) {
+    if (error.response?.status === 404) return null;
+    throw error;
+  }
+}
+
+export async function updateB2BCommissionPolicy(rate: number): Promise<B2BCommissionPolicy> {
+  const response = await apiClient.put<B2BCommissionPolicy>("/api/admin/marketplace/b2b-commission-policy", { rate });
+  return response.data;
+}
+
+
+export interface PendingBusinessListItem {
+  id: string;
+  name: string;
+  typeId: number;
+  typeName: string;
+  createdAt: string;
+  isApproved: boolean;
+}
+
+export interface PendingBusinessesResponse {
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  items: PendingBusinessListItem[];
+}
+
+export async function getPendingBusinesses(
+  page = 1,
+  pageSize = 20
+): Promise<PendingBusinessesResponse> {
+  const response = await apiClient.get<PendingBusinessesResponse>(
+    "/api/admin/businesses/pending",
+    { params: { page, pageSize } }
   );
   return response.data;
 }

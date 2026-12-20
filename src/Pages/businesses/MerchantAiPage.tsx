@@ -68,7 +68,7 @@ export default function MerchantAiPage() {
   if (loadingBusinesses) return <div className="flex min-h-72 items-center justify-center text-sm text-[#718579]">Mağazalarınız yükleniyor…</div>;
 
   return (
-    <div className="mx-auto max-w-7xl space-y-7">
+    <div className="pazora-workspace mx-auto max-w-7xl space-y-7">
       <header className="flex flex-col gap-5 border-b border-[#E2EAE4] pb-6 xl:flex-row xl:items-end xl:justify-between">
         <div>
           <p className="flex items-center gap-2 text-xs font-bold tracking-[0.18em] text-[#27805A]"><Sparkles size={14}/> PAZORA INTELLIGENCE</p>

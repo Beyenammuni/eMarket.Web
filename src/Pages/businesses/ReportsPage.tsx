@@ -549,13 +549,13 @@ doc.setFont("NotoSans");
       body: summaryRows,
       theme: "grid",
       styles: {
-        font: "Arial",
+        font: "NotoSans",
         fontStyle: "normal",
         fontSize: 10,
         cellPadding: 4,
       },
       headStyles: {
-        font: "Arial",
+        font: "NotoSans",
         fontStyle: "normal",
         fillColor: [5, 150, 105],
         textColor: 255,
@@ -567,7 +567,7 @@ doc.setFont("NotoSans");
       const finalY =
         (doc as any).lastAutoTable?.finalY ?? 100;
 
-      doc.setFont("Arial");
+      doc.setFont("NotoSans");
       doc.setFontSize(13);
       doc.text("Gunluk Satis Detaylari", 14, finalY + 12);
 
@@ -589,13 +589,13 @@ doc.setFont("NotoSans");
         ]),
         theme: "striped",
         styles: {
-          font: "Arial",
+          font: "NotoSans",
           fontStyle: "normal",
           fontSize: 8,
           cellPadding: 3,
         },
         headStyles: {
-          font: "Arial",
+          font: "NotoSans",
           fontStyle: "normal",
           fillColor: [31, 41, 55],
           textColor: 255,
@@ -608,7 +608,7 @@ doc.setFont("NotoSans");
 
     for (let page = 1; page <= pageCount; page++) {
       doc.setPage(page);
-      doc.setFont("Arial");
+      doc.setFont("NotoSans");
       doc.setFontSize(8);
       doc.text(
         `Pazora | Sayfa ${page} / ${pageCount}`,
@@ -628,7 +628,7 @@ doc.setFont("NotoSans");
   // ------------------------------------------------
 
   return (
-    <div className="space-y-7 pb-10">
+    <div className="pazora-workspace space-y-7 pb-10">
 
       {/* Header */}
 
@@ -649,12 +649,12 @@ doc.setFont("NotoSans");
     </p>
   </div>
 
-<div className="flex flex-wrap items-center gap-3">
+<div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
   <button
     type="button"
     onClick={handleExportPdf}
     disabled={loading || (!advancedReport && !performanceReport)}
-    className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
+    className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 sm:w-auto text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
   >
     <Download size={17} />
     PDF Olarak İndir
@@ -664,7 +664,7 @@ doc.setFont("NotoSans");
     type="button"
     onClick={handleExportExcel}
     disabled={loading || (!advancedReport && !performanceReport)}
-    className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-white px-5 text-sm font-semibold text-emerald-700 shadow-sm transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-50"
+    className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-white px-5 text-sm font-semibold text-emerald-700 shadow-sm transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-50"
     >
     <FileSpreadsheet size={17} />
     Excel Olarak İndir

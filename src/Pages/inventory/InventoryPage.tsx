@@ -3,8 +3,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   Boxes,
-  Minus,
-  Plus,
   RefreshCw,
   Search,
   X,
@@ -28,6 +26,8 @@ import {
   type PazoraProducerOffer,
 } from "../../api/pazora-decision.api";
 import { getAdvancedInventory, type AdvancedInventoryResponse } from "../../api/advanced-inventory.api";
+import InventoryProductsList from "../../components/inventory/InventoryProductsList";
+import StockAdjustmentDialog from "../../components/inventory/StockAdjustmentDialog";
 import {
   addProductStock,
   getProducts,
@@ -401,7 +401,7 @@ useEffect(() => {
   }
 
   return (
-    <div className="min-h-full space-y-6 bg-gray-50/50 p-4 sm:p-6 lg:p-8">
+    <div className="pazora-workspace min-h-full space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <p className="text-sm text-gray-500">Mağaza yönetimi / Stok</p>
@@ -749,133 +749,25 @@ useEffect(() => {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-175 text-left text-sm">
-            <thead className="bg-gray-50 text-xs text-gray-500">
-              <tr>
-                <th className="px-5 py-3 font-medium">Ürün</th>
-                <th className="px-5 py-3 font-medium">SKU / Ürün ID</th>
-                <th className="px-5 py-3 font-medium">Mevcut stok</th>
-                <th className="px-5 py-3 font-medium">Durum</th>
-                <th className="px-5 py-3 text-right font-medium">İşlemler</th>
-              </tr>
-            </thead>
-
-            <tbody className="divide-y divide-gray-100">
-              {loading ? (
-                <tr>
-                  <td colSpan={5} className="px-5 py-12 text-center text-gray-500">
-                    Stok bilgileri yükleniyor...
-                  </td>
-                </tr>
-              ) : filteredProducts.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="px-5 py-12 text-center">
-                    <Boxes size={30} className="mx-auto mb-3 text-gray-300" />
-                    <p className="font-medium text-gray-700">
-                      {search ? "Ürün bulunamadı" : "Henüz ürün yok"}
-                    </p>
-                    <p className="mt-1 text-sm text-gray-500">
-                      {search
-                        ? "Farklı bir ürün adı deneyin."
-                        : "Ürün eklediğinizde stoklarınız burada görünecek."}
-                    </p>
-                  </td>
-                </tr>
-              ) : (
-                filteredProducts.map((product) => (
-                  <tr key={product.id} className="transition hover:bg-gray-50">
-                    <td className="px-5 py-4">
-                      <div className="flex items-center gap-3">
-                        {product.imageUrl ? (
-                          <img
-                            src={product.imageUrl}
-                            alt={product.name}
-                            className="h-11 w-11 border border-gray-100 object-cover"
-                          />
-                        ) : (
-                          <div className="flex h-11 w-11 items-center justify-center bg-gray-100 text-gray-400">
-                            <Boxes size={19} />
-                          </div>
-                        )}
-                        <div>
-                          <p className="font-medium text-gray-900">
-                            {product.name}
-                          </p>
-                          <p className="mt-1 text-xs text-gray-400">
-                            {product.id.slice(0, 8)}
-                          </p>
-                        </div>
-                      </div>
-                    </td>
-
-                    <td className="px-5 py-4 text-gray-500">
-                      {product.id.slice(0, 8)}
-                    </td>
-
-                    <td className="px-5 py-4">
-                      <span className="font-semibold text-gray-900">
-                        {product.stockQuantity}
-                      </span>
-                      <span className="ml-1 text-xs text-gray-500">adet</span>
-                    </td>
-
-                    <td className="px-5 py-4">
-                      {product.stockQuantity === 0 ? (
-                        <span className="border border-red-200 bg-red-50 px-2.5 py-1 text-xs text-red-700">
-                          Tükendi
-                        </span>
-                      ) : product.stockQuantity <= 5 ? (
-                        <span className="border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs text-amber-700">
-                          Düşük stok
-                        </span>
-                      ) : (
-                        <span className="border border-[#B9DCD5] bg-[#E6F4F1] px-2.5 py-1 text-xs text-[#115E59]">
-                          Stokta
-                        </span>
-                      )}
-                    </td>
-
-                    <td className="px-5 py-4">
-                      <div className="flex justify-end gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedProduct(product);
-                            setOperation("add");
-                            setQuantity("1");
-                            setError("");
-                            setNotice("");
-                          }}
-                          className="inline-flex items-center gap-1.5 border border-[#B9DCD5] px-3 py-2 text-xs font-medium text-[#115E59] transition hover:bg-[#E6F4F1]"
-                        >
-                          <Plus size={14} />
-                          Stok ekle
-                        </button>
-
-                        <button
-                          type="button"
-                          disabled={product.stockQuantity <= 0}
-                          onClick={() => {
-                            setSelectedProduct(product);
-                            setOperation("remove");
-                            setQuantity("1");
-                            setError("");
-                            setNotice("");
-                          }}
-                          className="inline-flex items-center gap-1.5 border border-gray-200 px-3 py-2 text-xs font-medium text-gray-700 transition hover:border-red-300 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                          <Minus size={14} />
-                          Azalt
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+        <InventoryProductsList
+          products={filteredProducts}
+          loading={loading}
+          search={search}
+          onAddStock={(product) => {
+            setSelectedProduct(product);
+            setOperation("add");
+            setQuantity("1");
+            setError("");
+            setNotice("");
+          }}
+          onRemoveStock={(product) => {
+            setSelectedProduct(product);
+            setOperation("remove");
+            setQuantity("1");
+            setError("");
+            setNotice("");
+          }}
+        />
 
         <div className="flex flex-col justify-between gap-3 border-t border-gray-100 px-5 py-4 sm:flex-row sm:items-center">
           <p className="text-sm text-gray-500">
@@ -911,109 +803,16 @@ useEffect(() => {
         </div>
       </div>
 
-      {selectedProduct && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-          onClick={() => !saving && setSelectedProduct(null)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="stock-dialog-title"
-            className="w-full max-w-md border border-gray-200 bg-white p-6 shadow-xl"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h2
-                  id="stock-dialog-title"
-                  className="text-lg font-semibold text-gray-900"
-                >
-                  {operation === "add" ? "Stok ekle" : "Stok azalt"}
-                </h2>
-                <p className="mt-1 text-sm text-gray-500">
-                  {selectedProduct.name}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => setSelectedProduct(null)}
-                className="text-gray-400 hover:text-gray-700 disabled:opacity-50"
-                aria-label="Kapat"
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            <div className="mt-5 border border-gray-100 bg-gray-50 p-4">
-              <p className="text-sm text-gray-500">Mevcut stok</p>
-              <p className="mt-1 text-2xl font-semibold text-gray-900">
-                {selectedProduct.stockQuantity} adet
-              </p>
-            </div>
-
-            <form
-              className="mt-5 space-y-4"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void handleStockUpdate();
-              }}
-            >
-              <div>
-                <label className="mb-1.5 block text-sm font-medium text-gray-700">
-                  {operation === "add" ? "Eklenecek miktar" : "Çıkarılacak miktar"}
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  step="1"
-                  required
-                  value={quantity}
-                  onChange={(event) => setQuantity(event.target.value)}
-                  className="w-full border border-gray-200 px-3 py-3 text-sm outline-none focus:border-[#115E59]"
-                />
-              </div>
-
-              <div className="flex items-center justify-between border-t border-gray-100 pt-4">
-                <span className="text-sm text-gray-500">Yeni stok</span>
-                <span className="text-lg font-semibold text-gray-900">
-                  {Math.max(
-                    0,
-                    selectedProduct.stockQuantity +
-                      (operation === "add" ? 1 : -1) * (Number(quantity) || 0)
-                  )}{" "}
-                  adet
-                </span>
-              </div>
-
-              <div className="flex gap-3 pt-2">
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="flex-1 bg-[#115E59] px-4 py-3 text-sm font-medium text-white transition hover:bg-[#134E4A] disabled:opacity-50"
-                >
-                  {saving
-                    ? "Kaydediliyor..."
-                    : operation === "add"
-                      ? "Stoku artır"
-                      : "Stoku azalt"}
-                </button>
-
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={() => setSelectedProduct(null)}
-                  className="border border-gray-200 px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50"
-                >
-                  İptal
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <StockAdjustmentDialog
+        product={selectedProduct}
+        operation={operation}
+        quantity={quantity}
+        saving={saving}
+        error={error}
+        onQuantityChange={setQuantity}
+        onClose={() => setSelectedProduct(null)}
+        onSubmit={() => void handleStockUpdate()}
+      />
     </div>
   );
 }

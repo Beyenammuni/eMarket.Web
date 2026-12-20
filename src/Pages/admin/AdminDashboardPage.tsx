@@ -10,15 +10,16 @@ import {
   AlertCircle,
   CheckCircle2,
   Truck,
+  Percent,
   Info,
-  Pencil,
   UserCheck,
-  X,
+  Plus,
 } from "lucide-react";
-import { useEffect, useState, type ComponentType } from "react";
+import { useEffect, useState } from "react";
 import {
   getAdminDashboard,
    getSellerPlans,
+  createSellerPlan,
   getSellerPlanSubscriptions,
   getSellerPlanPayments,
   updateSellerPlan,
@@ -26,9 +27,6 @@ import {
   type SellerPlanSubscription,
   type SellerPlanPayment,
   type AdminDashboardResponse,
-  getB2BCommissionPolicy,
-  updateB2BCommissionPolicy,
-  type B2BCommissionPolicy,
   getPlatformRevenueSummary,
   type PlatformRevenueSummary,
   getB2BRefundManagement,
@@ -48,16 +46,16 @@ import {
   type IyzicoSettlementBatchSummary,
   getIyzicoSettlementBatch,
   type IyzicoSettlementBatchDetail,
+  getB2BCommissionPolicy,
+  updateB2BCommissionPolicy,
+  type B2BCommissionPolicy,
 } from "../../api/admin-dashboard.api";
 import PazoraLogo from "../../components/brand/PazoraLogo";
-
-interface DashboardStat {
-  title: string;
-  value: string;
-  change: string;
-  icon: ComponentType<{ size?: number; className?: string }>;
-  color: string;
-}
+import AdminPlatformMetrics, { type DashboardStat } from "../../components/admin/AdminPlatformMetrics";
+import SellerPlanEditorModal from "../../components/admin/SellerPlanEditorModal";
+import SellerPlanCard from "../../components/admin/SellerPlanCard";
+import SellerPlanCreateModal, { type SellerPlanCreateFormValues } from "../../components/admin/SellerPlanCreateModal";
+import AdminPendingBusinessesPanel from "../../components/admin/AdminPendingBusinessesPanel";
 
 export default function AdminDashboardPage() {
   const [dashboard, setDashboard] =
@@ -65,6 +63,10 @@ export default function AdminDashboardPage() {
     const [sellerPlans, setSellerPlans] = useState<SellerPlan[]>([]);
     const [editingSellerPlan, setEditingSellerPlan] =
   useState<SellerPlan | null>(null);
+const [showCreateSellerPlan, setShowCreateSellerPlan] = useState(false);
+const [creatingSellerPlan, setCreatingSellerPlan] = useState(false);
+const [createSellerPlanError, setCreateSellerPlanError] = useState<string | null>(null);
+const [newSellerPlanForm, setNewSellerPlanForm] = useState<SellerPlanCreateFormValues>({ code: "", name: "", price: 0, durationDays: 0, currency: "TRY" });
 
 const [sellerPlanForm, setSellerPlanForm] = useState({
   name: "",
@@ -79,12 +81,6 @@ const [sellerPayments, setSellerPayments] =
   useState<SellerPlanPayment[]>([]);
 const [sellerPlansLoading, setSellerPlansLoading] = useState(true);
 const [sellerPlansError, setSellerPlansError] = useState<string | null>(null);
-const [b2bPolicy, setB2bPolicy] = useState<B2BCommissionPolicy | null>(null);
-const [b2bRateInput, setB2bRateInput] = useState("");
-const [b2bPolicyLoading, setB2bPolicyLoading] = useState(true);
-const [b2bPolicySaving, setB2bPolicySaving] = useState(false);
-const [b2bPolicyError, setB2bPolicyError] = useState<string | null>(null);
-const [b2bPolicyNotice, setB2bPolicyNotice] = useState<string | null>(null);
 const [platformRevenue, setPlatformRevenue] = useState<PlatformRevenueSummary | null>(null);
 const [platformRevenueLoading, setPlatformRevenueLoading] = useState(true);
 const [platformRevenueError, setPlatformRevenueError] = useState<string | null>(null);
@@ -119,6 +115,12 @@ const [bankMatchBusyId, setBankMatchBusyId] = useState<string | null>(null);
 const [expandedSettlementBatchId, setExpandedSettlementBatchId] = useState<string | null>(null);
 const [settlementDetails, setSettlementDetails] = useState<Record<string, IyzicoSettlementBatchDetail>>({});
 const [settlementDetailLoadingId, setSettlementDetailLoadingId] = useState<string | null>(null);
+const [b2bCommissionPolicy, setB2bCommissionPolicy] = useState<B2BCommissionPolicy | null>(null);
+const [b2bCommissionRate, setB2bCommissionRate] = useState("0");
+const [b2bCommissionLoading, setB2bCommissionLoading] = useState(true);
+const [b2bCommissionSaving, setB2bCommissionSaving] = useState(false);
+const [b2bCommissionError, setB2bCommissionError] = useState<string | null>(null);
+const [b2bCommissionNotice, setB2bCommissionNotice] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -195,22 +197,22 @@ useEffect(() => {
   let cancelled = false;
   async function loadB2BCommissionPolicy() {
     try {
-      setB2bPolicyLoading(true);
+      setB2bCommissionLoading(true);
+      setB2bCommissionError(null);
       const policy = await getB2BCommissionPolicy();
       if (!cancelled) {
-        setB2bPolicy(policy);
-        setB2bRateInput(policy ? String(policy.rate) : "");
+        setB2bCommissionPolicy(policy);
+        if (policy) setB2bCommissionRate(String(policy.rate));
       }
     } catch {
-      if (!cancelled) setB2bPolicyError("B2B komisyon politikası yüklenemedi.");
+      if (!cancelled) setB2bCommissionError("B2B komisyon politikası yüklenemedi. Yönetici erişiminizi ve API bağlantısını kontrol edin.");
     } finally {
-      if (!cancelled) setB2bPolicyLoading(false);
+      if (!cancelled) setB2bCommissionLoading(false);
     }
   }
   void loadB2BCommissionPolicy();
   return () => { cancelled = true; };
 }, []);
-
 
 useEffect(() => {
   let cancelled = false;
@@ -303,27 +305,6 @@ useEffect(() => {
   void loadB2BRefundManagement();
   return () => { cancelled = true; };
 }, []);
-
-const handleSaveB2BCommissionPolicy = async () => {
-  const rate = Number(b2bRateInput);
-  if (!Number.isFinite(rate) || rate < 0 || rate > 100) {
-    setB2bPolicyError("Komisyon oranı 0 ile 100 arasında olmalıdır.");
-    return;
-  }
-  setB2bPolicySaving(true);
-  setB2bPolicyError(null);
-  setB2bPolicyNotice(null);
-  try {
-    const policy = await updateB2BCommissionPolicy(rate);
-    setB2bPolicy(policy);
-    setB2bRateInput(String(policy.rate));
-    setB2bPolicyNotice("Yeni B2B komisyon politikası kaydedildi. Önceki siparişlerin oranı değişmedi.");
-  } catch {
-    setB2bPolicyError("B2B komisyon oranı kaydedilemedi.");
-  } finally {
-    setB2bPolicySaving(false);
-  }
-};
 
   const formatCurrency = (amount: number) =>
     amount.toLocaleString("tr-TR", {
@@ -666,8 +647,62 @@ const handleToggleSettlementDetails = async (batchId: string) => {
   }
 };
 
+
+const handleCreateSellerPlan = async () => {
+  if (creatingSellerPlan) return;
+  const request = {
+    code: newSellerPlanForm.code.trim().toUpperCase(),
+    name: newSellerPlanForm.name.trim(),
+    price: newSellerPlanForm.price,
+    durationDays: newSellerPlanForm.durationDays,
+    currency: newSellerPlanForm.currency.trim().toUpperCase(),
+  };
+
+  if (
+    !request.code ||
+    !/^[A-Z0-9_-]+$/.test(request.code) ||
+    !request.name ||
+    !Number.isFinite(request.price) ||
+    request.price < 0 ||
+    !Number.isInteger(request.durationDays) ||
+    request.durationDays < 0 ||
+    !/^[A-Z]{3}$/.test(request.currency)
+  ) {
+    setCreateSellerPlanError("Plan kodu, adı, fiyatı, süresi veya para birimi geçersiz.");
+    return;
+  }
+
+  setCreatingSellerPlan(true);
+  setCreateSellerPlanError(null);
+  try {
+    await createSellerPlan(request);
+    const updatedPlans = await getSellerPlans();
+    setSellerPlans(updatedPlans);
+    setShowCreateSellerPlan(false);
+    setNewSellerPlanForm({ code: "", name: "", price: 0, durationDays: 0, currency: "TRY" });
+  } catch (error: any) {
+    setCreateSellerPlanError(
+      error.response?.data?.message ?? "Yeni abonelik planı oluşturulamadı. Plan kodunun daha önce kullanılmadığını kontrol edin."
+    );
+  } finally {
+    setCreatingSellerPlan(false);
+  }
+};
+
 const handleSaveSellerPlan = async () => {
   if (!editingSellerPlan || savingSellerPlan) return;
+
+  const normalizedName = sellerPlanForm.name.trim();
+  if (
+    !normalizedName ||
+    !Number.isFinite(sellerPlanForm.price) ||
+    sellerPlanForm.price < 0 ||
+    !Number.isInteger(sellerPlanForm.durationDays) ||
+    sellerPlanForm.durationDays < 0
+  ) {
+    setSellerPlansError("Plan adı zorunludur; fiyat geçerli ve negatif olmayan bir sayı, abonelik süresi ise negatif olmayan tam gün olmalıdır.");
+    return;
+  }
 
   setSavingSellerPlan(true);
   setSellerPlansError(null);
@@ -676,6 +711,7 @@ const handleSaveSellerPlan = async () => {
     await updateSellerPlan({
       id: editingSellerPlan.id,
       ...sellerPlanForm,
+      name: normalizedName,
     });
 
     const updatedPlans = await getSellerPlans();
@@ -688,8 +724,29 @@ const handleSaveSellerPlan = async () => {
   }
 };
 
+const handleSaveB2BCommissionPolicy = async () => {
+  const rate = Number(b2bCommissionRate);
+  if (!b2bCommissionRate.trim() || !Number.isFinite(rate) || rate < 0 || rate > 100) {
+    setB2bCommissionError("Komisyon oranı 0 ile 100 arasında geçerli bir sayı olmalıdır.");
+    return;
+  }
+  setB2bCommissionSaving(true);
+  setB2bCommissionError(null);
+  setB2bCommissionNotice(null);
+  try {
+    const updated = await updateB2BCommissionPolicy(rate);
+    setB2bCommissionPolicy(updated);
+    setB2bCommissionRate(String(updated.rate));
+    setB2bCommissionNotice("B2B komisyon politikası başarıyla güncellendi. Yeni oran yeni siparişlerde uygulanacaktır.");
+  } catch {
+    setB2bCommissionError("Komisyon politikası kaydedilemedi. Değişikliğin uygulanıp uygulanmadığını kontrol etmeden isteği tekrar göndermeyin.");
+  } finally {
+    setB2bCommissionSaving(false);
+  }
+};
+
 return (
-  <div className="min-w-0 space-y-8 bg-[#f8faf8] p-4 text-gray-900 sm:p-6 xl:p-8">
+  <div className="pazora-workspace min-w-0 space-y-8 bg-[#f8faf8] p-4 text-gray-900 sm:p-6 xl:p-8">
     {/* Header */}
     <header className="flex flex-col justify-between gap-5 border-b border-gray-200 pb-6 sm:flex-row sm:items-center">
       <div className="flex items-center gap-4">
@@ -755,56 +812,25 @@ return (
     </section>
 
 
+    <AdminPendingBusinessesPanel />
+
     {/* B2B commission policy */}
-    <section className="border border-gray-200 bg-white p-5 sm:p-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="max-w-2xl">
-          <div className="flex items-center gap-2">
-            <Truck size={19} className="text-green-700" />
-            <h2 className="text-lg font-semibold text-gray-950">B2B tedarik komisyonu</h2>
-          </div>
-          <p className="mt-2 text-sm leading-6 text-gray-500">
-            Tedarikçi ile mağaza arasındaki yeni satın alma siparişlerine uygulanacak platform komisyonunu belirleyin.
-            Her sipariş kullanılan oranı ve politika sürümünü saklar; bu değişiklik geçmiş siparişleri etkilemez.
-          </p>
-          <p className="mt-2 text-xs text-amber-700">
-            Komisyon tutarı, teslim alınan ürünler üzerinden hesaplanır. Ödeme doğrulanmadan platform geliri olarak kabul edilmez.
-          </p>
+    <section className="space-y-5 border border-gray-200 bg-white p-5 sm:p-6" aria-labelledby="b2b-commission-title">
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+        <div>
+          <div className="flex items-center gap-2"><Percent size={19} className="text-green-700" /><h2 id="b2b-commission-title" className="text-lg font-semibold text-gray-950">B2B tedarik komisyonu</h2></div>
+          <p className="mt-1 max-w-2xl text-sm leading-6 text-gray-500">Tedarikçi ve mağaza arasındaki B2B siparişlerde uygulanacak platform komisyon oranını yönetin. Yeni oran yalnızca bundan sonra oluşturulan siparişlerin komisyon anlık görüntüsünü etkiler.</p>
         </div>
-        <div className="w-full max-w-md">
-          <label className="block text-xs font-semibold text-gray-600">
-            B2B komisyon oranı (%)
-            <div className="mt-2 flex gap-2">
-              <input
-                type="number"
-                min="0"
-                max="100"
-                step="0.01"
-                value={b2bRateInput}
-                onChange={(event) => setB2bRateInput(event.target.value)}
-                disabled={b2bPolicySaving || b2bPolicyLoading}
-                placeholder="Örn. 2"
-                className="min-w-0 flex-1 border border-gray-300 px-3 py-2.5 text-sm text-gray-900 outline-none focus:border-green-700"
-              />
-              <button
-                type="button"
-                onClick={() => void handleSaveB2BCommissionPolicy()}
-                disabled={b2bPolicySaving || b2bPolicyLoading || !b2bRateInput.trim()}
-                className="shrink-0 bg-green-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
-              >
-                {b2bPolicySaving ? "Kaydediliyor…" : b2bPolicy ? "Oranı güncelle" : "Oranı etkinleştir"}
-              </button>
-            </div>
-          </label>
-          <p className="mt-2 text-xs text-gray-500">
-            {b2bPolicyLoading ? "Mevcut politika yükleniyor…" :
-              b2bPolicy ? `Aktif oran: %${b2bPolicy.rate} · ${new Date(b2bPolicy.effectiveFromUtc).toLocaleString("tr-TR")}` :
-              "Henüz aktif politika yok. Oran tanımlanana kadar B2B satın alma talepleri oluşturulamaz."}
-          </p>
-        </div>
+        {b2bCommissionPolicy && <span className="w-fit border border-green-200 bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-800">Aktif politika</span>}
       </div>
-      {b2bPolicyError && <p role="alert" className="mt-3 text-sm text-red-700">{b2bPolicyError}</p>}
-      {b2bPolicyNotice && <p role="status" className="mt-3 text-sm text-green-700">{b2bPolicyNotice}</p>}
+      {b2bCommissionLoading ? <p className="py-3 text-sm text-gray-500">Komisyon politikası yükleniyor…</p> : b2bCommissionError && !b2bCommissionPolicy ? <p role="alert" className="border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{b2bCommissionError}</p> : <>
+        <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
+          <div className="border border-gray-200 p-4"><p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Mevcut oran</p><p className="mt-2 text-3xl font-semibold tabular-nums text-gray-950">{b2bCommissionPolicy ? `%${b2bCommissionPolicy.rate.toLocaleString("tr-TR")}` : "Henüz ayarlanmadı"}</p>{b2bCommissionPolicy && <p className="mt-2 text-xs text-gray-500">Geçerlilik: {formatSellerDate(b2bCommissionPolicy.effectiveFromUtc)}</p>}</div>
+          <div className="space-y-3"><label htmlFor="b2b-commission-rate" className="block text-sm font-medium text-gray-700">Yeni komisyon oranı (%)</label><div className="flex flex-col gap-3 sm:flex-row"><input id="b2b-commission-rate" type="number" min="0" max="100" step="0.01" inputMode="decimal" value={b2bCommissionRate} onChange={(event) => setB2bCommissionRate(event.target.value)} className="min-w-0 flex-1 border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-green-600 focus:ring-2 focus:ring-green-100" placeholder="Örn. 5" /><button type="button" disabled={b2bCommissionSaving || b2bCommissionRate.trim() === "" || !Number.isFinite(Number(b2bCommissionRate)) || Number(b2bCommissionRate) < 0 || Number(b2bCommissionRate) > 100} onClick={() => void handleSaveB2BCommissionPolicy()} className="inline-flex items-center justify-center gap-2 bg-green-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50">{b2bCommissionSaving ? "Kaydediliyor…" : "Oranı güncelle"}</button></div><p className="text-xs leading-5 text-gray-500">0 ile 100 arasında değer girin. Değişiklik yeni bir politika oluşturur ve önceki aktif politikayı pasifleştirir.</p></div>
+        </div>
+        {b2bCommissionNotice && <p role="status" className="border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">{b2bCommissionNotice}</p>}
+        {b2bCommissionError && <p role="alert" className="border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{b2bCommissionError}</p>}
+      </>}
     </section>
 
 
@@ -1450,57 +1476,7 @@ return (
     )}
 
     {/* Platform metrics */}
-    <section>
-      <div className="mb-4">
-        <h2 className="text-lg font-semibold tracking-tight text-gray-950">
-          Platform performansı
-        </h2>
-        <p className="mt-1 text-sm text-gray-500">
-          Mağaza, kullanıcı ve işletme göstergeleri
-        </p>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {stats.map((stat, index) => {
-          const Icon = stat.icon;
-          const iconStyles = [
-            "bg-green-50 text-green-700",
-            "bg-blue-50 text-blue-700",
-            "bg-orange-50 text-orange-700",
-            "bg-violet-50 text-violet-700",
-          ];
-
-          return (
-            <article
-              key={stat.title}
-              className="group min-w-0 border border-gray-200 bg-white transition-colors hover:border-green-300"
-            >
-              <div className="flex items-start justify-between gap-3 p-5 pb-0">
-                <p className="text-sm font-medium text-gray-500">
-                  {stat.title}
-                </p>
-                <div
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center ${iconStyles[index % iconStyles.length]}`}
-                >
-                  <Icon size={19} />
-                </div>
-              </div>
-
-              <div className="px-5 pb-5 pt-4">
-                <p className="wrap-break-word text-2xl font-semibold tracking-tight text-gray-950 sm:text-3xl">
-                  {loading ? "—" : stat.value}
-                </p>
-                <p className="mt-3 border-t border-gray-100 pt-3 text-xs leading-5 text-gray-500">
-                  {loading ? "Veriler yükleniyor..." : stat.change}
-                </p>
-              </div>
-
-              <div className="h-0.5 origin-left scale-x-0 bg-green-700 transition-transform duration-300 group-hover:scale-x-100" />
-            </article>
-          );
-        })}
-      </div>
-    </section>
+    <AdminPlatformMetrics stats={stats} loading={loading} />
 
   {/* Pazora Pro — Subscription Management */}
 <section className="border border-gray-200 bg-white">
@@ -1520,9 +1496,12 @@ return (
       </div>
     </div>
 
-    <span className="w-fit border border-green-200 bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-800">
-      Plan yönetimi
-    </span>
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="w-fit border border-green-200 bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-800">Plan yönetimi</span>
+      <button type="button" onClick={() => { setCreateSellerPlanError(null); setShowCreateSellerPlan(true); }} disabled={sellerPlansLoading} className="inline-flex items-center justify-center gap-2 rounded-xl bg-green-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50">
+        <Plus size={16} /> Yeni Plan Oluştur
+      </button>
+    </div>
   </div>
 
   <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-3 sm:p-6">
@@ -1539,113 +1518,15 @@ return (
         Henüz tanımlanmış bir abonelik planı bulunmuyor.
       </div>
     ) : (
-      sellerPlans.map((plan, index) => {
-        const planCode = plan.code.toLowerCase();
-
-        const isFree =
-          plan.price === 0 ||
-          planCode.includes("free") ||
-          planCode.includes("ücretsiz");
-
-        const isAnnual =
-          planCode.includes("annual") ||
-          planCode.includes("yearly") ||
-          planCode.includes("year");
-
-        const features = isFree
-          ? [
-              "Ürün ve stok yönetimi",
-              "Sipariş yönetimi",
-              "Temel mağaza araçları",
-            ]
-          : [
-              "Gelişmiş satış analizleri",
-              "Detaylı ve dışa aktarılabilir raporlar",
-              "Gelişmiş stok analizleri",
-            ];
-
-        return (
-          <div
-            key={plan.id}
-            className={`flex flex-col border p-5 ${
-              index === 1
-                ? "border-green-600 bg-green-50/40"
-                : "border-gray-200 bg-white"
-            }`}
-          >
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h3 className="font-semibold text-gray-950">
-                  {plan.name}
-                </h3>
-
-                <p className="mt-1 text-xs leading-5 text-gray-500">
-                  {isFree
-                    ? "Standart mağaza yönetimi"
-                    : isAnnual
-                      ? "Uzun vadeli kullanım için"
-                      : "Mağaza yönetimi için gelişmiş özellikler"}
-                </p>
-              </div>
-
-              {isAnnual && (
-                <span className="shrink-0 bg-green-700 px-2 py-1 text-[10px] font-semibold text-white">
-                  YILLIK
-                </span>
-              )}
-            </div>
-
-            <div className="mt-5">
-              <p className="text-lg font-semibold text-green-800">
-                {isFree
-                  ? "Ücretsiz"
-                  : formatSellerCurrency(plan.price, plan.currency)}
-              </p>
-
-              <p className="mt-1 text-xs text-gray-500">
-                {plan.durationDays === 0
-                  ? "Süresiz"
-                  : `${plan.durationDays} gün`}
-              </p>
-            </div>
-
-            <div className="my-5 border-t border-gray-200" />
-
-            <ul className="flex-1 space-y-3">
-              {features.map((feature) => (
-                <li
-                  key={feature}
-                  className="flex items-start gap-2 text-sm leading-5 text-gray-600"
-                >
-                  <span className="mt-1 h-2 w-2 shrink-0 bg-green-600" />
-                  {feature}
-                </li>
-              ))}
-            </ul>
-
-          <div className="mt-6 space-y-3">
-  <div
-    className={`border px-3 py-2 text-center text-xs font-medium ${
-      plan.isActive
-        ? "border-green-200 bg-green-50 text-green-800"
-        : "border-gray-200 bg-gray-50 text-gray-500"
-    }`}
-  >
-    {plan.isActive ? "Aktif Plan" : "Pasif Plan"}
-  </div>
-
-  <button
-    type="button"
-    onClick={() => handleEditSellerPlan(plan)}
-    className="flex w-full cursor-pointer items-center justify-center gap-2 border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:border-green-700 hover:bg-green-50 hover:text-green-800"
-  >
-    <Pencil size={16} />
-    Düzenle
-  </button>
-</div>
-          </div>
-        );
-      })
+      sellerPlans.map((plan, index) => (
+        <SellerPlanCard
+          key={plan.id}
+          plan={plan}
+          index={index}
+          formatCurrency={formatSellerCurrency}
+          onEdit={handleEditSellerPlan}
+        />
+      ))
     )}
   </div>
 
@@ -1661,138 +1542,28 @@ return (
   </div>
 </section>
 
-{/* Edit Seller Plan Modal */}
+{showCreateSellerPlan && (
+  <SellerPlanCreateModal
+    form={newSellerPlanForm}
+    saving={creatingSellerPlan}
+    error={createSellerPlanError}
+    onClose={() => { if (!creatingSellerPlan) setShowCreateSellerPlan(false); }}
+    onSave={() => void handleCreateSellerPlan()}
+    onChange={(field, value) => setNewSellerPlanForm((current) => ({ ...current, [field]: value }))}
+  />
+)}
+
 {editingSellerPlan && (
-  <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/50 p-4">
-    <div className="w-full max-w-lg border border-gray-200 bg-white shadow-2xl">
-
-      <div className="flex items-center justify-between border-b border-gray-200 px-6 py-5">
-        <div>
-          <h2 className="text-lg font-semibold text-gray-950">
-            Abonelik Planını Düzenle
-          </h2>
-          <p className="mt-1 text-sm text-gray-500">
-            Plan bilgilerini ve fiyatlandırmayı güncelleyin.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setEditingSellerPlan(null)}
-          className="p-2 cursor-pointer text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
-        >
-          <X size={20} />
-        </button>
-      </div>
-
-      <div className="space-y-5 p-6">
-        <div>
-          <label className="mb-2 block text-sm font-medium text-gray-700">
-            Plan Adı
-          </label>
-          <input
-            type="text"
-            value={sellerPlanForm.name}
-            onChange={(e) =>
-              setSellerPlanForm({
-                ...sellerPlanForm,
-                name: e.target.value,
-              })
-            }
-            className="w-full border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-green-700"
-          />
-        </div>
-
-        <div>
-          <label className="mb-2 block text-sm font-medium text-gray-700">
-            Fiyat (TRY)
-          </label>
-          <input
-            type="number"
-            min="0"
-            step="0.01"
-            value={sellerPlanForm.price}
-            onChange={(e) =>
-              setSellerPlanForm({
-                ...sellerPlanForm,
-                price: Number(e.target.value),
-              })
-            }
-            className="w-full border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-green-700"
-          />
-        </div>
-
-        <div>
-          <label className="mb-2 block text-sm font-medium text-gray-700">
-            Abonelik Süresi (Gün)
-          </label>
-          <input
-            type="number"
-            min="0"
-            value={sellerPlanForm.durationDays}
-            onChange={(e) =>
-              setSellerPlanForm({
-                ...sellerPlanForm,
-                durationDays: Number(e.target.value),
-              })
-            }
-            className="w-full border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-green-700"
-          />
-          <p className="mt-1 text-xs text-gray-500">
-            Ücretsiz ve süresiz planlar için 0 kullanın.
-          </p>
-        </div>
-
-        <label className="flex cursor-pointer items-center justify-between border border-gray-200 p-4">
-          <div>
-            <p className="text-sm font-medium text-gray-900">
-              Plan Durumu
-            </p>
-            <p className="mt-1 text-xs text-gray-500">
-              Planın yeni abonelikler için kullanılabilirliğini belirler.
-            </p>
-          </div>
-
-          <input
-            type="checkbox"
-            checked={sellerPlanForm.isActive}
-            onChange={(e) =>
-              setSellerPlanForm({
-                ...sellerPlanForm,
-                isActive: e.target.checked,
-              })
-            }
-            className="h-5 w-5 accent-green-700"
-          />
-        </label>
-      </div>
-
-      <div className="flex justify-end gap-3 border-t border-gray-200 bg-gray-50 px-6 py-4">
-        <button
-          type="button"
-          onClick={() => setEditingSellerPlan(null)}
-          disabled={savingSellerPlan}
-          className="border cursor-pointer border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-50"
-        >
-          Vazgeç
-        </button>
-
-        <button
-          type="button"
-          onClick={handleSaveSellerPlan}
-          disabled={
-            savingSellerPlan ||
-            !sellerPlanForm.name.trim() ||
-            sellerPlanForm.price < 0 ||
-            sellerPlanForm.durationDays < 0
-          }
-          className="flex cursor-pointer items-center gap-2 bg-green-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {savingSellerPlan ? "Kaydediliyor..." : "Değişiklikleri Kaydet"}
-        </button>
-      </div>
-    </div>
-  </div>
+  <SellerPlanEditorModal
+    form={sellerPlanForm}
+    saving={savingSellerPlan}
+    onClose={() => setEditingSellerPlan(null)}
+    onSave={() => void handleSaveSellerPlan()}
+    onNameChange={(name) => setSellerPlanForm((current) => ({ ...current, name }))}
+    onPriceChange={(price) => setSellerPlanForm((current) => ({ ...current, price }))}
+    onDurationDaysChange={(durationDays) => setSellerPlanForm((current) => ({ ...current, durationDays }))}
+    onActiveChange={(isActive) => setSellerPlanForm((current) => ({ ...current, isActive }))}
+  />
 )}
 <section className="mt-6 border border-gray-200 bg-white">
   <div className="flex flex-col justify-between gap-3 border-b border-gray-200 p-5 sm:flex-row sm:items-center sm:px-6">

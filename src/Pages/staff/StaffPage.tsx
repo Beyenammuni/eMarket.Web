@@ -1,13 +1,14 @@
 
 import { useCallback, useEffect, useState } from "react";
+import StaffMembersTable from "../../components/staff/StaffMembersTable";
+import StaffActivityHistory from "../../components/staff/StaffActivityHistory";
 import {
   Users,
   UserPlus,
   Search,
   RefreshCw,
-  Trash2,
-  ShieldCheck,
   Crown,
+  ShieldCheck,
   X,
   AlertCircle,
   CheckCircle2,
@@ -199,11 +200,7 @@ export default function StaffPage() {
   }, [businessId, advancedStaff, loadActivityLogs]);
 
 
-  useEffect(() => {
-    if (businessId) {
-      loadMembers(businessId);
-    }
-  }, [businessId, loadMembers]);
+
 
   const openAddModal = async () => {
     setShowAddModal(true);
@@ -301,7 +298,7 @@ export default function StaffPage() {
   const inactiveCount = members.length - activeCount;
 
   return (
-    <div className="min-h-screen bg-slate-50 px-4 py-6 sm:px-6 lg:px-8">
+    <div className="pazora-workspace min-h-full">
       <div className="mx-auto max-w-7xl space-y-6">
         {/* Header */}
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -475,104 +472,14 @@ export default function StaffPage() {
         )}
 
 {advancedStaff && (
-  <section className="mt-6 border border-slate-200 bg-white p-5 shadow-sm">
-    <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <h2 className="text-lg font-semibold text-slate-900">
-          Personel İşlem Geçmişi
-        </h2>
-        <p className="mt-1 text-sm text-slate-500">
-          Mağazanızdaki personel işlemlerini takip edin.
-        </p>
-      </div>
-
-      <span className="text-sm text-slate-500">
-        Toplam {activityTotalCount} işlem
-      </span>
-    </div>
-
-    {activityLoading ? (
-      <div className="py-8 text-center text-sm text-slate-500">
-        İşlem geçmişi yükleniyor...
-      </div>
-    ) : activityLogs.length === 0 ? (
-      <div className="border border-dashed border-slate-200 py-8 text-center">
-        <p className="text-sm text-slate-500">
-          Henüz kaydedilmiş bir personel işlemi bulunmuyor.
-        </p>
-      </div>
-    ) : (
-      <>
-        <div className="divide-y divide-slate-100">
-          {activityLogs.map((log) => {
-            const actionLabels: Record<string, string> = {
-              MemberAdded: "Personel eklendi",
-              MemberRemoved: "Personel kaldırıldı",
-              MemberRoleChanged: "Personel rolü değiştirildi",
-              MemberPermissionChanged: "Personel izni güncellendi",
-            };
-
-            return (
-              <div
-                key={log.id}
-                className="flex flex-col gap-2 py-4 sm:flex-row sm:items-start sm:justify-between"
-              >
-                <div>
-                  <p className="text-sm font-medium text-slate-800">
-                    {actionLabels[log.action] || log.action}
-                  </p>
-
-                  <p className="mt-1 text-sm text-slate-600">
-                    {log.description}
-                  </p>
-
-                  <p className="mt-2 text-xs text-slate-400">
-                    İşlemi yapan: {log.actorUserId.slice(0, 8)}
-                    {log.targetUserId && (
-                      <> · İlgili personel: {log.targetUserId.slice(0, 8)}</>
-                    )}
-                  </p>
-                </div>
-
-                <time className="shrink-0 text-xs text-slate-400">
-                  {new Date(log.createdAt).toLocaleString("tr-TR")}
-                </time>
-              </div>
-            );
-          })}
-        </div>
-
-        <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-4">
-          <span className="text-sm text-slate-500">
-            Sayfa {activityPage} / {Math.max(1, Math.ceil(activityTotalCount / activityPageSize))}
-          </span>
-
-          <div className="flex gap-2">
-            <button
-              type="button"
-              disabled={activityPage <= 1 || activityLoading}
-              onClick={() => loadActivityLogs(businessId, activityPage - 1)}
-              className="border border-slate-200 px-3 py-2 text-sm text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Önceki
-            </button>
-
-            <button
-              type="button"
-              disabled={
-                activityPage * activityPageSize >= activityTotalCount ||
-                activityLoading
-              }
-              onClick={() => loadActivityLogs(businessId, activityPage + 1)}
-              className="border border-slate-200 px-3 py-2 text-sm text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Sonraki
-            </button>
-          </div>
-        </div>
-      </>
-    )}
-  </section>
+  <StaffActivityHistory
+    logs={activityLogs}
+    loading={activityLoading}
+    totalCount={activityTotalCount}
+    page={activityPage}
+    pageSize={activityPageSize}
+    onPageChange={(page) => void loadActivityLogs(businessId, page)}
+  />
 )}
 
 
@@ -629,125 +536,14 @@ export default function StaffPage() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-175 text-left">
-                <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-                  <tr>
-                    <th className="px-5 py-4 font-semibold">Personel</th>
-                    <th className="px-5 py-4 font-semibold">Rol</th>
-                    <th className="px-5 py-4 font-semibold">Durum</th>
-                    <th className="px-5 py-4 font-semibold">Katılma Tarihi</th>
-                    <th className="px-5 py-4 text-right font-semibold">
-                      İşlemler
-                    </th>
-                  </tr>
-                </thead>
-
-                <tbody className="divide-y divide-slate-100">
-                  {filteredMembers.map((member) => (
-                    <tr
-                      key={member.userId}
-                      className="transition hover:bg-slate-50/70"
-                    >
-                      <td className="px-5 py-4">
-                        <div className="flex items-center gap-3">
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center bg-emerald-50 font-bold text-emerald-800">
-                            {member.role === "Owner" ? (
-                              <Crown size={18} />
-                            ) : (
-                              <Users size={18} />
-                            )}
-                          </div>
-                          <div>
-                            <p className="font-semibold text-slate-800">
-                              {member.role === "Owner"
-                                ? "Mağaza Sahibi"
-                                : "Personel"}
-                            </p>
-                            <p className="mt-0.5 text-xs text-slate-400">
-                              {member.userId}
-                            </p>
-                          </div>
-                        </div>
-                      </td>
-
-                      <td className="px-5 py-4">
-                        <span className="text-sm font-medium text-slate-700">
-                          {roleLabels[member.role] || member.role}
-                        </span>
-                      </td>
-
-                      <td className="px-5 py-4">
-                        <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold ${
-                            member.isActive
-                              ? "bg-emerald-50 text-emerald-700"
-                              : "bg-slate-100 text-slate-500"
-                          }`}
-                        >
-                          <span
-                            className={`h-1.5 w-1.5 ${
-                              member.isActive
-                                ? "bg-emerald-600"
-                                : "bg-slate-400"
-                            }`}
-                          />
-                          {member.isActive ? "Aktif" : "Pasif"}
-                        </span>
-                      </td>
-
-                      <td className="px-5 py-4 text-sm text-slate-500">
-                        {new Date(member.joinedAt).toLocaleDateString("tr-TR")}
-                      </td>
-
-                      <td className="px-5 py-4">
-                        <div className="flex items-center justify-end gap-2">
-                          {member.role !== "Owner" && (
-                            <>
-                              <select
-                                value={
-                                  roleOptions.find(
-                                    (option) =>
-                                      option.label === roleLabels[member.role]
-                                  )?.value ?? 7
-                                }
-                                disabled={saving}
-                                onChange={(event) =>
-                                  handleRoleChange(
-                                    member.userId,
-                                    Number(event.target.value)
-                                  )
-                                }
-                                className="max-w-40 border border-slate-200 bg-white px-2 py-2 text-xs outline-none focus:border-emerald-600 disabled:opacity-50"
-                                aria-label="Personel rolü"
-                              >
-                                {roleOptions.map((option) => (
-                                  <option
-                                    key={option.value}
-                                    value={option.value}
-                                  >
-                                    {option.label}
-                                  </option>
-                                ))}
-                              </select>
-
-                              <button
-                                onClick={() =>
-                                  handleRemoveMember(member.userId)
-                                }
-                                disabled={saving}
-                                title="Personeli kaldır"
-                                className="p-2 text-slate-400 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
-                              >
-                                <Trash2 size={17} />
-                              </button>
-                            </>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <StaffMembersTable
+              members={filteredMembers}
+              roleLabels={roleLabels}
+              roleOptions={roleOptions}
+              saving={saving}
+              onRoleChange={(userId, role) => void handleRoleChange(userId, role)}
+              onRemove={(userId) => void handleRemoveMember(userId)}
+            />
             </div>
           )}
 

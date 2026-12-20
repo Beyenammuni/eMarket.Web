@@ -175,7 +175,7 @@ const proFeatures = [
   "Yapay zekâ destekli işletme asistanı",
 ];
   return (
-    <div className="mx-auto max-w-6xl space-y-8">
+    <div className="pazora-workspace mx-auto max-w-6xl space-y-8">
       <div>
         <p className="text-sm font-semibold text-[#115E59]">
           PAZORA SELLER

@@ -6,47 +6,18 @@ import {
   ShoppingBag,
   ChevronLeft,
   ChevronRight,
-  Eye,
-  X,
-  Package,
   Clock,
   CheckCircle2,
-  Truck,
-  XCircle,
 } from "lucide-react";
 import { getMyBusinesses } from "../../api/businesses.api";
+import OrdersList, { type Order } from "../../components/orders/OrdersList";
+import OrderDetailsModal from "../../components/orders/OrderDetailsModal";
 import { apiClient } from "../../api/client";
 import { getAdvancedOrderAnalytics, type AdvancedOrderAnalytics } from "../../api/advanced-order-analytics.api";
 import {
   getSellerPlanFeatures,
   type SellerPlanFeatures,
 } from "../../api/businesses.api";
-interface OrderItem {
-  id?: string;
-  productId: string;
-  productName: string;
-  name?: string;
-  quantity: number;
-  unitPrice: number;
-  price?: number;
-  totalPrice: number;
-}
-
-interface Order {
-  id: string;
-  orderNumber?: string;
-  customerName: string;
-  customerUsername: string;
-  customerEmail?: string;
-  status: string;
-  createdAt: string;
-  totalAmount: number;
-  total?: number;
-  totalItems: number;
-  currency?: string;
-  items: OrderItem[];
-}
-
 const PAGE_SIZE = 10;
 
 function formatPrice(amount: number, currency = "TRY") {
@@ -71,27 +42,6 @@ function getStatusLabel(status: string) {
   return status;
 }
 
-function getStatusStyle(status: string) {
-  const normalized = status.toLowerCase();
-
-  if (normalized.includes("cancel") || normalized.includes("refund")) {
-    return "border-red-200 bg-red-50 text-red-700";
-  }
-
-  if (normalized.includes("deliver") || normalized.includes("complete")) {
-    return "border-[#B9DCD5] bg-[#E6F4F1] text-[#115E59]";
-  }
-
-  if (normalized.includes("ship") || normalized.includes("process")) {
-    return "border-blue-200 bg-blue-50 text-blue-700";
-  }
-
-  if (normalized.includes("pending")) {
-    return "border-amber-200 bg-amber-50 text-amber-700";
-  }
-
-  return "border-gray-200 bg-gray-50 text-gray-700";
-}
 
 export default function OrdersPage() {
   const [businessId, setBusinessId] = useState("");
@@ -281,7 +231,7 @@ useEffect(() => {
   const statuses = Array.from(new Set(orders.map((order) => order.status)));
 
   return (
-    <div className="min-h-full space-y-6 bg-gray-50/50 p-4 sm:p-6 lg:p-8">
+    <div className="pazora-workspace min-h-full space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <p className="text-sm text-gray-500">Mağaza yönetimi / Siparişler</p>
@@ -579,103 +529,11 @@ useEffect(() => {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-190 text-left text-sm">
-            <thead className="bg-gray-50 text-xs text-gray-500">
-              <tr>
-                <th className="px-5 py-3 font-medium">Sipariş</th>
-                <th className="px-5 py-3 font-medium">Müşteri</th>
-                <th className="px-5 py-3 font-medium">Tarih</th>
-                <th className="px-5 py-3 font-medium">Tutar</th>
-                <th className="px-5 py-3 font-medium">Durum</th>
-                <th className="px-5 py-3 text-right font-medium">Detay</th>
-              </tr>
-            </thead>
-
-            <tbody className="divide-y divide-gray-100">
-              {loading ? (
-                <tr>
-                  <td colSpan={6} className="px-5 py-12 text-center text-gray-500">
-                    Siparişler yükleniyor...
-                  </td>
-                </tr>
-              ) : paginatedOrders.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="px-5 py-12 text-center">
-                    <ShoppingBag size={30} className="mx-auto mb-3 text-gray-300" />
-                    <p className="font-medium text-gray-700">
-                      Sipariş bulunamadı
-                    </p>
-                    <p className="mt-1 text-sm text-gray-500">
-                      Arama veya filtre kriterlerinizi değiştirebilirsiniz.
-                    </p>
-                  </td>
-                </tr>
-              ) : (
-                paginatedOrders.map((order) => (
-                  <tr key={order.id} className="transition hover:bg-gray-50">
-                    <td className="px-5 py-4">
-                      <p className="font-medium text-gray-900">
-                        #{order.orderNumber ?? order.id.slice(0, 8)}
-                      </p>
-                      <p className="mt-1 text-xs text-gray-400">
-                       {order.totalItems} ürün kalemi
-                      </p>
-                    </td>
-
-                    <td className="px-5 py-4">
-                      <p className="text-gray-800">
-                       <div className="font-medium text-gray-900">
-  {order.customerName || "Müşteri"}
-</div>
-<div className="text-xs text-gray-500">
-  @{order.customerUsername}
-</div>
-                      </p>
-                      {order.customerEmail && (
-                        <p className="mt-1 text-xs text-gray-400">
-                          {order.customerEmail}
-                        </p>
-                      )}
-                    </td>
-
-                    <td className="px-5 py-4 text-gray-600">
-                      {new Date(order.createdAt).toLocaleDateString("tr-TR")}
-                    </td>
-
-                    <td className="px-5 py-4 font-medium text-gray-900">
-                      {formatPrice(
-                        order.totalAmount ?? order.totalAmount ?? 0,
-                        order.currency ?? "TRY"
-                      )}
-                    </td>
-
-                    <td className="px-5 py-4">
-                      <span
-                        className={`inline-flex border px-2.5 py-1 text-xs ${getStatusStyle(
-                          order.status
-                        )}`}
-                      >
-                        {getStatusLabel(order.status)}
-                      </span>
-                    </td>
-
-                    <td className="px-5 py-4 text-right">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedOrder(order)}
-                        className="inline-flex items-center gap-2 border border-gray-200 px-3 py-2 text-sm text-gray-700 transition hover:border-[#115E59] hover:text-[#115E59]"
-                      >
-                        <Eye size={15} />
-                        Detay
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+        <OrdersList
+          orders={paginatedOrders}
+          loading={loading}
+          onSelect={setSelectedOrder}
+        />
 
         <div className="flex flex-col justify-between gap-3 border-t border-gray-100 px-5 py-4 sm:flex-row sm:items-center">
           <p className="text-sm text-gray-500">
@@ -715,130 +573,10 @@ useEffect(() => {
         </div>
       </div>
 
-      {selectedOrder && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-          onClick={() => setSelectedOrder(null)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            className="max-h-[85vh] w-full max-w-xl overflow-y-auto border border-gray-200 bg-white"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="flex items-start justify-between border-b border-gray-100 p-5">
-              <div>
-                <p className="text-sm text-gray-500">Sipariş detayı</p>
-                <h2 className="mt-1 text-lg font-semibold text-gray-900">
-                  #{selectedOrder.orderNumber ?? selectedOrder.id.slice(0, 8)}
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedOrder(null)}
-                className="text-gray-400 hover:text-gray-700"
-                aria-label="Kapat"
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            <div className="space-y-5 p-5">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <p className="text-xs text-gray-500">Müşteri</p>
-                  <p className="mt-1 font-medium text-gray-900">
-                    {selectedOrder.customerName ?? "Müşteri"}
-                  </p>
-                  {selectedOrder.customerEmail && (
-                    <p className="mt-1 break-all text-sm text-gray-500">
-                      {selectedOrder.customerEmail}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <p className="text-xs text-gray-500">Sipariş tarihi</p>
-                  <p className="mt-1 font-medium text-gray-900">
-                    {new Date(selectedOrder.createdAt).toLocaleString("tr-TR")}
-                  </p>
-                </div>
-              </div>
-
-              <div>
-                <h3 className="font-medium text-gray-900">Sipariş ürünleri</h3>
-
-                <div className="mt-3 divide-y divide-gray-100 border-y border-gray-100">
-                  {selectedOrder.items?.length ? (
-                    selectedOrder.items.map((item, index) => (
-                      <div
-                        key={item.id ?? index}
-                        className="flex items-center justify-between gap-4 py-3"
-                      >
-                        <div className="flex items-center gap-3">
-                          <div className="flex h-9 w-9 items-center justify-center bg-gray-50 text-gray-500">
-                            <Package size={17} />
-                          </div>
-                          <div>
-                            <p className="text-sm font-medium text-gray-900">
-                              {item.productName ?? item.name ?? "Ürün"}
-                            </p>
-                            <p className="mt-1 text-xs text-gray-500">
-                              Adet: {item.quantity}
-                            </p>
-                          </div>
-                        </div>
-
-                        <p className="text-sm font-medium text-gray-900">
-                          {formatPrice(
-                            (item.unitPrice ?? item.unitPrice ?? 0) * item.quantity,
-                            selectedOrder.currency ?? "TRY"
-                          )}
-                        </p>
-                      </div>
-                    ))
-                  ) : (
-                    <p className="py-4 text-sm text-gray-500">
-                      Bu yanıtta ürün detayları bulunmuyor.
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between border-t border-gray-100 pt-4">
-                <span className="font-medium text-gray-700">Toplam</span>
-                <span className="text-xl font-semibold text-gray-900">
-                  {formatPrice(
-                    selectedOrder.totalAmount ?? selectedOrder.total ?? 0,
-                    selectedOrder.currency ?? "TRY"
-                  )}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2 text-sm text-gray-600">
-                {selectedOrder.status.toLowerCase().includes("ship") ? (
-                  <Truck size={17} />
-                ) : selectedOrder.status.toLowerCase().includes("cancel") ? (
-                  <XCircle size={17} />
-                ) : (
-                  <Clock size={17} />
-                )}
-                Durum: {getStatusLabel(selectedOrder.status)}
-              </div>
-            </div>
-
-            <div className="border-t border-gray-100 p-5 text-right">
-              <button
-                type="button"
-                onClick={() => setSelectedOrder(null)}
-                className="border border-gray-200 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50"
-              >
-                Kapat
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <OrderDetailsModal
+        order={selectedOrder}
+        onClose={() => setSelectedOrder(null)}
+      />
     </div>
   );
 }
