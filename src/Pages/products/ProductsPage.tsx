@@ -17,6 +17,7 @@ import {
 import ProductNutritionEditor from "../../components/products/ProductNutritionEditor";
 import ProductsTable from "../../components/products/ProductsTable";
 import ProductEditForm from "../../components/products/ProductEditForm";
+import ProductCreateForm from "../../components/products/ProductCreateForm";
 import {
   getProducts,
   getProduct,
@@ -517,181 +518,64 @@ const handleAddOption = async (optionGroupId: string) => {
         </div>
       )}
       {showCreateForm && (
-  <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
-    <h2 className="text-lg font-semibold text-gray-900">
-      Yeni ürün ekle
-    </h2>
-
-    <form
-      className="mt-5 grid gap-4 sm:grid-cols-2"
-      onSubmit={async (event) => {
-        event.preventDefault();
-
-        if (!businessId) {
-          setFormError("Önce bir mağaza seçin.");
-          return;
-        }
-
-        setSaving(true);
-        setFormError("");
-
-        try {
-          await createProduct(businessId, {
-            name: form.name.trim(),
-            description: form.description.trim(),
-            price: Number(form.price),
-            currency: 3,
-            sku: form.sku.trim(),
-            categoryId: form.categoryId.trim(),
-            imageUrl: form.imageUrl.trim(),
-          });
-
-          setForm({
-            name: "",
-            description: "",
-            price: "",
-            sku: "",
-            categoryId: "",
-            imageUrl: "",
-          });
-
-          setShowCreateForm(false);
-          setPage(1);
-
-          const result = await getProducts(businessId, 1, pageSize);
-          setProducts(result.items);
-          setTotalCount(result.totalCount);
-        } catch {
-          setFormError(
-            "Ürün eklenemedi. Bilgileri ve kategori kimliğini kontrol edin."
-          );
-        } finally {
-          setSaving(false);
-        }
-      }}
-    >
-      <div>
-        <label className="mb-1.5 block text-sm text-gray-700">
-          Ürün adı *
-        </label>
-        <input
-          required
-          value={form.name}
-          onChange={(e) =>
-            setForm({ ...form, name: e.target.value })
-          }
-          className="w-full border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-[#115E59]"
-        />
-      </div>
-
-      <div>
-        <label className="mb-1.5 block text-sm text-gray-700">
-          SKU *
-        </label>
-        <input
-          required
-          value={form.sku}
-          onChange={(e) =>
-            setForm({ ...form, sku: e.target.value })
-          }
-          className="w-full border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-[#115E59]"
-        />
-      </div>
-
-      <div>
-        <label className="mb-1.5 block text-sm text-gray-700">
-          Fiyat (₺) *
-        </label>
-        <input
-          required
-          type="number"
-          min="0.01"
-          step="0.01"
-          value={form.price}
-          onChange={(e) =>
-            setForm({ ...form, price: e.target.value })
-          }
-          className="w-full border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-[#115E59]"
-        />
-      </div>
-
-      <div>
-  <label className="mb-1.5 block text-sm text-gray-700">
-    Kategori *
-  </label>
-
-  <select
-    required
-    value={form.categoryId}
-    onChange={(e) =>
-      setForm({ ...form, categoryId: e.target.value })
+  <ProductCreateForm
+    value={form}
+    categories={categories}
+    saving={saving}
+    error={formError}
+    onChange={(field, value) =>
+      setForm((current) => ({ ...current, [field]: value }))
     }
-    className="w-full border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-[#115E59]"
-  >
-    <option value="">Kategori seçin</option>
+    onCancel={() => {
+      setShowCreateForm(false);
+      setFormError("");
+    }}
+    onSubmit={async () => {
+      if (!businessId) {
+        setFormError("Önce bir mağaza seçin.");
+        return;
+      }
 
-    {categories.map((category) => (
-      <option key={category.id} value={category.id}>
-        {category.name}
-      </option>
-    ))}
-  </select>
-</div>
+      const price = Number(form.price);
+      if (!form.name.trim() || !form.sku.trim() || !form.categoryId || !Number.isFinite(price) || price <= 0) {
+        setFormError("Lütfen ürün adı, SKU, kategori ve geçerli bir fiyat girin.");
+        return;
+      }
 
-      <div className="sm:col-span-2">
-        <label className="mb-1.5 block text-sm text-gray-700">
-          Görsel URL
-        </label>
-        <input
-          type="url"
-          value={form.imageUrl}
-          onChange={(e) =>
-            setForm({ ...form, imageUrl: e.target.value })
-          }
-          placeholder="https://..."
-          className="w-full border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-[#115E59]"
-        />
-      </div>
+      setSaving(true);
+      setFormError("");
+      try {
+        await createProduct(businessId, {
+          name: form.name.trim(),
+          description: form.description.trim(),
+          price,
+          currency: 3,
+          sku: form.sku.trim(),
+          categoryId: form.categoryId.trim(),
+          imageUrl: form.imageUrl.trim(),
+        });
 
-      <div className="sm:col-span-2">
-        <label className="mb-1.5 block text-sm text-gray-700">
-          Açıklama
-        </label>
-        <textarea
-          rows={3}
-          value={form.description}
-          onChange={(e) =>
-            setForm({ ...form, description: e.target.value })
-          }
-          className="w-full border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-[#115E59]"
-        />
-      </div>
+        setForm({
+          name: "",
+          description: "",
+          price: "",
+          sku: "",
+          categoryId: "",
+          imageUrl: "",
+        });
+        setShowCreateForm(false);
+        setPage(1);
 
-      {formError && (
-        <p className="text-sm text-red-600 sm:col-span-2">
-          {formError}
-        </p>
-      )}
-
-      <div className="flex justify-end gap-3 sm:col-span-2">
-        <button
-          type="button"
-          onClick={() => setShowCreateForm(false)}
-          className="border cursor-pointer border-gray-200 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50"
-        >
-          İptal
-        </button>
-
-        <button
-          type="submit"
-          disabled={saving}
-          className="bg-[#115E59] cursor-pointer px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#134E4A] disabled:opacity-50"
-        >
-          {saving ? "Kaydediliyor..." : "Ürünü kaydet"}
-        </button>
-      </div>
-    </form>
-  </div>
+        const result = await getProducts(businessId, 1, pageSize);
+        setProducts(result.items);
+        setTotalCount(result.totalCount);
+      } catch {
+        setFormError("Ürün eklenemedi. Bilgileri ve kategori kimliğini kontrol edin.");
+      } finally {
+        setSaving(false);
+      }
+    }}
+  />
 )}
 {editingProduct && (
   <ProductEditForm
