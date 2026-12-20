@@ -75,7 +75,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   }, [isOpen, onClose]);
 
   return (
-    <aside className={`pazora-enterprise-sidebar fixed inset-y-0 left-0 z-50 flex h-dvh w-[17.5rem] shrink-0 flex-col border-r border-slate-800/70 bg-[#102B2A] text-white shadow-[12px_0_40px_-28px_rgba(15,23,42,0.55)] transition-transform duration-300 lg:sticky lg:z-auto lg:translate-x-0 ${isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}>
+    <aside className={`fixed inset-y-0 left-0 z-50 flex h-dvh w-[17.5rem] shrink-0 flex-col border-r border-slate-800/70 bg-[#102B2A] text-white shadow-[12px_0_40px_-28px_rgba(15,23,42,0.55)] transition-transform duration-300 lg:sticky lg:z-auto lg:translate-x-0 ${isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}>
       <div className="flex h-[5.25rem] shrink-0 items-center justify-between border-b border-white/10 px-5">
         <NavLink to={isCustomer ? "/customer/businesses" : "/dashboard"} onClick={onClose} className="flex items-center"><PazoraLogo compact/></NavLink>
         <div className="flex items-center gap-2"><span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[9px] font-bold tracking-[0.16em] text-[#A9D8CE]">{isCustomer ? "MÜŞTERİ" : isAdmin ? "YÖNETİM" : "SELLER"}</span><button type="button" onClick={onClose} aria-label="Menüyü kapat" className="rounded-lg p-2 text-[#A9B5C4] hover:bg-white/10 lg:hidden"><X size={18}/></button></div>
