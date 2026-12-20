@@ -614,3 +614,36 @@ button:disabled { cursor: not-allowed; }
   background: linear-gradient(90deg,#102f29,#174b3e) !important;
 }
 .pazora-storefront > div:first-child button:hover { color: #fff; }
+
+
+/* Recovery screen alignment: support the shared split layout on both recovery routes */
+.pazora-auth-recovery > section.pazora-auth-content {
+  position: relative; z-index: 1; max-width: 1440px;
+  min-height: calc(100svh - 88px); gap: clamp(42px,7vw,112px);
+}
+.pazora-auth-recovery > section.pazora-auth-content > div:first-child h1 {
+  font-size: clamp(38px,4vw,58px); letter-spacing: -.055em;
+}
+.pazora-auth-recovery > section.pazora-auth-content > div:last-child > div:last-child {
+  border: 1px solid #e2eae3; border-radius: 24px; background: rgba(255,255,255,.94);
+  padding: clamp(24px,3vw,38px); box-shadow: 0 28px 80px rgba(18,54,42,.10);
+}
+.pazora-auth-recovery > section.pazora-auth-content > div:last-child > div:first-child h2 {
+  font-weight: 800; letter-spacing: -.045em; color: var(--pazora-ink);
+}
+.pazora-auth-recovery > section.pazora-auth-content input {
+  min-height: 52px; border-radius: 13px; border-color: #e2e9e4; background: #fbfcfb;
+}
+.pazora-auth-recovery > section.pazora-auth-content button[type="submit"],
+.pazora-auth-recovery > section.pazora-auth-content a[class*="bg-green-600"] {
+  min-height: 52px; border-radius: 13px; background: linear-gradient(110deg,#176e59,#0e5547);
+  box-shadow: 0 10px 22px rgba(20,107,88,.18);
+}
+@media (max-width: 767px) {
+  .pazora-auth-recovery > section.pazora-auth-content {
+    min-height: auto; padding-top: 28px; gap: 28px;
+  }
+  .pazora-auth-recovery > section.pazora-auth-content > div:last-child > div:last-child {
+    border-radius: 20px;
+  }
+}
