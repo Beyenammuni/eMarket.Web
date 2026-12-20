@@ -49,7 +49,7 @@ export default function ForgotPasswordPage() {
         </Link>
       </header>
 
-      <section className="mx-auto grid min-h-[calc(100vh-5rem)] max-w-7xl items-center gap-10 px-5 py-8 sm:px-8 lg:grid-cols-2 lg:gap-20 lg:py-12">
+      <section className="pazora-auth-content mx-auto grid min-h-[calc(100vh-5rem)] max-w-7xl items-center gap-10 px-5 py-8 sm:px-8 lg:grid-cols-2 lg:gap-20 lg:py-12">
         <div className="hidden lg:block">
           <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-green-100 bg-white px-4 py-2 text-sm font-medium text-green-700">
             <span className="h-2 w-2 rounded-full bg-green-600" />
