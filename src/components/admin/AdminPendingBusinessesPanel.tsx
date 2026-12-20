@@ -113,7 +113,7 @@ export default function AdminPendingBusinessesPanel() {
 
       {loading ? (
         <div className="flex items-center justify-center gap-2 py-10 text-sm text-gray-500"><LoaderCircle size={18} className="animate-spin" />Başvurular yükleniyor…</div>
-      ) : items.length === 0 ? (
+      ) : error && items.length === 0 ? null : items.length === 0 ? (
         <div className="flex flex-col items-center justify-center border border-dashed border-gray-300 px-5 py-10 text-center">
           <CheckCircle2 size={28} className="text-green-600" />
           <p className="mt-3 font-semibold text-gray-900">Bekleyen başvuru yok</p>
