@@ -55,6 +55,7 @@ import AdminPlatformMetrics, { type DashboardStat } from "../../components/admin
 import SellerPlanEditorModal from "../../components/admin/SellerPlanEditorModal";
 import SellerPlanCard from "../../components/admin/SellerPlanCard";
 import SellerPlanCreateModal, { type SellerPlanCreateFormValues } from "../../components/admin/SellerPlanCreateModal";
+import AdminPendingBusinessesPanel from "../../components/admin/AdminPendingBusinessesPanel";
 
 export default function AdminDashboardPage() {
   const [dashboard, setDashboard] =
@@ -810,6 +811,8 @@ return (
       <div className="pointer-events-none absolute -right-4 -top-12 h-52 w-52 rounded-full border border-white/10" />
     </section>
 
+
+    <AdminPendingBusinessesPanel />
 
     {/* B2B commission policy */}
     <section className="space-y-5 border border-gray-200 bg-white p-5 sm:p-6" aria-labelledby="b2b-commission-title">
