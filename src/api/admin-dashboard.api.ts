@@ -576,3 +576,31 @@ export async function updateB2BCommissionPolicy(rate: number): Promise<B2BCommis
   const response = await apiClient.put<B2BCommissionPolicy>("/api/admin/marketplace/b2b-commission-policy", { rate });
   return response.data;
 }
+
+
+export interface PendingBusinessListItem {
+  id: string;
+  name: string;
+  typeId: number;
+  typeName: string;
+  createdAt: string;
+  isApproved: boolean;
+}
+
+export interface PendingBusinessesResponse {
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  items: PendingBusinessListItem[];
+}
+
+export async function getPendingBusinesses(
+  page = 1,
+  pageSize = 20
+): Promise<PendingBusinessesResponse> {
+  const response = await apiClient.get<PendingBusinessesResponse>(
+    "/api/admin/businesses/pending",
+    { params: { page, pageSize } }
+  );
+  return response.data;
+}
