@@ -1,4 +1,4 @@
-import { Eye, Package, ShoppingBag } from "lucide-react";
+import { Eye, ShoppingBag } from "lucide-react";
 
 interface OrderItem {
   id?: string;
