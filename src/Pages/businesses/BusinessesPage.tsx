@@ -7,7 +7,7 @@ import {
   CheckCircle2,
   Clock3,
 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   getMyBusinesses,
   createBusiness,
@@ -88,9 +88,11 @@ export default function BusinessesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const navigate = useNavigate();
+  const location = useLocation();
+  const isSellerApplication = location.pathname === "/seller/register";
 
   
-const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+const [isCreateModalOpen, setIsCreateModalOpen] = useState(location.pathname === "/seller/register");
 const [isCreating, setIsCreating] = useState(false);
 const [createError, setCreateError] = useState("");
 
@@ -699,7 +701,7 @@ const handleCreateBusiness = async (
                   disabled={isCreating}
                   className="rounded-lg bg-[#0F766E] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {isCreating ? "Oluşturuluyor..." : "Mağaza Oluştur"}
+                  {isCreating ? "Gönderiliyor..." : isSellerApplication ? "Satıcı Başvurusunu Gönder" : "Mağaza Oluştur"}
                 </button>
               </div>
             </form>
