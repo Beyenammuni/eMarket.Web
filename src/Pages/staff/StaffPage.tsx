@@ -7,6 +7,7 @@ import {
   UserPlus,
   Search,
   RefreshCw,
+  Crown,
   ShieldCheck,
   X,
   AlertCircle,
