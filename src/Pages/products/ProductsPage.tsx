@@ -16,6 +16,7 @@ import {
 } from "../../api/businesses.api";
 import ProductNutritionEditor from "../../components/products/ProductNutritionEditor";
 import ProductsTable from "../../components/products/ProductsTable";
+import ProductEditForm from "../../components/products/ProductEditForm";
 import {
   getProducts,
   getProduct,
@@ -693,175 +694,54 @@ const handleAddOption = async (optionGroupId: string) => {
   </div>
 )}
 {editingProduct && (
-  <div className="mb-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
-    <h2 className="text-lg font-semibold text-gray-900">
-      Ürünü düzenle
-    </h2>
+  <ProductEditForm
+    product={editingProduct}
+    categories={categories}
+    saving={saving}
+    error={formError}
+    onCancel={() => {
+      setEditingProduct(null);
+      setFormError("");
+    }}
+    onSubmit={async (formData) => {
+      if (!businessId) return;
 
-    <form
-      className="mt-5 grid gap-4 sm:grid-cols-2"
-      onSubmit={async (event) => {
-        event.preventDefault();
+      setFormError("");
+      const name = String(formData.get("name") ?? "").trim();
+      const sku = String(formData.get("sku") ?? "").trim();
+      const description = String(formData.get("description") ?? "").trim();
+      const price = Number(formData.get("price"));
+      const categoryId = String(formData.get("categoryId") ?? "");
 
-        if (!businessId) return;
+      if (!name || !sku || !categoryId || !Number.isFinite(price) || price <= 0) {
+        setFormError("Lütfen zorunlu alanları doğru şekilde doldurun.");
+        return;
+      }
 
-        const formData = new FormData(event.currentTarget);
+      setSaving(true);
+      try {
+        await updateProduct(businessId, {
+          id: editingProduct.id,
+          name,
+          description,
+          price,
+          sku,
+          categoryId,
+          imageUrl: String(formData.get("imageUrl") ?? "").trim(),
+          currency: 3,
+        });
 
-        setFormError("");
-        const name = String(formData.get("name") ?? "").trim();
-        const sku = String(formData.get("sku") ?? "").trim();
-        const description = String(formData.get("description") ?? "").trim();
-        const price = Number(formData.get("price"));
-        const categoryId = String(formData.get("categoryId") ?? "");
-
-        if (!name || !sku || !description || !categoryId || !Number.isFinite(price) || price <= 0) {
-          setFormError("Lütfen tüm zorunlu alanları doğru şekilde doldurun.");
-          return;
-        }
-
-        setSaving(true);
-        try {
-          await updateProduct(businessId, {
-            id: editingProduct.id,
-            name: String(formData.get("name")).trim(),
-            description: String(formData.get("description")).trim(),
-            price: Number(formData.get("price")),
-            sku: String(formData.get("sku")).trim(),
-            categoryId: String(formData.get("categoryId")),
-            imageUrl: String(formData.get("imageUrl")).trim(),
-            currency: 3,
-          });
-
-          const result = await getProducts(
-            businessId,
-            page,
-            pageSize
-          );
-
-          setProducts(result.items);
-          setTotalCount(result.totalCount);
-          setEditingProduct(null);
-        } catch {
-          setFormError("Ürün güncellenemedi. Bilgileri kontrol edin.");
-        } finally {
-          setSaving(false);
-        }
-      }}
-    >
-      <div>
-        <label className="mb-1.5 block text-sm text-gray-700">
-          Ürün adı *
-        </label>
-        <input
-          name="name"
-          required
-          defaultValue={editingProduct.name}
-          className="w-full border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-[#115E59]"
-        />
-      </div>
-
-      <div>
-        <label className="mb-1.5 block text-sm text-gray-700">
-          Fiyat (₺) *
-        </label>
-        <input
-          name="price"
-          type="number"
-          min="0.01"
-          step="0.01"
-          required
-          defaultValue={editingProduct.price}
-          className="w-full border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-[#115E59]"
-        />
-      </div>
-
-      <div>
-        <label className="mb-1.5 block text-sm text-gray-700">
-          SKU *
-        </label>
-        <input
-          name="sku"
-          required
-          defaultValue={editingProduct.sku}
-          placeholder="SKU girin"
-          className="w-full border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-[#115E59]"
-        />
-      </div>
-
-      <div>
-        <label className="mb-1.5 block text-sm text-gray-700">
-          Kategori *
-        </label>
-        <select
-          name="categoryId"
-          required
-          defaultValue={editingProduct.categoryId}
-          className="w-full border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-[#115E59]"
-        >
-          <option value="">Kategori seçin</option>
-          {categories.map((category) => (
-            <option key={category.id} value={category.id}>
-              {category.name}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      <div className="sm:col-span-2">
-        <label className="mb-1.5 block text-sm text-gray-700">
-          Görsel URL
-        </label>
-        <input
-          name="imageUrl"
-          type="url"
-          defaultValue={editingProduct.imageUrl ?? ""}
-          className="w-full border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-[#115E59]"
-        />
-      </div>
-
-      <div className="sm:col-span-2">
-        <label className="mb-1.5 block text-sm text-gray-700">
-          Açıklama
-        </label>
-        <textarea
-          name="description"
-          rows={3}
-          defaultValue={editingProduct.description}
-          placeholder="Ürün açıklamasını girin"
-          className="w-full border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-[#115E59]"
-        />
-      </div>
-
-      {formError && (
-        <p className="sm:col-span-2 text-sm text-red-600">
-          {formError}
-        </p>
-      )}
-
-      <div className="flex gap-3 sm:col-span-2">
-        <button
-          type="submit"
-          disabled={saving}
-          className="bg-[#115E59] cursor-pointer px-5 py-2.5 text-sm font-medium text-white hover:bg-[#134E4A] disabled:opacity-50"
-        >
-          {saving ? "Kaydediliyor..." : "Değişiklikleri kaydet"}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            setEditingProduct(null);
-            setFormError("");
-          }}
-          className="border cursor-pointer border-gray-200 px-5 py-2.5 text-sm text-gray-700 hover:bg-gray-50"
-        >
-          İptal
-        </button>
-        
-      </div>
-      
-    </form>
-  </div>
+        const result = await getProducts(businessId, page, pageSize);
+        setProducts(result.items);
+        setTotalCount(result.totalCount);
+        setEditingProduct(null);
+      } catch {
+        setFormError("Ürün güncellenemedi. Bilgileri kontrol edin.");
+      } finally {
+        setSaving(false);
+      }
+    }}
+  />
 )}
 
 
