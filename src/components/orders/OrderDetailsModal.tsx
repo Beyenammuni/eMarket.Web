@@ -1,10 +1,13 @@
-import { useEffect } from "react";
-import { Clock, Package, Truck, X, XCircle } from "lucide-react";
+import { useEffect, useState } from "react";
+import { CheckCircle2, Clock, Loader2, Package, Truck, X, XCircle } from "lucide-react";
+import { cancelOrder, deliverOrder, shipOrder, startProcessing } from "../../api/orders.api";
 import type { Order } from "./OrdersList";
 
 interface OrderDetailsModalProps {
   order: Order | null;
+  businessId: string;
   onClose: () => void;
+  onStatusChanged: (status: string) => void;
 }
 
 function formatPrice(amount: number, currency = "TRY") {
@@ -14,6 +17,7 @@ function formatPrice(amount: number, currency = "TRY") {
 function getStatusLabel(status: string) {
   const normalized = status.toLowerCase();
   if (normalized.includes("pending")) return "Bekliyor";
+  if (normalized === "paid") return "Ödeme alındı";
   if (normalized.includes("confirm")) return "Onaylandı";
   if (normalized.includes("process")) return "Hazırlanıyor";
   if (normalized.includes("ship")) return "Kargoda";
@@ -24,7 +28,10 @@ function getStatusLabel(status: string) {
   return status;
 }
 
-export default function OrderDetailsModal({ order, onClose }: OrderDetailsModalProps) {
+export default function OrderDetailsModal({ order, businessId, onClose, onStatusChanged }: OrderDetailsModalProps) {
+  const [actionLoading, setActionLoading] = useState(false);
+  const [actionError, setActionError] = useState("");
+
   useEffect(() => {
     if (!order) return;
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -35,6 +42,37 @@ export default function OrderDetailsModal({ order, onClose }: OrderDetailsModalP
   }, [order, onClose]);
 
   if (!order) return null;
+
+  const normalizedStatus = order.status.toLowerCase();
+  const isPendingPayment = normalizedStatus.includes("pending") || normalizedStatus.includes("awaitingpayment");
+  const isPaid = normalizedStatus === "paid";
+  const isProcessing = normalizedStatus.includes("processing");
+  const isShipped = normalizedStatus.includes("shipped");
+  const isTerminal = normalizedStatus.includes("delivered") || normalizedStatus.includes("completed") ||
+    normalizedStatus.includes("cancelled") || normalizedStatus.includes("refunded");
+  const canCancel = !isTerminal && !isShipped;
+
+  async function runStatusAction(action: () => Promise<void>, nextStatus: string, confirmMessage?: string) {
+    if (!businessId || actionLoading) return;
+    if (confirmMessage && !window.confirm(confirmMessage)) return;
+    setActionLoading(true);
+    setActionError("");
+    try {
+      await action();
+      onStatusChanged(nextStatus);
+    } catch (error: unknown) {
+      const apiError = error as {
+        response?: { data?: { detail?: string; message?: string; title?: string } };
+      };
+      const message = apiError.response?.data?.detail ??
+        apiError.response?.data?.message ??
+        apiError.response?.data?.title ??
+        (error instanceof Error ? error.message : "");
+      setActionError(message || "Sipariş durumu güncellenemedi. Yetkinizi ve siparişin mevcut durumunu kontrol edin.");
+    } finally {
+      setActionLoading(false);
+    }
+  }
 
   return (
     <div
@@ -113,15 +151,54 @@ export default function OrderDetailsModal({ order, onClose }: OrderDetailsModalP
           </div>
 
           <div className="flex items-center gap-2 text-sm text-gray-600">
-            {order.status.toLowerCase().includes("ship") ? (
-              <Truck size={17} />
-            ) : order.status.toLowerCase().includes("cancel") ? (
-              <XCircle size={17} />
-            ) : (
-              <Clock size={17} />
-            )}
+            {normalizedStatus.includes("ship") ? <Truck size={17} /> :
+              normalizedStatus.includes("cancel") ? <XCircle size={17} /> :
+              normalizedStatus.includes("deliver") || normalizedStatus.includes("complete") ? <CheckCircle2 size={17} /> :
+              <Clock size={17} />}
             Durum: {getStatusLabel(order.status)}
           </div>
+
+          {(isPendingPayment || isPaid || isProcessing || isShipped || canCancel) && (
+            <section className="rounded-xl border border-gray-200 bg-gray-50 p-4">
+              <h3 className="text-sm font-semibold text-gray-900">Sipariş işlemleri</h3>
+              {isPendingPayment && (
+                <p className="mt-2 text-sm leading-6 text-amber-700">
+                  Ödeme onayı bekleniyor. Ödeme başarıyla tamamlanmadan sipariş hazırlamaya alınamaz.
+                </p>
+              )}
+              {actionError && <p role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{actionError}</p>}
+              <div className="mt-3 flex flex-wrap gap-2">
+                {isPaid && (
+                  <button type="button" disabled={actionLoading}
+                    onClick={() => void runStatusAction(() => startProcessing(businessId, order.id), "Processing")}
+                    className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[#115E59] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#0F4C48] disabled:cursor-not-allowed disabled:opacity-60">
+                    {actionLoading && <Loader2 size={15} className="animate-spin" />} Hazırlamaya Başla
+                  </button>
+                )}
+                {isProcessing && (
+                  <button type="button" disabled={actionLoading}
+                    onClick={() => void runStatusAction(() => shipOrder(businessId, order.id), "Shipped")}
+                    className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[#115E59] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#0F4C48] disabled:cursor-not-allowed disabled:opacity-60">
+                    {actionLoading && <Loader2 size={15} className="animate-spin" />} Kargoya Ver
+                  </button>
+                )}
+                {isShipped && (
+                  <button type="button" disabled={actionLoading}
+                    onClick={() => void runStatusAction(() => deliverOrder(businessId, order.id), "Delivered")}
+                    className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[#115E59] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#0F4C48] disabled:cursor-not-allowed disabled:opacity-60">
+                    {actionLoading && <Loader2 size={15} className="animate-spin" />} Teslim Edildi
+                  </button>
+                )}
+                {canCancel && (
+                  <button type="button" disabled={actionLoading}
+                    onClick={() => void runStatusAction(() => cancelOrder(businessId, order.id), "Cancelled", "Bu siparişi iptal etmek istediğinizden emin misiniz? Bu işlem geri alınamaz.")}
+                    className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60">
+                    {actionLoading && <Loader2 size={15} className="animate-spin" />} Siparişi İptal Et
+                  </button>
+                )}
+              </div>
+            </section>
+          )}
         </div>
 
         <footer className="sticky bottom-0 border-t border-gray-100 bg-white p-4 text-right">
