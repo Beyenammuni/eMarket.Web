@@ -308,7 +308,7 @@ const getDiscountPercentage = (
     : 0;
 
   return (
-    <PageMotion className="mx-auto w-full max-w-7xl space-y-9 pb-6 sm:space-y-12">
+    <PageMotion className="pazora-customer-home mx-auto w-full max-w-7xl space-y-9 pb-6 sm:space-y-12">
       {/* Hero */}
 {/* Hero */}
 <PageMotion>
