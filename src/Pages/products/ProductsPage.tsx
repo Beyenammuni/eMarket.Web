@@ -844,8 +844,11 @@ const handleAddOption = async (optionGroupId: string) => {
           showGroupForm={showOptionGroupForm}
           groupSaving={optionGroupSaving}
           groupError={optionGroupError}
-          onGroupFormChange={(field, value) =>
+          onGroupTextChange={(field, value) =>
             setOptionGroupForm((current) => ({ ...current, [field]: value }))
+          }
+          onGroupRequiredChange={(value) =>
+            setOptionGroupForm((current) => ({ ...current, isRequired: value }))
           }
           onToggleGroupForm={() => {
             setShowOptionGroupForm((current) => !current);
