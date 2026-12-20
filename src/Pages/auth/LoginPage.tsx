@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Eye, EyeOff, LockKeyhole, Mail, ArrowLeft, Store, ShoppingBag } from "lucide-react";
 import { login as loginApi } from "../../api/auth.api";
 import { useAuth } from "../../auth/AuthContext";
@@ -52,6 +52,7 @@ function getRolesFromToken(token: string): ActiveRole[] {
 export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
   const [loginAs, setLoginAs] = useState<"customer" | "seller">("customer");
   const [email, setEmail] = useState("");
@@ -98,7 +99,7 @@ async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     } else if (selectedRole === "Seller") {
       navigate("/dashboard", { replace: true });
     } else {
-      navigate("/customer/businesses", { replace: true });
+      navigate(searchParams.get("next") === "/seller/register" ? "/seller/register" : "/customer/businesses", { replace: true });
     }
   } catch {
     setError("E-posta veya şifre hatalı. Lütfen tekrar deneyin.");
@@ -310,6 +311,16 @@ async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
             </form>
 
             <div className="mt-6 border-t border-gray-100 pt-5 text-center">
+              <div className="mb-5 rounded-xl border border-green-100 bg-green-50/70 p-4 text-left">
+                <div className="flex items-start gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-green-700"><Store size={20} /></span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-gray-900">Pazora mağazanı aç</p>
+                    <p className="mt-1 text-xs leading-5 text-gray-600">Satıcı hesabı oluştur, işletmeni kaydet ve mağazanı Pazora'da büyüt.</p>
+                    <Link to="/register?as=seller" className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-green-800 transition hover:text-green-950">Satıcı Ol <Store size={15} /></Link>
+                  </div>
+                </div>
+              </div>
               <p className="text-sm text-gray-500">
                 Henüz hesabın yok mu?{" "}
                 <Link

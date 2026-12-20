@@ -1,6 +1,6 @@
 
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
   UserRound,
@@ -17,6 +17,8 @@ import PazoraLogo from "../../components/brand/PazoraLogo";
 
 export default function RegisterPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const isSellerSignup = searchParams.get("as") === "seller";
 
   const [form, setForm] = useState({
     username: "",
@@ -55,8 +57,12 @@ export default function RegisterPage() {
 
     try {
       await registerApi(form);
-      navigate("/login", {
-        state: { message: "Kaydın başarıyla oluşturuldu. Giriş yapabilirsin." },
+      navigate(isSellerSignup ? "/login?next=/seller/register" : "/login", {
+        state: {
+          message: isSellerSignup
+            ? "Hesabın oluşturuldu. Satıcı başvurunu tamamlamak için giriş yap."
+            : "Kaydın başarıyla oluşturuldu. Giriş yapabilirsin.",
+        },
       });
     } catch (err: unknown) {
       const responseData =
@@ -440,6 +446,23 @@ setError(translations[message.trim()] ?? message);
             </form>
 
             <div className="mt-6 border-t border-gray-100 pt-5 text-center">
+              {!isSellerSignup && (
+                <div className="mb-5 rounded-xl border border-green-100 bg-green-50/70 p-4 text-left">
+                  <div className="flex items-start gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-green-700"><Store size={20} /></span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-gray-900">Mağazanı Pazora'ya taşı</p>
+                      <p className="mt-1 text-xs leading-5 text-gray-600">Satıcı olarak kayıt ol, işletme bilgilerini ekle ve başvurunu gönder.</p>
+                      <Link to="/register?as=seller" className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-green-800 transition hover:text-green-950">Satıcı olarak kayıt ol <Store size={15} /></Link>
+                    </div>
+                  </div>
+                </div>
+              )}
+              {isSellerSignup && (
+                <p className="mb-5 rounded-xl border border-green-100 bg-green-50/70 p-4 text-left text-xs leading-5 text-green-900">
+                  Önce kullanıcı hesabını oluşturacaksın. Ardından giriş yaparak mağaza ve işletme bilgilerini ekleyip satıcı başvurunu tamamlayabilirsin.
+                </p>
+              )}
               <p className="text-sm text-gray-500">
                 Zaten hesabın var mı?{" "}
                 <Link
