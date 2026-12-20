@@ -6,6 +6,8 @@ export interface Order {
   createdAt: string;
   totalAmount: number;
   totalItems: number;
+  checkoutId?: string;
+  storeCount?: number;
 }
 
 export async function getOrders(
@@ -134,12 +136,23 @@ latitude: number | null;
 longitude: number | null;
 }
 
+export interface CreateOrderSubOrderResponse {
+  id: string;
+  businessId: string;
+  totalAmount: number;
+  shippingFee: number;
+  totalItems: number;
+  status: string;
+}
+
 export interface CreateOrderResponse {
   id: string;
   totalAmount: number;
   shippingFee: number;
   status: string;
   totalItems: number;
+  checkoutId: string;
+  orders: CreateOrderSubOrderResponse[];
 }
 
 export async function createOrder(
