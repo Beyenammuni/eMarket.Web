@@ -112,3 +112,56 @@ export async function askMerchantAiQuestion(
   );
   return response.data;
 }
+
+
+export interface MerchantDemandBacktestProduct {
+  productId: string;
+  productName: string;
+  evaluationWindows: number;
+  forecastUnits: number;
+  actualUnits: number;
+  meanAbsoluteError: number;
+  wapePercent: number | null;
+  naiveBaselineUnits: number;
+  naiveBaselineMae: number;
+  naiveBaselineWapePercent: number | null;
+}
+
+export interface MerchantDemandBacktestReport {
+  fromUtc: string;
+  toUtc: string;
+  trainingDays: number;
+  horizonDays: number;
+  stepDays: number;
+  evaluationWindows: number;
+  productsEvaluated: number;
+  productWindowEvaluations: number;
+  forecastUnits: number;
+  actualUnits: number;
+  meanAbsoluteError: number;
+  wapePercent: number | null;
+  naiveBaselineUnits: number;
+  naiveBaselineWapePercent: number | null;
+  products: MerchantDemandBacktestProduct[];
+  dataLimitations: string;
+  stockoutCensoringEvaluated: boolean;
+}
+
+export interface MerchantDemandBacktestResponse {
+  accuracyMeasured: boolean;
+  scope: string;
+  report: MerchantDemandBacktestReport;
+}
+
+export async function getMerchantDemandBacktest(
+  businessId: string,
+  fromUtc?: string,
+  toUtc?: string,
+  branchId?: string
+): Promise<MerchantDemandBacktestResponse> {
+  const response = await apiClient.get<MerchantDemandBacktestResponse>(
+    "/api/seller/ai/demand-backtest",
+    { params: { businessId, branchId, fromUtc, toUtc } }
+  );
+  return response.data;
+}
