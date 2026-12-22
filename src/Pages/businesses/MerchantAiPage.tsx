@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { getMyBusinesses, getSellerPlanFeatures, type Business, type SellerPlanFeatures } from "../../api/businesses.api";
 import { getMerchantAiInsights, type MerchantAiInsights } from "../../api/merchant-ai.api";
 import MerchantAiChatPanel from "./MerchantAiChatPanel";
+import MerchantReplenishmentPanel from "./MerchantReplenishmentPanel";
 
 const number = (value: number) => new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1 }).format(value || 0);
 const dateRange = (days: number) => {
@@ -93,6 +94,8 @@ export default function MerchantAiPage() {
       )}
 
       {loading && <div className="flex min-h-56 items-center justify-center gap-3 text-sm text-[#718579]"><RefreshCw size={18} className="animate-spin"/> İşletme verileri analiz ediliyor…</div>}
+
+      {businessId && features?.ai?.merchantAssistant && <MerchantReplenishmentPanel businessId={businessId} />}
 
       {insights && !loading && <>
         <MerchantAiChatPanel businessId={businessId} {...dateRange(days)} />
