@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { getMyBusinesses, getSellerPlanFeatures, type Business, type SellerPlanFeatures } from "../../api/businesses.api";
 import { getMerchantAiInsights, type MerchantAiInsights } from "../../api/merchant-ai.api";
 import MerchantAiChatPanel from "./MerchantAiChatPanel";
+import MerchantReplenishmentPanel from "./MerchantReplenishmentPanel";
 
 const number = (value: number) => new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1 }).format(value || 0);
 const dateRange = (days: number) => {
@@ -96,6 +97,7 @@ export default function MerchantAiPage() {
 
       {insights && !loading && <>
         <MerchantAiChatPanel businessId={businessId} {...dateRange(days)} />
+        <MerchantReplenishmentPanel businessId={businessId} />
         <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <div className="border border-[#E1EAE3] bg-white p-5"><div className="flex items-center justify-between text-[#718579]"><span className="text-sm">Toplam gelir</span><TrendingUp size={19}/></div><p className="mt-4 text-2xl font-semibold text-[#173C2B]">{number(summary?.totalRevenue ?? 0)}</p><p className="mt-1 text-xs text-[#82958A]">Seçilen dönem</p></div>
           <div className="border border-[#E1EAE3] bg-white p-5"><div className="flex items-center justify-between text-[#718579]"><span className="text-sm">Ödenen sipariş</span><CheckCircle2 size={19}/></div><p className="mt-4 text-2xl font-semibold text-[#173C2B]">{number(summary?.paidOrdersCount ?? 0)}</p><p className="mt-1 text-xs text-[#82958A]">Başarılı sipariş sayısı</p></div>
