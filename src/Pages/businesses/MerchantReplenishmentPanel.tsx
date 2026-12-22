@@ -42,7 +42,7 @@ export default function MerchantReplenishmentPanel({ businessId }: { businessId:
   }, [businessId]);
 
   useEffect(() => {
-    if (!businessId || !branchId) { setResult(null); return; }
+    if (!businessId || !branchId) { setResult(null); setLoading(false); return; }
     let active = true;
     setLoading(true);
     setError("");
