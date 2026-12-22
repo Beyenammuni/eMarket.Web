@@ -24,6 +24,19 @@ export interface MerchantAiInsights {
     dataCoverage: string;
     accuracyMeasured: boolean;
   };
+  productDemandForecasts: Array<{
+    productId: string;
+    productName: string;
+    method: string;
+    forecastWindowStartUtc: string;
+    forecastWindowEndUtc: string;
+    averageDailyUnits: number;
+    estimatedUnits: number;
+    historicalDaysWithSales: number;
+    sampleDays: number;
+    dataCoverage: string;
+    accuracyMeasured: boolean;
+  }>;
   operationalInsights: {
     scope: string;
     method: string;
