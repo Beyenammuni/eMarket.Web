@@ -111,6 +111,49 @@ export default function MerchantAiPage() {
           <article className="border border-[#DCE9DF] bg-[#F4F8F5] p-6"><div className="flex items-center gap-2 text-[#27805A]"><Activity size={19}/><span className="text-xs font-bold tracking-widest">TALEP TAHMİNİ</span></div><h2 className="mt-3 text-lg font-semibold text-[#173C2B]">Önümüzdeki 7 gün</h2><p className="mt-4 text-4xl font-semibold text-[#176B45]">{number(insights.demandForecast.estimatedUnits)} <span className="text-base font-medium">adet</span></p><p className="mt-2 text-xs leading-5 text-[#718579]">{insights.demandForecast.method}</p><div className="mt-5 flex items-center gap-2 text-xs text-[#718579]"><CalendarDays size={14}/>{insights.demandForecast.historicalDaysWithSales}/{insights.demandForecast.sampleDays} gün satış kaydı bulunan örnek gün</div><p className="mt-3 border-t border-[#DCE9DF] pt-3 text-xs leading-5 text-[#718579]">{insights.demandForecast.dataCoverage}. Bu tahmin geçmiş ortalamasına dayanır; doğruluğu ölçülmemiştir.</p></article>
         </section>
 
+
+        <section className="border border-[#DCE9DF] bg-white">
+          <div className="flex flex-col gap-2 border-b border-[#EDF2EE] p-5 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <div className="flex items-center gap-2 text-[#27805A]"><Boxes size={17}/><span className="text-[11px] font-bold tracking-[0.16em]">ÜRÜN BAZLI TAHMİN</span></div>
+              <h2 className="mt-2 font-semibold text-[#173C2B]">Önümüzdeki 7 gün için beklenen talep</h2>
+              <p className="mt-1 text-xs text-[#82958A]">Son 7 takvim gününün ürün bazlı günlük satış ortalaması kullanılır.</p>
+            </div>
+            <span className="text-xs text-[#718579]">{insights.productDemandForecasts.length} ürün tahmin edildi</span>
+          </div>
+          {insights.productDemandForecasts.length ? (
+            <div className="divide-y divide-[#EDF2EE]">
+              {insights.productDemandForecasts.slice(0, 12).map((item, index) => {
+                const maxUnits = Math.max(...insights.productDemandForecasts.slice(0, 12).map(product => product.estimatedUnits), 1);
+                const width = Math.max(3, (item.estimatedUnits / maxUnits) * 100);
+                return (
+                  <div key={item.productId} className="grid gap-3 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center bg-[#F0F5F1] text-[11px] font-semibold text-[#47745A]">{index + 1}</span>
+                        <span className="truncate text-sm font-medium text-[#365443]">{item.productName}</span>
+                      </div>
+                      <div className="ml-10 mt-3 h-1.5 overflow-hidden rounded-full bg-[#EDF2EE]">
+                        <div className="h-full rounded-full bg-[#5C9A72]" style={{ width: `${width}%` }} />
+                      </div>
+                      <p className="ml-10 mt-1 text-[11px] text-[#91A096]">{item.dataCoverage} · Günlük ortalama {number(item.averageDailyUnits)} adet</p>
+                    </div>
+                    <div className="pl-10 sm:pl-0 sm:text-right">
+                      <p className="text-lg font-semibold text-[#176B45]">{number(item.estimatedUnits)} <span className="text-xs font-medium">adet</span></p>
+                      <p className="text-[11px] text-[#82958A]">7 günlük tahmin</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="p-8 text-center text-sm text-[#82958A]">Bu dönemde ürün bazlı satış verisi bulunamadı.</p>
+          )}
+          <div className="border-t border-[#EDF2EE] bg-[#FAFCFA] px-5 py-3 text-xs leading-5 text-[#718579]">
+            <span className="font-semibold text-[#9A6B2C]">Doğruluk henüz ölçülmedi.</span> Bu değerler tahmindir; geçmişteki eksik günler sıfır satış olarak değerlendirilir. Stokta ürün bulunmaması satış talebini olduğundan düşük gösterebilir.
+          </div>
+        </section>
+
         <section className="grid gap-5 xl:grid-cols-2">
           <article className="border border-[#E1EAE3] bg-white"><div className="border-b border-[#EDF2EE] p-5"><h2 className="font-semibold text-[#173C2B]">En çok satan ürünler</h2><p className="mt-1 text-xs text-[#82958A]">Seçilen döneme göre ürün performansı</p></div>{topProducts.length ? <div className="divide-y divide-[#EDF2EE]">{topProducts.map((item,index)=><div key={item.productId} className="flex items-center justify-between gap-4 px-5 py-4"><div className="flex min-w-0 items-center gap-3"><span className="flex h-8 w-8 shrink-0 items-center justify-center bg-[#EDF5EF] text-xs font-bold text-[#28734A]">{index+1}</span><span className="truncate text-sm font-medium text-[#365443]">{item.productName}</span></div><div className="text-right"><p className="text-sm font-semibold text-[#173C2B]">{number(item.quantitySold)} adet</p><p className="text-xs text-[#82958A]">{number(item.revenue)}</p></div></div>)}</div> : <p className="p-8 text-center text-sm text-[#82958A]">Bu dönemde ürün satış verisi bulunamadı.</p>}</article>
           <article className="border border-[#E1EAE3] bg-white"><div className="border-b border-[#EDF2EE] p-5"><h2 className="font-semibold text-[#173C2B]">Stok ve operasyon sinyalleri</h2><p className="mt-1 text-xs text-[#82958A]">Mevcut stok ve son 30 günlük satış geçmişi</p></div>{operational?.stockAlerts.length ? <div className="divide-y divide-[#EDF2EE]">{operational.stockAlerts.slice(0,8).map(item=><div key={item.productId} className="flex items-center justify-between gap-4 px-5 py-3"><div className="min-w-0"><p className="truncate text-sm font-medium text-[#365443]">{item.productName}</p><p className="text-xs text-[#82958A]">{item.severity === "OutOfStock" ? "Stok tükendi" : "14 günlük talebe göre düşük stok"}</p></div><span className="text-sm font-semibold text-[#A96B22]">{item.availableUnits} adet</span></div>)}</div> : <div className="p-8 text-center"><CheckCircle2 size={25} className="mx-auto text-[#27805A]"/><p className="mt-2 text-sm font-medium text-[#365443]">Kritik stok uyarısı bulunmuyor</p></div>}</article>
