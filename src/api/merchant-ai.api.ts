@@ -125,6 +125,15 @@ export interface MerchantDemandBacktestProduct {
   naiveBaselineUnits: number;
   naiveBaselineMae: number;
   naiveBaselineWapePercent: number | null;
+  dailyMeanAbsoluteError: number;
+  dailyWapePercent: number | null;
+  naiveBaselineDailyMeanAbsoluteError: number;
+  naiveBaselineDailyWapePercent: number | null;
+  seasonalNaiveBaselineUnits: number | null;
+  seasonalNaiveBaselineMae: number | null;
+  seasonalNaiveBaselineWapePercent: number | null;
+  seasonalNaiveDailyMeanAbsoluteError: number | null;
+  seasonalNaiveDailyWapePercent: number | null;
 }
 
 export interface MerchantDemandBacktestReport {
@@ -145,6 +154,16 @@ export interface MerchantDemandBacktestReport {
   products: MerchantDemandBacktestProduct[];
   dataLimitations: string;
   stockoutCensoringEvaluated: boolean;
+  dailyMeanAbsoluteError: number;
+  dailyWapePercent: number | null;
+  naiveBaselineDailyMeanAbsoluteError: number;
+  naiveBaselineDailyWapePercent: number | null;
+  seasonalNaiveBaselineAvailable: boolean;
+  seasonalNaiveBaselineUnits: number | null;
+  seasonalNaiveBaselineMae: number | null;
+  seasonalNaiveBaselineWapePercent: number | null;
+  seasonalNaiveDailyMeanAbsoluteError: number | null;
+  seasonalNaiveDailyWapePercent: number | null;
 }
 
 export interface MerchantDemandBacktestResponse {
