@@ -760,7 +760,7 @@ useEffect(() => {
               </article>
             ))}
           </div>}
-        <p className="text-xs leading-5 text-amber-800">Bu tahmin fiyat esnekliğini veya indirim sonrası satış artışını modellemez. Maliyet yoksa indirim sınırı üretilmez. Süresi geçmiş ürünler için indirim önerilmez. Otomatik fiyat veya stok değişikliği yapılmaz; gıda güvenliği ve mağaza onayı gereklidir.</p>
+        <p className="text-xs leading-5 text-amber-800">Satış hızı gerçekleşen satışlardan hesaplanır; geçmiş stok tükenmeleri talebi olduğundan düşük gösterebilir. Bu tahmin fiyat esnekliğini veya indirim sonrası satış artışını modellemez. Maliyet yoksa indirim sınırı üretilmez. Süresi geçmiş ürünler için indirim önerilmez. Otomatik fiyat veya stok değişikliği yapılmaz; gıda güvenliği ve mağaza onayı gereklidir.</p>
       </section>
       <section className="space-y-4 border border-sky-100 bg-white p-5 sm:p-6">
         <div className="flex items-center gap-3">
