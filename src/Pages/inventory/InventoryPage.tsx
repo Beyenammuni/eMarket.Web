@@ -24,6 +24,8 @@ import {
   type PazoraSellerBranch,
   type PazoraInventoryLot,
   type PazoraProducerOffer,
+  getPazoraExpiryWasteOpportunities,
+  type PazoraExpiryWasteOpportunity,
 } from "../../api/pazora-decision.api";
 import { getAdvancedInventory, type AdvancedInventoryResponse } from "../../api/advanced-inventory.api";
 import InventoryProductsList from "../../components/inventory/InventoryProductsList";
@@ -65,6 +67,10 @@ const [featuresLoading, setFeaturesLoading] = useState(false);
   const [selectedBranchId, setSelectedBranchId] = useState("");
   const [lots, setLots] = useState<PazoraInventoryLot[]>([]);
   const [lotsLoading, setLotsLoading] = useState(false);
+  const [expiryOpportunities, setExpiryOpportunities] = useState<PazoraExpiryWasteOpportunity[]>([]);
+  const [expiryLoading, setExpiryLoading] = useState(false);
+  const [expiryError, setExpiryError] = useState("");
+  const [minimumMarginPercent, setMinimumMarginPercent] = useState("10");
   const [lotError, setLotError] = useState("");
   const [lotCode, setLotCode] = useState("");
   const [lotProductId, setLotProductId] = useState("");
@@ -247,6 +253,33 @@ useEffect(() => {
     void loadLots();
   }, [loadLots]);
 
+  const loadExpiryOpportunities = useCallback(async () => {
+    if (!businessId || !selectedBranchId) {
+      setExpiryOpportunities([]);
+      return;
+    }
+    const margin = Number(minimumMarginPercent);
+    if (!Number.isFinite(margin) || margin < 0 || margin > 100) {
+      setExpiryError("Minimum brüt kâr marjı 0 ile 100 arasında olmalıdır.");
+      return;
+    }
+    setExpiryLoading(true);
+    setExpiryError("");
+    try {
+      const result = await getPazoraExpiryWasteOpportunities(businessId, selectedBranchId, margin, 30);
+      setExpiryOpportunities(result);
+    } catch {
+      setExpiryError("Son kullanma tarihi riskleri yüklenemedi.");
+      setExpiryOpportunities([]);
+    } finally {
+      setExpiryLoading(false);
+    }
+  }, [businessId, selectedBranchId, minimumMarginPercent]);
+
+  useEffect(() => {
+    void loadExpiryOpportunities();
+  }, [loadExpiryOpportunities]);
+
   async function handleReceiveLot() {
     const amount = Number(lotQuantity);
     const unitCost = lotUnitCost.trim() === "" ? null : Number(lotUnitCost);
@@ -278,7 +311,7 @@ useEffect(() => {
       setLotCostCurrency("TRY");
       setStorageCondition("");
       setNotice("Parti kaydedildi ve şube stok toplamına eklendi. Depolama doğrulanana kadar önerilere dahil edilmeyecek.");
-      await Promise.all([loadLots(), loadInventory()]);
+      await Promise.all([loadLots(), loadInventory(), loadExpiryOpportunities()]);
     } catch {
       setLotError("Parti kaydedilemedi. Parti kodunun şubede benzersiz olduğunu ve ürünün mağazanıza ait olduğunu kontrol edin.");
     } finally {
@@ -296,7 +329,7 @@ useEffect(() => {
     try {
       await verifyPazoraInventoryLotStorage(lotId, businessId, storageVerificationNote.trim());
       setStorageVerificationNote("");
-      await loadLots();
+      await Promise.all([loadLots(), loadExpiryOpportunities()]);
     } catch {
       setLotError("Parti depolama doğrulaması kaydedilemedi.");
     } finally {
@@ -314,7 +347,7 @@ useEffect(() => {
     try {
       await blockPazoraInventoryLot(lotId, businessId, lotBlockReason.trim());
       setLotBlockReason("");
-      await loadLots();
+      await Promise.all([loadLots(), loadExpiryOpportunities()]);
     } catch {
       setLotError("Parti bloke edilemedi.");
     } finally {
@@ -677,6 +710,53 @@ useEffect(() => {
         </div>
       </section>
 
+      <section className="space-y-4 border border-amber-200 bg-white p-5 sm:p-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <div className="flex items-center gap-2 text-amber-800"><AlertTriangle size={19}/><h2 className="text-lg font-bold text-gray-900">Parti bazında son kullanma riski</h2></div>
+            <p className="mt-1 max-w-3xl text-xs leading-5 text-gray-500">Son 30 günlük gözlenen satış hızını FEFO sırasıyla kullanır. Maliyet kaydı olan partiler için yalnızca belirlenen brüt kâr tabanını koruyan azami indirim sınırını hesaplar.</p>
+          </div>
+          <button type="button" onClick={() => void loadExpiryOpportunities()} disabled={expiryLoading || !selectedBranchId}
+            className="inline-flex h-9 items-center justify-center gap-2 border border-amber-200 px-3 text-xs font-semibold text-amber-900 disabled:opacity-50">
+            <RefreshCw size={14} className={expiryLoading ? "animate-spin" : ""}/> Yenile
+          </button>
+        </div>
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="w-44">
+            <span className="mb-1 block text-xs font-medium text-gray-600">Minimum brüt kâr marjı (%)</span>
+            <input type="number" min="0" max="100" step="0.5" value={minimumMarginPercent}
+              onChange={(event) => setMinimumMarginPercent(event.target.value)} className="h-10 w-full border border-gray-200 px-3 text-sm"/>
+          </label>
+          <p className="max-w-xl text-xs leading-5 text-gray-500">Varsayılan %10 mağaza politikası varsayımıdır; mağazanızın gerçek marj politikasına göre değiştirin. Sistem fiyatı otomatik değiştirmez.</p>
+        </div>
+        {expiryError && <p role="alert" className="text-sm text-red-700">{expiryError}</p>}
+        {expiryLoading ? <p className="text-sm text-gray-500">Parti riskleri hesaplanıyor...</p> :
+          expiryOpportunities.length === 0 ? <p className="border border-gray-100 bg-gray-50 p-4 text-sm text-gray-500">Bu şubede seçilen 30 günlük ufuk içinde riskli parti bulunamadı.</p> :
+          <div className="divide-y divide-gray-100 border border-gray-100">
+            {expiryOpportunities.map((item) => (
+              <article key={item.lotId} className="grid gap-3 p-4 lg:grid-cols-[minmax(0,1fr)_auto]">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-sm font-semibold text-gray-900">{item.productName} · {item.lotCode}</p>
+                    <span className={item.status === "Expired" ? "border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-800" : item.status === "StorageReviewRequired" ? "border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800" : "border border-orange-200 bg-orange-50 px-2 py-0.5 text-[11px] font-semibold text-orange-800"}>
+                      {item.status === "Expired" ? "Süresi geçmiş" : item.status === "StorageReviewRequired" ? "Depolama kontrolü gerekli" : "Satış riski"}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs text-gray-500">SKT: {item.expiryDate} · {item.daysUntilExpiry < 0 ? Math.abs(item.daysUntilExpiry) + " gün geçmiş" : item.daysUntilExpiry + " gün kaldı"} · Kullanılabilir: {item.availableUnits} adet · Riskli tahmin: {item.atRiskUnits} adet</p>
+                  <p className="mt-1 text-xs text-gray-500">30 günlük satış hızı: {item.dailySalesRate.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} adet/gün · SKT'ye kadar beklenen talep: {item.expectedDemandBeforeExpiry == null ? "Hesaplanamadı" : item.expectedDemandBeforeExpiry.toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + " adet"}</p>
+                  <p className="mt-2 text-xs leading-5 text-gray-600">{item.markdownReason}</p>
+                </div>
+                <div className="min-w-0 border border-gray-100 bg-gray-50 p-3 lg:w-64">
+                  <p className="text-xs text-gray-500">Parti maliyet riski</p>
+                  <p className="mt-1 text-lg font-semibold text-gray-900">{item.atRiskCostExposure == null ? "Maliyet bilinmiyor" : item.atRiskCostExposure.toLocaleString("tr-TR", { minimumFractionDigits: 2 }) + " " + item.costCurrency}</p>
+                  <p className="mt-2 text-xs text-gray-500">Asgari satış fiyatı: {item.minimumSellingPrice == null ? "Hesaplanamadı" : item.minimumSellingPrice.toLocaleString("tr-TR", { minimumFractionDigits: 2 }) + " " + item.currentCurrency}</p>
+                  <p className="mt-1 text-xs font-semibold text-emerald-800">Azami güvenli indirim: {item.markdownEligible ? "%" + item.maximumSafeDiscountPercent?.toLocaleString("tr-TR", { maximumFractionDigits: 2 }) : "Önerilemiyor"}</p>
+                </div>
+              </article>
+            ))}
+          </div>}
+        <p className="text-xs leading-5 text-amber-800">Bu tahmin fiyat esnekliğini veya indirim sonrası satış artışını modellemez. Maliyet yoksa indirim sınırı üretilmez. Süresi geçmiş ürünler için indirim önerilmez. Otomatik fiyat veya stok değişikliği yapılmaz; gıda güvenliği ve mağaza onayı gereklidir.</p>
+      </section>
       <section className="space-y-4 border border-sky-100 bg-white p-5 sm:p-6">
         <div className="flex items-center gap-3">
           <Truck className="text-sky-700" size={22} />
