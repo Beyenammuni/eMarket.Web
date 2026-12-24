@@ -135,6 +135,8 @@ export interface PazoraInventoryLot {
   reservedQuantity: number;
   availableQuantity: number;
   storageCondition: string | null;
+  unitCost: number | null;
+  costCurrency: string | null;
   storageVerifiedAtUtc: string | null;
   isBlocked: boolean;
   blockReason: string | null;
@@ -179,6 +181,8 @@ export async function receivePazoraInventoryLot(request: {
   expiryDate: string | null;
   storageCondition: string | null;
   variantId: string | null;
+  unitCost?: number | null;
+  costCurrency?: string | null;
 }): Promise<void> {
   await apiClient.post("/api/seller/inventory/lots", request);
 }
