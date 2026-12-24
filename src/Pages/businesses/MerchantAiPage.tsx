@@ -8,6 +8,8 @@ import MerchantReplenishmentPanel from "./MerchantReplenishmentPanel";
 import MerchantDemandBacktestPanel from "./MerchantDemandBacktestPanel";
 
 const number = (value: number) => new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1 }).format(value || 0);
+const qualitySeverityLabel = (severity: number) => severity === 2 ? "Hata" : severity === 1 ? "Uyarı" : "Bilgi";
+const qualitySeverityClass = (severity: number) => severity === 2 ? "border-red-200 bg-red-50 text-red-800" : severity === 1 ? "border-amber-200 bg-amber-50 text-amber-800" : "border-slate-200 bg-slate-50 text-slate-700";
 const dateRange = (days: number) => {
   const to = new Date();
   const from = new Date(to.getTime() - days * 24 * 60 * 60 * 1000);
@@ -101,6 +103,34 @@ export default function MerchantAiPage() {
       {insights && !loading && <>
         <MerchantAiChatPanel businessId={businessId} {...dateRange(days)} />
         <MerchantDemandBacktestPanel businessId={businessId} />
+        <section aria-labelledby="merchant-data-quality-title" className="border border-[#E1EAE3] bg-white">
+          <div className="flex flex-col gap-2 border-b border-[#EDF2EE] p-5 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <div className="flex items-center gap-2 text-[#27805A]"><AlertTriangle size={17}/><span className="text-[11px] font-bold tracking-[0.16em]">VERİ KALİTESİ</span></div>
+              <h2 id="merchant-data-quality-title" className="mt-2 font-semibold text-[#173C2B]">Satış verisi güvenilirlik kontrolü</h2>
+              <p className="mt-1 text-xs text-[#82958A]">Seçilen dönem: {insights.dataQuality.daysWithSalesRows}/{insights.dataQuality.calendarDays} takvim gününde satış satırı mevcut.</p>
+            </div>
+            <span className={`inline-flex w-fit border px-3 py-1.5 text-xs font-semibold ${insights.dataQuality.isValid ? "border-[#D5E8D9] bg-[#F2F8F3] text-[#276B43]" : "border-red-200 bg-red-50 text-red-800"}`}>
+              {insights.dataQuality.isValid ? "Kritik tutarsızlık bulunmadı" : "Analiz güvenilir değil"}
+            </span>
+          </div>
+          {insights.dataQuality.diagnostics.length ? (
+            <div className="divide-y divide-[#EDF2EE]">
+              {insights.dataQuality.diagnostics.map((item, index) => (
+                <div key={`${item.code}-${index}`} className="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2"><span className={`border px-2 py-0.5 text-[11px] font-semibold ${qualitySeverityClass(item.severity)}`}>{qualitySeverityLabel(item.severity)}</span><code className="text-[11px] text-[#718579]">{item.code}</code></div>
+                    <p className="mt-2 text-sm leading-5 text-[#52685A]">{item.message}</p>
+                  </div>
+                  <span className="shrink-0 text-xs text-[#82958A]">Etkilenen kayıt: {number(item.affectedRecords)}</span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="p-5 text-sm text-[#52685A]">Bu rapor aralığında analiz edilen satış ve ürün sinyallerinde tanımlı bir tutarsızlık bulunmadı.</p>
+          )}
+          {insights.dataQuality.daysWithoutSalesRows > 0 && <p className="border-t border-[#EDF2EE] bg-[#FAFCFA] px-5 py-3 text-xs leading-5 text-[#718579]">Satış satırı bulunmayan günler otomatik olarak sıfır talep kabul edilmemelidir. Mevcut kaynak, gerçek sıfır satış ile eksik veri gününü ayırt edemiyor.</p>}
+        </section>
         <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <div className="border border-[#E1EAE3] bg-white p-5"><div className="flex items-center justify-between text-[#718579]"><span className="text-sm">Toplam gelir</span><TrendingUp size={19}/></div><p className="mt-4 text-2xl font-semibold text-[#173C2B]">{number(summary?.totalRevenue ?? 0)}</p><p className="mt-1 text-xs text-[#82958A]">Seçilen dönem</p></div>
           <div className="border border-[#E1EAE3] bg-white p-5"><div className="flex items-center justify-between text-[#718579]"><span className="text-sm">Ödenen sipariş</span><CheckCircle2 size={19}/></div><p className="mt-4 text-2xl font-semibold text-[#173C2B]">{number(summary?.paidOrdersCount ?? 0)}</p><p className="mt-1 text-xs text-[#82958A]">Başarılı sipariş sayısı</p></div>
