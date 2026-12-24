@@ -70,6 +70,8 @@ const [featuresLoading, setFeaturesLoading] = useState(false);
   const [lotProductId, setLotProductId] = useState("");
   const [lotQuantity, setLotQuantity] = useState("1");
   const [lotExpiryDate, setLotExpiryDate] = useState("");
+  const [lotUnitCost, setLotUnitCost] = useState("");
+  const [lotCostCurrency, setLotCostCurrency] = useState("TRY");
   const [storageCondition, setStorageCondition] = useState("");
   const [storageVerificationNote, setStorageVerificationNote] = useState("");
   const [lotBlockReason, setLotBlockReason] = useState("");
@@ -247,8 +249,10 @@ useEffect(() => {
 
   async function handleReceiveLot() {
     const amount = Number(lotQuantity);
+    const unitCost = lotUnitCost.trim() === "" ? null : Number(lotUnitCost);
     if (!businessId || !selectedBranchId || !lotProductId ||
-      !lotCode.trim() || !Number.isInteger(amount) || amount <= 0) {
+      !lotCode.trim() || !Number.isInteger(amount) || amount <= 0 ||
+      (unitCost !== null && (!Number.isFinite(unitCost) || unitCost < 0 || lotCostCurrency.trim().length !== 3))) {
       setLotError("Şube, ürün, parti kodu ve pozitif tam sayı miktar girin.");
       return;
     }
@@ -264,10 +268,14 @@ useEffect(() => {
         expiryDate: lotExpiryDate || null,
         storageCondition: storageCondition.trim() || null,
         variantId: null,
+        unitCost,
+        costCurrency: unitCost === null ? null : lotCostCurrency.trim().toUpperCase(),
       });
       setLotCode("");
       setLotQuantity("1");
       setLotExpiryDate("");
+      setLotUnitCost("");
+      setLotCostCurrency("TRY");
       setStorageCondition("");
       setNotice("Parti kaydedildi ve şube stok toplamına eklendi. Depolama doğrulanana kadar önerilere dahil edilmeyecek.");
       await Promise.all([loadLots(), loadInventory()]);
@@ -570,7 +578,7 @@ useEffect(() => {
             {branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}{branch.isMain ? " (Ana şube)" : ""} — {branch.city}</option>)}
           </select>
         </label>
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-7">
           <label className="xl:col-span-1">
             <span className="mb-1 block text-xs font-medium text-gray-600">Ürün</span>
             <select value={lotProductId} onChange={(event) => setLotProductId(event.target.value)}
@@ -593,6 +601,16 @@ useEffect(() => {
             <span className="mb-1 block text-xs font-medium text-gray-600">Son kullanma tarihi</span>
             <input type="date" value={lotExpiryDate} onChange={(event) => setLotExpiryDate(event.target.value)}
               className="h-11 w-full border border-gray-200 px-3 text-sm" />
+          </label>
+          <label>
+            <span className="mb-1 block text-xs font-medium text-gray-600">Birim alış maliyeti (isteğe bağlı)</span>
+            <input type="number" min="0" step="0.01" value={lotUnitCost} onChange={(event) => setLotUnitCost(event.target.value)}
+              className="h-11 w-full border border-gray-200 px-3 text-sm" placeholder="25.00" />
+          </label>
+          <label>
+            <span className="mb-1 block text-xs font-medium text-gray-600">Maliyet para birimi</span>
+            <input value={lotCostCurrency} onChange={(event) => setLotCostCurrency(event.target.value.toUpperCase())} maxLength={3}
+              className="h-11 w-full border border-gray-200 px-3 text-sm" placeholder="TRY" />
           </label>
           <label>
             <span className="mb-1 block text-xs font-medium text-gray-600">Depolama koşulu</span>
@@ -620,6 +638,7 @@ useEffect(() => {
                     <p className="text-sm font-semibold text-gray-900">{products.find((product) => product.id === lot.productId)?.name ?? lot.productId} · {lot.lotCode}</p>
                     <p className="mt-1 text-xs text-gray-500">Kalan {lot.quantityRemaining} · Rezerve {lot.reservedQuantity} · Kullanılabilir {lot.availableQuantity} · SKT {lot.expiryDate ?? "Belirtilmemiş"}</p>
                     <p className="mt-1 text-xs text-gray-500">{lot.storageCondition || "Depolama notu yok"} · {lot.isBlocked ? "Bloke" : lot.storageVerifiedAtUtc ? "Depolama doğrulandı" : "Doğrulama bekliyor"}</p>
+                    <p className="mt-1 text-xs text-gray-500">Alış maliyeti: {lot.unitCost == null ? "Kayıtlı değil" : `${lot.unitCost.toLocaleString("tr-TR", { minimumFractionDigits: 2 })} ${lot.costCurrency ?? ""}`}</p>
                     {lot.blockReason && <p className="mt-1 text-xs text-red-700">Gerekçe: {lot.blockReason}</p>}
                   </div>
                   <div className="flex flex-col gap-2 sm:flex-row lg:items-center">
