@@ -152,6 +152,9 @@ export interface MerchantDemandBacktestProduct {
   seasonalNaiveBaselineWapePercent: number | null;
   seasonalNaiveDailyMeanAbsoluteError: number | null;
   seasonalNaiveDailyWapePercent: number | null;
+  predictionInterval80Evaluations: number;
+  predictionInterval80CoveragePercent: number | null;
+  predictionInterval80AverageWidthUnits: number | null;
 }
 
 export interface MerchantDemandBacktestReport {
@@ -182,6 +185,10 @@ export interface MerchantDemandBacktestReport {
   seasonalNaiveBaselineWapePercent: number | null;
   seasonalNaiveDailyMeanAbsoluteError: number | null;
   seasonalNaiveDailyWapePercent: number | null;
+  predictionIntervalMethod: string;
+  predictionInterval80Evaluations: number;
+  predictionInterval80CoveragePercent: number | null;
+  predictionInterval80AverageWidthUnits: number | null;
 }
 
 export interface MerchantDemandBacktestResponse {
