@@ -252,18 +252,23 @@ export interface PazoraExpiryWasteOpportunity {
   markdownReason: string;
 }
 
+export interface PazoraExpiryWasteOpportunityResponse {
+  variantLotsExcluded: number;
+  opportunities: PazoraExpiryWasteOpportunity[];
+}
+
 export async function getPazoraExpiryWasteOpportunities(
   businessId: string,
   branchId: string,
   minimumMarginPercent = 10,
   maximumExpiryHorizonDays = 30
-): Promise<PazoraExpiryWasteOpportunity[]> {
-  const { data } = await apiClient.get<{ opportunities: PazoraExpiryWasteOpportunity[] }>(
+): Promise<PazoraExpiryWasteOpportunityResponse> {
+  const { data } = await apiClient.get<PazoraExpiryWasteOpportunityResponse>(
     "/api/seller/inventory/expiry-waste-opportunities",
     {
       params: { businessId, branchId, minimumMarginPercent, maximumExpiryHorizonDays },
       headers: { "X-Business-Id": businessId },
     }
   );
-  return data.opportunities;
+  return data;
 }
