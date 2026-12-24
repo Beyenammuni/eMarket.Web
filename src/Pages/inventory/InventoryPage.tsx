@@ -734,7 +734,7 @@ useEffect(() => {
           <p className="max-w-xl text-xs leading-5 text-gray-500">Varsayılan %10 mağaza politikası varsayımıdır; mağazanızın gerçek marj politikasına göre değiştirin. Sistem fiyatı otomatik değiştirmez.</p>
         </div>
         {expiryError && <p role="alert" className="text-sm text-red-700">{expiryError}</p>}
-        {variantLotsExcluded > 0 && <p className="border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">{variantLotsExcluded} varyant kapsamındaki parti analiz dışında bırakıldı. Mevcut satış ve fiyat verileri varyant seviyesinde ayrıştırılmadığı için bu partilere ürün düzeyindeki satış hızını uygulamıyoruz.</p>}
+        {variantLotsExcluded > 0 && <p className="border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">{variantLotsExcluded} parti analiz dışında bırakıldı. Bunlar, varyantlı ürünlerin ana veya varyant partileridir; satış ve fiyat verileri varyant seviyesinde ayrıştırılmadığı için ürün düzeyindeki satış hızı bu partilere uygulanmadı.</p>}
         {expiryLoading ? <p className="text-sm text-gray-500">Parti riskleri hesaplanıyor...</p> :
           expiryOpportunities.length === 0 ? <p className="border border-gray-100 bg-gray-50 p-4 text-sm text-gray-500">Bu şubede seçilen 30 günlük ufuk içinde riskli parti bulunamadı.</p> :
           <div className="divide-y divide-gray-100 border border-gray-100">
