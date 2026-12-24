@@ -259,7 +259,7 @@ useEffect(() => {
       return;
     }
     const margin = Number(minimumMarginPercent);
-    if (!Number.isFinite(margin) || margin < 0 || margin > 100) {
+    if (!Number.isFinite(margin) || margin < 0 || margin >= 100) {
       setExpiryError("Minimum brüt kâr marjı 0 ile 100'den küçük olmalıdır.");
       return;
     }
