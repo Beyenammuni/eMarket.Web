@@ -227,3 +227,43 @@ export async function createPazoraProducerOffer(request: {
 }): Promise<void> {
   await apiClient.post("/api/seller/producers/offers", request);
 }
+
+
+export interface PazoraExpiryWasteOpportunity {
+  lotId: string;
+  productId: string;
+  productName: string;
+  lotCode: string;
+  expiryDate: string;
+  daysUntilExpiry: number;
+  availableUnits: number;
+  dailySalesRate: number;
+  expectedDemandBeforeExpiry: number | null;
+  atRiskUnits: number;
+  status: "Expired" | "StorageReviewRequired" | "AtRisk" | string;
+  unitCost: number | null;
+  costCurrency: string | null;
+  currentUnitPrice: number;
+  currentCurrency: string;
+  minimumSellingPrice: number | null;
+  maximumSafeDiscountPercent: number | null;
+  atRiskCostExposure: number | null;
+  markdownEligible: boolean;
+  markdownReason: string;
+}
+
+export async function getPazoraExpiryWasteOpportunities(
+  businessId: string,
+  branchId: string,
+  minimumMarginPercent = 10,
+  maximumExpiryHorizonDays = 30
+): Promise<PazoraExpiryWasteOpportunity[]> {
+  const { data } = await apiClient.get<{ opportunities: PazoraExpiryWasteOpportunity[] }>(
+    "/api/seller/inventory/expiry-waste-opportunities",
+    {
+      params: { businessId, branchId, minimumMarginPercent, maximumExpiryHorizonDays },
+      headers: { "X-Business-Id": businessId },
+    }
+  );
+  return data.opportunities;
+}
