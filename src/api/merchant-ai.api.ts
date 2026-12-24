@@ -1,5 +1,22 @@
 import { apiClient } from "./client";
 
+export interface MerchantDataQualityDiagnostic {
+  code: string;
+  severity: 0 | 1 | 2;
+  message: string;
+  affectedRecords: number;
+}
+
+export interface MerchantSalesDataQualityReport {
+  fromUtc: string;
+  toUtc: string;
+  calendarDays: number;
+  daysWithSalesRows: number;
+  daysWithoutSalesRows: number;
+  isValid: boolean;
+  diagnostics: MerchantDataQualityDiagnostic[];
+}
+
 export interface MerchantAiInsights {
   salesSummary: {
     paidOrdersCount: number;
@@ -37,6 +54,7 @@ export interface MerchantAiInsights {
     dataCoverage: string;
     accuracyMeasured: boolean;
   }>;
+  dataQuality: MerchantSalesDataQualityReport;
   operationalInsights: {
     scope: string;
     method: string;
