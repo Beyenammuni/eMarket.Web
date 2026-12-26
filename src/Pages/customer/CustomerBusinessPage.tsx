@@ -17,7 +17,9 @@ import FloatingAiAssistant from "../../components/ai/FloatingAiAssistant";
 import { getCart, addToCart as addProductToCart } from "../../api/cart.api";
 import {
   getProducts,
+  getCustomerProductDetails,
   type Product,
+  type ProductDetails,
 } from "../../api/products.api";
 
 import {
@@ -46,6 +48,9 @@ const { addToCart, totalItems, items, clearCart  } = useCart();
   const [cartError, setCartError] = useState("");
   const [products, setProducts] = useState<Product[]>([]);
   const [productSort, setProductSort] = useState("default");
+  const [productPage, setProductPage] = useState(1);
+  const [productTotalCount, setProductTotalCount] = useState(0);
+  const productPageSize = 12;
 const [onlyAvailable, setOnlyAvailable] = useState(false);
   const [loading, setLoading] = useState(true);
   const [businessName, setBusinessName] = useState("");
@@ -131,6 +136,35 @@ const [latitude, setLatitude] = useState<number | null>(null);
 const [longitude, setLongitude] = useState<number | null>(null);
 
 const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
+const [quickViewDetails, setQuickViewDetails] = useState<ProductDetails | null>(null);
+const [quickViewDetailsLoading, setQuickViewDetailsLoading] = useState(false);
+
+useEffect(() => {
+  if (!quickViewProduct) {
+    setQuickViewDetails(null);
+    setQuickViewDetailsLoading(false);
+    return;
+  }
+
+  let cancelled = false;
+  setQuickViewDetails(null);
+  setQuickViewDetailsLoading(true);
+
+  getCustomerProductDetails(quickViewProduct.id)
+    .then((details) => {
+      if (!cancelled) setQuickViewDetails(details);
+    })
+    .catch((error) => {
+      console.error("Load customer product details error:", error);
+    })
+    .finally(() => {
+      if (!cancelled) setQuickViewDetailsLoading(false);
+    });
+
+  return () => {
+    cancelled = true;
+  };
+}, [quickViewProduct?.id]);
 useEffect(() => {
   if (savedAddresses.length === 0) return;
 
@@ -178,6 +212,22 @@ useEffect(() => {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });
+  }
+
+  function formatProductPrice(price: number, currency?: number | string) {
+    const currencyCodes = ["TRY", "USD", "EUR", "GBP", "SAR", "AED", "JOD", "EGP"];
+    const code =
+      typeof currency === "number"
+        ? currencyCodes[currency] ?? "TRY"
+        : typeof currency === "string" && currencyCodes.includes(currency.toUpperCase())
+          ? currency.toUpperCase()
+          : "TRY";
+
+    return new Intl.NumberFormat("tr-TR", {
+      style: "currency",
+      currency: code,
+      maximumFractionDigits: 2,
+    }).format(price);
   }
 
   function getSubscriptionQuantity(productId: string) {
@@ -472,37 +522,6 @@ setSupportsSubscriptions(business.supportsSubscriptions);
       }
     }
 
-    async function loadProducts() {
-      if (!businessId) return;
-
-      try {
-        const response =
-          await getProducts(businessId);
-
-        console.log(
-  "PRODUCTS API RESPONSE:",
-  JSON.stringify(response, null, 2)
-);
-console.table(
-  response.items.map((product) => ({
-    id: product.id,
-    name: product.name,
-    stockQuantity: product.stockQuantity,
-    status: product.status,
-  }))
-);
-
-setProducts(response.items);
-      } catch (error) {
-        console.error(
-          "Load products error:",
-          error
-        );
-      } finally {
-        setLoading(false);
-      }
-    }
-
     async function loadAddresses() {
       try {
         setAddressesLoading(true);
@@ -531,9 +550,51 @@ setProducts(response.items);
     }
 
     loadBusiness();
-    loadProducts();
     loadAddresses();
   }, [businessId]);
+
+  useEffect(() => {
+    if (!businessId) return;
+
+    let cancelled = false;
+    setLoading(true);
+
+    const sortBy =
+      productSort === "name"
+        ? "name"
+        : productSort === "price-low" || productSort === "price-high"
+          ? "price"
+          : undefined;
+
+    const sortDescending = productSort === "price-high";
+
+    getProducts(
+      businessId,
+      productPage,
+      productPageSize,
+      productSearch,
+      sortBy,
+      sortDescending
+    )
+      .then((response) => {
+        if (cancelled) return;
+        setProducts(response.items);
+        setProductTotalCount(response.totalCount);
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        console.error("Load products error:", error);
+        setProducts([]);
+        setProductTotalCount(0);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [businessId, productPage, productPageSize, productSearch, productSort]);
 
 
 const filteredProducts = products
@@ -705,7 +766,7 @@ async function handleAddToCart(
     return false;
   }
 }
-const quickViewVariants = (quickViewProduct?.variants ?? []).filter(
+const quickViewVariants = (quickViewDetails?.variants ?? quickViewProduct?.variants ?? []).filter(
   (variant) => variant.isActive
 );
 
@@ -730,6 +791,7 @@ const quickViewDisplayPrice =
   quickViewPromotion?.discountedPrice ?? quickViewPrice;
 
 const quickViewIsOutOfStock = quickViewStock <= 0;
+const quickViewHasUnsupportedOptions = (quickViewDetails?.optionGroups.length ?? 0) > 0;
 
   return (
   <div className="min-h-full bg-gray-50">
@@ -873,7 +935,10 @@ const quickViewIsOutOfStock = quickViewStock <= 0;
         <input
           type="text"
           value={productSearch}
-          onChange={(event) => setProductSearch(event.target.value)}
+          onChange={(event) => {
+            setProductSearch(event.target.value);
+            setProductPage(1);
+          }}
           placeholder="Mağazada ürün ara..."
           className="h-12 w-full border border-gray-200 bg-gray-50 pl-11 pr-4 text-sm text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-600/10"
         />
@@ -904,7 +969,10 @@ const quickViewIsOutOfStock = quickViewStock <= 0;
 
     <select
       value={productSort}
-      onChange={(event) => setProductSort(event.target.value)}
+      onChange={(event) => {
+        setProductSort(event.target.value);
+        setProductPage(1);
+      }}
       className="h-10 border border-gray-200 bg-white px-3 text-xs font-medium text-gray-700 outline-none focus:border-emerald-600"
     >
       <option value="default">Varsayılan</option>
@@ -934,10 +1002,43 @@ const quickViewIsOutOfStock = quickViewStock <= 0;
     </h3>
 
     <p className="mt-1 text-sm text-gray-500">
-      {filteredProducts.length} ürün listeleniyor
+      {productTotalCount.toLocaleString("tr-TR")} ürün bulundu
+      {productTotalCount > 0 && (
+        <span className="ml-2 text-gray-400">
+          · Sayfa {productPage} / {Math.max(1, Math.ceil(productTotalCount / productPageSize))}
+        </span>
+      )}
     </p>
   </div>
 </div>
+
+{/* Pagination */}
+{productTotalCount > productPageSize && (
+  <nav aria-label="Ürün sayfaları" className="flex flex-wrap items-center justify-center gap-2">
+    <button
+      type="button"
+      onClick={() => setProductPage((page) => Math.max(1, page - 1))}
+      disabled={productPage === 1 || loading}
+      className="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-700 transition hover:border-[#176B4D] disabled:cursor-not-allowed disabled:opacity-40"
+    >
+      Önceki
+    </button>
+    <span className="px-3 text-sm text-gray-500">
+      {((productPage - 1) * productPageSize + 1).toLocaleString("tr-TR")}–
+      {Math.min(productPage * productPageSize, productTotalCount).toLocaleString("tr-TR")}
+      {" / "}
+      {productTotalCount.toLocaleString("tr-TR")}
+    </span>
+    <button
+      type="button"
+      onClick={() => setProductPage((page) => Math.min(Math.ceil(productTotalCount / productPageSize), page + 1))}
+      disabled={productPage >= Math.ceil(productTotalCount / productPageSize) || loading}
+      className="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-700 transition hover:border-[#176B4D] disabled:cursor-not-allowed disabled:opacity-40"
+    >
+      Sonraki
+    </button>
+  </nav>
+)}
 
 {/* Products */}
 {filteredProducts.length === 0 ? (
@@ -1006,6 +1107,7 @@ const quickViewIsOutOfStock = quickViewStock <= 0;
 
   const openQuickView = () => {
     setQuickViewProduct(product);
+    setQuickViewDetails(null);
 
     const availableVariant = activeVariants.find(
       (variant) => variant.stockQuantity > 0
@@ -1147,7 +1249,7 @@ const quickViewIsOutOfStock = quickViewStock <= 0;
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs font-medium text-gray-400 line-through">
-                  {formatPrice(displayPromotion.originalPrice)} ₺
+                  {formatProductPrice(displayPromotion.originalPrice, product.currency)}
                 </span>
 
                 <span className="bg-orange-50 px-2 py-0.5 text-[9px] font-bold text-orange-600">
@@ -1156,7 +1258,7 @@ const quickViewIsOutOfStock = quickViewStock <= 0;
               </div>
 
               <p className="mt-1 text-2xl font-extrabold tracking-tight text-[#176B4D]">
-                {formatPrice(displayPromotion.discountedPrice)} ₺
+                {formatProductPrice(displayPromotion.discountedPrice, product.currency)}
               </p>
 
               <p className="mt-1 line-clamp-1 text-[10px] font-medium text-orange-600">
@@ -1170,7 +1272,7 @@ const quickViewIsOutOfStock = quickViewStock <= 0;
               </p>
 
               <p className="mt-1 text-2xl font-extrabold tracking-tight text-[#173C2B]">
-                {formatPrice(displayPrice)} ₺
+                {formatProductPrice(displayPrice, product.currency)}
               </p>
             </div>
           )}
@@ -2319,6 +2421,100 @@ const quickViewIsOutOfStock = quickViewStock <= 0;
             </p>
           </section>
 
+          {quickViewDetailsLoading && (
+            <p className="mt-4 text-xs font-medium text-gray-500">Ürün bilgileri yükleniyor...</p>
+          )}
+
+          {quickViewDetails && (
+            <>
+              {quickViewDetails.optionGroups.length > 0 && (
+                <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800">
+                  Bu ürün mağaza tarafından tanımlanmış ek seçenekler içeriyor. Bu seçenekler sepet API’sinde henüz desteklenmediği için şu anda siparişe eklenemiyor.
+                </p>
+              )}
+              {quickViewDetails.optionGroups.length > 0 && (
+                <section className="mt-7 border-t border-gray-100 pt-6">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400">Ürün seçenekleri</h3>
+                  <div className="mt-3 space-y-3">
+                    {quickViewDetails.optionGroups
+                      .slice()
+                      .sort((a, b) => a.displayOrder - b.displayOrder)
+                      .map((group) => (
+                        <div key={group.id} className="rounded-xl border border-gray-100 p-3">
+                          <p className="text-sm font-semibold text-gray-800">
+                            {group.name}
+                            {group.isRequired && <span className="ml-1 text-red-500">*</span>}
+                          </p>
+                          <p className="mt-1 text-xs text-gray-500">
+                            {group.minSelections > 0
+                              ? `En az ${group.minSelections} seçim`
+                              : "İsteğe bağlı"}
+                            {group.maxSelections > 0 ? ` · En fazla ${group.maxSelections}` : ""}
+                          </p>
+                          <ul className="mt-2 space-y-1">
+                            {group.options
+                              .filter((option) => option.isActive)
+                              .sort((a, b) => a.displayOrder - b.displayOrder)
+                              .map((option) => (
+                                <li key={option.id} className="flex justify-between gap-3 text-xs text-gray-600">
+                                  <span>{option.name}</span>
+                                  <span>{option.additionalPrice > 0 ? `+${formatProductPrice(option.additionalPrice, quickViewDetails.currency)}` : "Dahil"}</span>
+                                </li>
+                              ))}
+                          </ul>
+                        </div>
+                      ))}
+                  </div>
+                </section>
+              )}
+
+              {quickViewDetails.nutrition && (
+                <section className="mt-7 border-t border-gray-100 pt-6">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400">Besin değerleri</h3>
+                  <p className="mt-1 text-xs text-gray-500">
+                    {quickViewDetails.nutrition.isVerified ? "Doğrulanmış ürün bilgisi" : "Ürün bilgi kaydı"}
+                    {quickViewDetails.nutrition.measurementBasis === 0 ? " · 100 g / ml" : ""}
+                  </p>
+                  <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
+                    {([
+                      ["Enerji", quickViewDetails.nutrition.energyKcal, "kcal"],
+                      ["Protein", quickViewDetails.nutrition.protein, "g"],
+                      ["Karbonhidrat", quickViewDetails.nutrition.carbohydrates, "g"],
+                      ["Şeker", quickViewDetails.nutrition.sugars, "g"],
+                      ["Yağ", quickViewDetails.nutrition.fat, "g"],
+                      ["Doymuş yağ", quickViewDetails.nutrition.saturatedFat, "g"],
+                      ["Lif", quickViewDetails.nutrition.fiber, "g"],
+                      ["Tuz", quickViewDetails.nutrition.salt, "g"],
+                    ] as const).filter(([, value]) => value !== null).map(([label, value, unit]) => (
+                      <div key={label} className="flex justify-between gap-2 rounded-lg bg-gray-50 px-3 py-2">
+                        <dt className="text-gray-500">{label}</dt>
+                        <dd className="font-semibold text-gray-800">{value} {unit}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  {quickViewDetails.nutrition.ingredients && (
+                    <p className="mt-3 text-xs leading-6 text-gray-600">
+                      <strong>İçindekiler:</strong> {quickViewDetails.nutrition.ingredients}
+                    </p>
+                  )}
+                </section>
+              )}
+
+              {quickViewDetails.allergens.length > 0 && (
+                <section className="mt-7 border-t border-gray-100 pt-6">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400">Alerjen bilgileri</h3>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {quickViewDetails.allergens.map((allergen, index) => (
+                      <span key={`${allergen.allergen}-${index}`} className="rounded-full bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-800">
+                        {String(allergen.allergen)} · {String(allergen.presence)}
+                      </span>
+                    ))}
+                  </div>
+                </section>
+              )}
+            </>
+          )}
+
           {/* Variant Selection */}
           {quickViewVariants.length > 0 && (
             <section className="mt-7 border-t border-gray-100 pt-6">
@@ -2341,7 +2537,7 @@ const quickViewIsOutOfStock = quickViewStock <= 0;
                     disabled={variant.stockQuantity <= 0}
                   >
                     {variant.name} —{" "}
-                    {variant.price.toLocaleString("tr-TR")} ₺
+                    {formatProductPrice(variant.price, quickViewDetails?.currency ?? quickViewProduct.currency)}
                     {" | "}
                     {variant.stockQuantity > 0
                       ? `Stok: ${variant.stockQuantity}`
@@ -2361,7 +2557,7 @@ const quickViewIsOutOfStock = quickViewStock <= 0;
             {quickViewPromotion && (
               <div className="mt-2 flex flex-wrap items-center gap-3">
                 <span className="text-sm text-gray-400 line-through">
-                  {quickViewPromotion.originalPrice.toLocaleString("tr-TR")} ₺
+                  {formatProductPrice(quickViewPromotion.originalPrice, quickViewDetails?.currency ?? quickViewProduct.currency)}
                 </span>
 
                 <span className="bg-orange-50 px-2 py-1 text-[10px] font-bold text-orange-600">
@@ -2371,7 +2567,7 @@ const quickViewIsOutOfStock = quickViewStock <= 0;
             )}
 
             <p className="mt-1 text-3xl font-extrabold tracking-tight text-[#176B4D]">
-              {quickViewDisplayPrice.toLocaleString("tr-TR")} ₺
+              {formatProductPrice(quickViewDisplayPrice, quickViewDetails?.currency ?? quickViewProduct.currency)}
             </p>
 
             {quickViewPromotion && (
@@ -2462,12 +2658,14 @@ const quickViewIsOutOfStock = quickViewStock <= 0;
             }}
             disabled={
               quickViewIsOutOfStock ||
+              quickViewHasUnsupportedOptions ||
+              quickViewDetailsLoading ||
               quickViewQuantity < 1 ||
               quickViewQuantity > quickViewStock
             }
             className="flex min-h-14 w-full items-center justify-center gap-3 bg-[#176B4D] px-6 text-sm font-bold text-white shadow-sm transition hover:bg-[#12563D] hover:shadow-md active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-gray-300"
           >
-            Sepete Ekle
+            {quickViewHasUnsupportedOptions ? "Seçenekli sipariş kullanılamıyor" : "Sepete Ekle"}
           </button>
 
           <p className="mt-3 text-center text-[10px] font-medium tracking-wide text-gray-400">
