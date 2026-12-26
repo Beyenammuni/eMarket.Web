@@ -43,7 +43,7 @@ import B2BProcurementPage from "../Pages/procurement/B2BProcurementPage";
 function SuperAdminRoute() {
   const { role } = useAuth();
 
-  if (role !== "SuperAdmin") {
+  if (role !== "SuperAdmin" && role !== "Admin") {
     return <Navigate to="/dashboard" replace />;
   }
 
@@ -72,6 +72,15 @@ function SellerRoute({
 
   if (role === "Customer") {
     return <Navigate to="/customer" replace />;
+  }
+
+  if (
+    role !== "Seller" &&
+    role !== "StoreManager" &&
+    role !== "Admin" &&
+    role !== "SuperAdmin"
+  ) {
+    return <Navigate to="/login" replace />;
   }
 
   return children;
