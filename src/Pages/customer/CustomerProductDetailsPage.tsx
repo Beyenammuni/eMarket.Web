@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Heart, LoaderCircle, Minus, Plus, ShoppingCart, Store } from "lucide-react";
+import { Heart, LoaderCircle, Minus, Plus, ShoppingCart, Store } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import { getCustomerProductDetails, type ProductDetails } from "../../api/products.api";
 import { getBusinessById } from "../../api/businesses.api";
