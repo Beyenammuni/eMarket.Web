@@ -15,6 +15,7 @@ import SurplusOpportunitiesPage from "../Pages/inventory/SurplusOpportunitiesPag
 import CustomerSubscriptionsPage from "../Pages/customer/CustomerSubscriptionsPage";
 import CustomerHomePage from "../Pages/customer/CustomerHomePage";
 import CustomerBusinessesPage from "../Pages/customer/CustomerBusinessesPage";
+import CustomerSearchPage from "../Pages/customer/CustomerSearchPage";
 import CustomerBusinessPage from "../Pages/customer/CustomerBusinessPage";
 import CartPage from "../Pages/customer/CartPage";
 import CustomerAddressPage from "../Pages/customer/CustomerAddressPage";
@@ -126,6 +127,10 @@ export default function AppRoutes() {
             <Route
               path="/customer/businesses"
               element={<CustomerBusinessesPage />}
+            />
+            <Route
+              path="/customer/search"
+              element={<CustomerSearchPage />}
             />
             <Route
               path="/customer/smart-shopping"
