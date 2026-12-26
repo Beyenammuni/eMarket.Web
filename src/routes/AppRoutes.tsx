@@ -40,6 +40,7 @@ import StaffPage from "../Pages/staff/StaffPage";
 import PromotionsPage from "../Pages/promotions/PromotionsPage";
 import NutritionAiPage from "../Pages/nutrition-ai/NutritionAiPage";
 import B2BProcurementPage from "../Pages/procurement/B2BProcurementPage";
+import SupplierPortalPage from "../Pages/procurement/SupplierPortalPage";
 function SuperAdminRoute() {
   const { role } = useAuth();
 

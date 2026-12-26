@@ -165,3 +165,40 @@ export async function createB2BPurchaseOrderCheckout(
   );
   return data;
 }
+
+
+export interface ProducerSupplyOffer {
+  id: string;
+  productId: string;
+  availableUnits: number;
+  unitPrice: number;
+  currency: string;
+  leadTimeDays: number;
+  minimumOrderQuantity: number | null;
+  orderMultipleUnits: number | null;
+  isLocal: boolean;
+  isVerified: boolean;
+  verifiedAtUtc: string | null;
+  createdAtUtc: string;
+  updatedAtUtc: string | null;
+}
+
+export async function getProducerSupplyOffers(businessId: string): Promise<ProducerSupplyOffer[]> {
+  const { data } = await apiClient.get<{ businessId: string; offers: ProducerSupplyOffer[] }>(
+    "/api/seller/producers/offers",
+    { params: { businessId } }
+  );
+  return data.offers;
+}
+
+export async function createProducerSupplyOffer(request: {
+  businessId: string;
+  productId: string;
+  availableUnits: number;
+  leadTimeDays: number;
+  minimumOrderQuantity: number | null;
+  orderMultipleUnits: number | null;
+}): Promise<unknown> {
+  const { data } = await apiClient.post("/api/seller/producers/offers", request);
+  return data;
+}
