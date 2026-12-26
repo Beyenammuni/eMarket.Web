@@ -2688,6 +2688,17 @@ const quickViewHasUnsupportedOptions = (quickViewDetails?.optionGroups.length ??
             {quickViewHasUnsupportedOptions ? "Seçenekli sipariş kullanılamıyor" : "Sepete Ekle"}
           </button>
 
+          <button
+            type="button"
+            onClick={() => {
+              const productId = quickViewProduct.id;
+              setQuickViewProduct(null);
+              navigate(`/customer/products/${productId}`);
+            }}
+            className="mt-3 w-full rounded-xl border border-[#176B4D] px-4 py-3 text-sm font-semibold text-[#176B4D] transition hover:bg-emerald-50"
+          >
+            Tüm ürün detaylarını görüntüle
+          </button>
           <p className="mt-3 text-center text-[10px] font-medium tracking-wide text-gray-400">
             PAZORA — GÜNLÜK İHTİYAÇLARINIZ TEK YERDE
           </p>
