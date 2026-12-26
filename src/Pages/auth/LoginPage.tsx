@@ -69,23 +69,35 @@ async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
 
   try {
     const response = await loginApi({ email, password });
-    const roles = getRolesFromToken(response.accessToken);
+    const tokenRoles = getRolesFromToken(response.accessToken);
+    const roles = response.roles?.length
+      ? response.roles.filter((role): role is ActiveRole =>
+          ["Admin", "SuperAdmin", "Seller", "Customer", "DeliveryDriver", "StoreManager"].includes(role)
+        )
+      : tokenRoles;
 
     let selectedRole: ActiveRole;
 
-    if (roles.includes("Admin")) {
-      selectedRole = "Admin";
-    } else if (roles.includes("SuperAdmin")) {
+    if (roles.includes("SuperAdmin")) {
       selectedRole = "SuperAdmin";
-    } else {
-      selectedRole = loginAs === "seller" ? "Seller" : "Customer";
+    } else if (roles.includes("Admin")) {
+      selectedRole = "Admin";
+    } else if (loginAs === "seller") {
+      selectedRole = roles.includes("Seller")
+        ? "Seller"
+        : roles.includes("StoreManager")
+          ? "StoreManager"
+          : "Seller";
 
       if (!roles.includes(selectedRole)) {
-        setError(
-          loginAs === "seller"
-            ? "Bu hesabın satıcı yetkisi bulunmuyor."
-            : "Bu hesabın müşteri yetkisi bulunmuyor."
-        );
+        setError("Bu hesapta صلاحية التاجر غير مفعّلة. يجب إكمال اعتماد المتجر أولاً.");
+        return;
+      }
+    } else {
+      selectedRole = "Customer";
+
+      if (!roles.includes(selectedRole)) {
+        setError("Bu hesabın müşteri yetkisi bulunmuyor.");
         return;
       }
     }
