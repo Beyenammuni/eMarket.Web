@@ -14,7 +14,7 @@ import { apiClient } from "../api/client";
 interface AuthContextValue {
   isAuthenticated: boolean;
   role: string | null;
-login: (token: string, activeRole?: ActiveRole) => void;
+login: (token: string, activeRole?: ActiveRole, assignedRoles?: ActiveRole[]) => void;
   logout: () => void;
 }
 
@@ -72,10 +72,16 @@ export function AuthProvider({
     : null;
 });
 
-function login(token: string, activeRole?: ActiveRole) {
+function login(
+  token: string,
+  activeRole?: ActiveRole,
+  assignedRoles?: ActiveRole[]
+) {
   saveAccessToken(token);
 
-  const roles = getRolesFromToken(token);
+  const roles = assignedRoles?.length
+    ? assignedRoles
+    : getRolesFromToken(token);
 
   const selectedRole =
     activeRole && roles.includes(activeRole)
