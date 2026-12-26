@@ -104,7 +104,7 @@ async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
 
     saveUserId(response.userId);
     saveActiveRole(selectedRole);
-    login(response.accessToken, selectedRole);
+    login(response.accessToken, selectedRole, roles);
 
     if (selectedRole === "Admin" || selectedRole === "SuperAdmin") {
       navigate("/admin", { replace: true });
