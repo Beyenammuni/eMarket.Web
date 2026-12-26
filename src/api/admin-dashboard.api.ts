@@ -79,6 +79,7 @@ export interface SellerPlan {
   durationDays: number;
   isActive: boolean;
   updatedAt: string;
+  features: string[];
 }
 export async function getSellerPlans(
   activeOnly = false
