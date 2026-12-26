@@ -23,11 +23,21 @@ export default function CartPage() {
 
   const navigate = useNavigate();
 
-  const formatPrice = (price: number) =>
-    price.toLocaleString("tr-TR", {
-      minimumFractionDigits: 2,
+  const formatPrice = (price: number, currency?: number | string) => {
+    const currencyCodes = ["TRY", "USD", "EUR", "GBP", "SAR", "AED", "JOD", "EGP"];
+    const code =
+      typeof currency === "number"
+        ? currencyCodes[currency] ?? "TRY"
+        : typeof currency === "string" && currencyCodes.includes(currency.toUpperCase())
+          ? currency.toUpperCase()
+          : "TRY";
+
+    return new Intl.NumberFormat("tr-TR", {
+      style: "currency",
+      currency: code,
       maximumFractionDigits: 2,
-    });
+    }).format(price);
+  };
 
   if (items.length === 0) {
     return (
@@ -59,41 +69,6 @@ export default function CartPage() {
     );
   }
 
-  
-if (items.length === 0) {
-  return (
-    <div className="min-h-[65vh] bg-gray-50/50">
-      <div className="mx-auto flex max-w-2xl flex-col items-center justify-center px-5 py-20 text-center">
-        <div className="flex h-24 w-24 items-center justify-center border border-emerald-100 bg-emerald-50 text-emerald-700">
-          <ShoppingBag size={38} strokeWidth={1.5} />
-        </div>
-
-        <span className="mt-7 text-xs font-bold tracking-[0.2em] text-emerald-700">
-          PAZORA
-        </span>
-
-        <h1 className="mt-3 text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">
-          Sepetiniz henüz boş
-        </h1>
-
-        <p className="mt-3 max-w-md text-sm leading-7 text-gray-500">
-          Alışverişe başlamak için mağazalarımızı keşfedin.
-          İhtiyacınız olan ürünleri sepetinize ekleyerek
-          siparişinizi kolayca oluşturabilirsiniz.
-        </p>
-
-        <button
-          type="button"
-          onClick={() => navigate("/customer/businesses")}
-          className="mt-8 inline-flex h-12 items-center gap-3 bg-[#176B4D] px-7 text-sm font-bold text-white transition hover:bg-[#12563E]"
-        >
-          <ArrowLeft size={17} />
-          Mağazaları Keşfet
-        </button>
-      </div>
-    </div>
-  );
-}
 
 return (
   <div className="pazora-cart-page space-y-7">
@@ -207,7 +182,7 @@ return (
                         Birim Fiyat
                       </p>
                       <p className="mt-1 text-base font-bold text-gray-900">
-                        {formatPrice(item.price)} ₺
+                        {formatPrice(item.price, item.currency)}
                       </p>
                     </div>
 
@@ -265,7 +240,7 @@ return (
                           Toplam
                         </p>
                         <p className="mt-1 text-base font-extrabold text-gray-900">
-                          {formatPrice(item.price * item.quantity)} ₺
+                          {formatPrice(item.price * item.quantity, item.currency)}
                         </p>
                       </div>
                     </div>
@@ -332,7 +307,7 @@ return (
                 Ara Toplam
               </span>
               <span className="font-semibold text-gray-900">
-                {formatPrice(totalPrice)} ₺
+                {formatPrice(totalPrice, items[0]?.currency)}
               </span>
             </div>
 
