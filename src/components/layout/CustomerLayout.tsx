@@ -4,6 +4,7 @@ import StorefrontFooter from "./StorefrontFooter";
 import {
   Search,
   ShoppingCart,
+  Heart,
   User,
   Menu,
   X,
@@ -56,6 +57,11 @@ const navItems = [
     to: "/customer/cart",
     label: "Sepetim",
     icon: ShoppingCart,
+  },
+  {
+    to: "/customer/wishlist",
+    label: "Favorilerim",
+    icon: Heart,
   },
   {
   to: "/customer/orders",
