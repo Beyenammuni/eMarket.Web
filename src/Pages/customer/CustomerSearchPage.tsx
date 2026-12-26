@@ -160,7 +160,7 @@ export default function CustomerSearchPage() {
           <input
             value={input}
             onChange={(event) => setInput(event.target.value)}
-            placeholder="Ürün adı veya barkod/SKU ara..."
+            placeholder="Ürün adı veya SKU ara..."
             className="h-11 w-full min-w-0 bg-transparent text-sm text-gray-900 outline-none placeholder:text-gray-400"
           />
         </div>
@@ -183,7 +183,7 @@ export default function CustomerSearchPage() {
               <p className="mt-1 text-xs text-gray-500">{totalCount.toLocaleString("tr-TR")} ürün bulundu</p>
             </div>
             <select value={sort} onChange={(event) => { setSort(event.target.value); setPage(1); }} className="h-10 rounded-xl border border-gray-200 bg-white px-3 text-sm text-gray-700">
-              <option value="relevance">Önerilen sıralama</option>
+              <option value="relevance">Varsayılan sıralama</option>
               <option value="price-low">En düşük fiyat</option>
               <option value="price-high">En yüksek fiyat</option>
               <option value="newest">En yeni</option>
