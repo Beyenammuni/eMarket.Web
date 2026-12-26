@@ -139,7 +139,7 @@ export default function SellerPlansPage() {
     setError("");
     setSuccess("");
     try {
-      const returnUrl = `${window.location.origin}/seller-plans?payment=return`;
+      const returnUrl = `${window.location.origin}/dashboard`;
       const result = await startSellerPlanSubscription(selectedBusinessId, plan.id, returnUrl);
       if (!result.paymentUrl) throw new Error("Missing payment URL");
       window.location.assign(result.paymentUrl);
@@ -186,11 +186,7 @@ export default function SellerPlansPage() {
 
       {error && <div role="alert" className="border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
       {success && <div role="status" className="border border-[#B9DCD5] bg-[#E6F4F1] p-4 text-sm text-[#115E59]">{success}</div>}
-      {new URLSearchParams(window.location.search).get("payment") === "return" && (
-        <div className="border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
-          Ödeme sağlayıcısından geri döndünüz. Abonelik durumunuzu ve ödeme geçmişinizi kontrol edin; ödeme doğrulaması tamamlanmadan plan aktif sayılmaz.
-        </div>
-      )}
+
 
       {selectedBusinessId && (
         <section className="border border-[#E1EAE3] bg-white p-6">
