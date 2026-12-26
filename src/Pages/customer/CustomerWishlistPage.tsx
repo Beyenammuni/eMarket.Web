@@ -150,7 +150,7 @@ export default function CustomerWishlistPage() {
                   <h2 className="line-clamp-2 min-h-10 text-sm font-bold text-gray-900">{product.name}</h2>
                   <p className="mt-1 line-clamp-2 text-xs text-gray-500">{product.description}</p>
                   <p className="mt-3 text-base font-extrabold text-[#176B4D]">{formatPrice(product.price, product.currency)}</p>
-                  <p className="mt-1 flex items-center gap-1 text-[11px] text-gray-400"><Store size={12} /> Mağaza ürünü</p>
+                  <p className="mt-1 flex items-center gap-1 text-[11px] text-gray-400"><Store size={12} /> <span className="truncate">{product.businessName}</span></p>
                   <div className="mt-auto grid grid-cols-2 gap-2 pt-4">
                     <button type="button" onClick={() => void handleAddToCart(product)} disabled={!available || busy} className="inline-flex min-h-10 items-center justify-center gap-1 rounded-lg bg-[#176B4D] px-2 text-xs font-bold text-white hover:bg-[#12563D] disabled:cursor-not-allowed disabled:bg-gray-300">
                       {busy ? <LoaderCircle size={14} className="animate-spin" /> : <ShoppingCart size={14} />} Sepete ekle
