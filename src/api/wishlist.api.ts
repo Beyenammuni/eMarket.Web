@@ -3,6 +3,7 @@ import { apiClient } from "./client";
 export interface CustomerWishlistItem {
   productId: string;
   businessId: string;
+  businessName: string;
   name: string;
   description: string;
   price: number;
