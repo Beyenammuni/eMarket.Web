@@ -15,6 +15,7 @@ on:
       - main
       - fix/pazora-auth-and-merchant-dashboard
       - feat/customer-marketplace-catalog-experience
+      - feat/customer-global-product-search
       - feature/pazora-unified-decision-planning-ui
       - feature/pazora-b2b-procurement-ui
       - feature/pazora-unified-revenue-dashboard
