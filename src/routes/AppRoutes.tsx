@@ -22,6 +22,7 @@ import CheckoutPage from "../Pages/payment/CheckoutPage";
 import PaymentResultPage from "../Pages/customer/PaymentResultPage";
 import SubscriptionCheckoutPage from "../Pages/payment/SubscriptionCheckoutPage";
 import CustomerOrdersPage from "../Pages/customer/CustomerOrdersPage";
+import CustomerWishlistPage from "../Pages/customer/CustomerWishlistPage";
 import { useAuth } from "../auth/AuthContext";
 import CustomerProfilePage from "../Pages/customer/CustomerProfilePage";
 import CustomerHealthProfilePage from "../Pages/customer/CustomerHealthProfilePage";
@@ -145,6 +146,10 @@ export default function AppRoutes() {
             <Route
               path="/customer/cart"
               element={<CartPage />}
+            />
+            <Route
+              path="/customer/wishlist"
+              element={<CustomerWishlistPage />}
             />
             <Route
   path="/customer/orders"
