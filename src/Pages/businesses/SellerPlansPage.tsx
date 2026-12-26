@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, Loader2, Store, Zap, ShieldCheck, ArrowRight } from "lucide-react";
+import { Check, Loader2, Store, ShieldCheck, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import SellerSubscriptionHistory from "./SellerSubscriptionHistory";
 import { getMyBusinesses, type Business } from "../../api/businesses.api";
