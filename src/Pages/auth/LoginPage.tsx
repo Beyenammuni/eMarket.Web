@@ -90,7 +90,7 @@ async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
           : "Seller";
 
       if (!roles.includes(selectedRole)) {
-        setError("Bu hesapta صلاحية التاجر غير مفعّلة. يجب إكمال اعتماد المتجر أولاً.");
+        setError("Bu hesapta satıcı yetkisi bulunmuyor. Mağaza onayı tamamlandıktan sonra tekrar giriş yapabilirsiniz.");
         return;
       }
     } else {
