@@ -48,6 +48,11 @@ const navItems = [
     icon: Store,
   },
   {
+    to: "/customer/search",
+    label: "Ürün Ara",
+    icon: Search,
+  },
+  {
     to: "/customer/smart-shopping",
     label: "Akıllı Alışveriş",
     icon: Search,
@@ -262,8 +267,8 @@ function handleSearchSubmit(event: React.FormEvent<HTMLFormElement>) {
   const query = search.trim();
   navigate(
     query
-      ? `/customer/businesses?search=${encodeURIComponent(query)}`
-      : "/customer/businesses"
+      ? `/customer/search?q=${encodeURIComponent(query)}`
+      : "/customer/search"
   );
 }
 
@@ -402,7 +407,7 @@ async function openAddressPicker() {
               {/* Mobile search */}
               <button
                 type="button"
-                onClick={() => navigate("/customer/businesses")}
+                onClick={() => navigate("/customer/search")}
                 className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl text-gray-700 transition hover:bg-gray-100 md:hidden"
               >
                 <Search size={21} />
