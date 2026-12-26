@@ -574,7 +574,8 @@ setSupportsSubscriptions(business.supportsSubscriptions);
       productPageSize,
       productSearch,
       sortBy,
-      sortDescending
+      sortDescending,
+      true
     )
       .then((response) => {
         if (cancelled) return;
