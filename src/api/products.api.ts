@@ -111,13 +111,44 @@ export async function updateProduct(
   return response.data;
 }
 
+export interface ProductNutrition {
+  measurementBasis: number | string;
+  energyKcal: number | null;
+  protein: number | null;
+  carbohydrates: number | null;
+  sugars: number | null;
+  addedSugars: number | null;
+  fat: number | null;
+  saturatedFat: number | null;
+  transFat: number | null;
+  fiber: number | null;
+  salt: number | null;
+  sodiumMg: number | null;
+  potassiumMg: number | null;
+  phosphorusMg: number | null;
+  cholesterolMg: number | null;
+  ingredients: string | null;
+  dataSource: string | null;
+  isVerified: boolean;
+  lastVerifiedAt: string | null;
+}
+
+export interface ProductAllergen {
+  allergen: number | string;
+  presence: number | string;
+}
+
 export interface ProductDetails extends Product {
   description: string;
   sku: string;
   createdAt: string;
   variants: ProductVariant[];
   optionGroups: ProductOptionGroup[];
+  nutrition: ProductNutrition | null;
+  allergens: ProductAllergen[];
+  allergenInformationStatus: number | string;
 }
+
 export async function getProduct(
   businessId: string,
   productId: string
@@ -129,6 +160,16 @@ export async function getProduct(
         "X-Business-Id": businessId,
       },
     }
+  );
+
+  return response.data;
+}
+
+export async function getCustomerProductDetails(
+  productId: string
+): Promise<ProductDetails> {
+  const response = await apiClient.get<ProductDetails>(
+    `/api/products/${productId}`
   );
 
   return response.data;
