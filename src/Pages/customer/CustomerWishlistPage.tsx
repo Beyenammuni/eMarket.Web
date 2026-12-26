@@ -79,6 +79,7 @@ export default function CustomerWishlistPage() {
         businessId: product.businessId,
         name: product.name,
         price: product.price,
+        currency: product.currency,
         imageUrl: product.imageUrl,
         quantity: 1,
         stockQuantity: product.stockQuantity,
