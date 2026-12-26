@@ -262,8 +262,8 @@ function handleSearchSubmit(event: React.FormEvent<HTMLFormElement>) {
   const query = search.trim();
   navigate(
     query
-      ? `/customer/businesses?search=${encodeURIComponent(query)}`
-      : "/customer/businesses"
+      ? `/customer/search?q=${encodeURIComponent(query)}`
+      : "/customer/search"
   );
 }
 
