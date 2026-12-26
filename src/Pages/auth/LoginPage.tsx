@@ -108,7 +108,7 @@ async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
 
     if (selectedRole === "Admin" || selectedRole === "SuperAdmin") {
       navigate("/admin", { replace: true });
-    } else if (selectedRole === "Seller") {
+    } else if (selectedRole === "Seller" || selectedRole === "StoreManager") {
       navigate("/dashboard", { replace: true });
     } else {
       navigate(searchParams.get("next") === "/seller/register" ? "/seller/register" : "/customer/businesses", { replace: true });
