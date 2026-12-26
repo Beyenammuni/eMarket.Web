@@ -214,6 +214,22 @@ useEffect(() => {
     });
   }
 
+  function formatProductPrice(price: number, currency?: number | string) {
+    const currencyCodes = ["TRY", "USD", "EUR", "GBP", "SAR", "AED", "JOD", "EGP"];
+    const code =
+      typeof currency === "number"
+        ? currencyCodes[currency] ?? "TRY"
+        : typeof currency === "string" && currencyCodes.includes(currency.toUpperCase())
+          ? currency.toUpperCase()
+          : "TRY";
+
+    return new Intl.NumberFormat("tr-TR", {
+      style: "currency",
+      currency: code,
+      maximumFractionDigits: 2,
+    }).format(price);
+  }
+
   function getSubscriptionQuantity(productId: string) {
     return selectedSubscriptionProducts[productId] ?? 0;
   }
@@ -775,6 +791,7 @@ const quickViewDisplayPrice =
   quickViewPromotion?.discountedPrice ?? quickViewPrice;
 
 const quickViewIsOutOfStock = quickViewStock <= 0;
+const quickViewHasUnsupportedOptions = (quickViewDetails?.optionGroups.length ?? 0) > 0;
 
   return (
   <div className="min-h-full bg-gray-50">
@@ -1232,7 +1249,7 @@ const quickViewIsOutOfStock = quickViewStock <= 0;
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs font-medium text-gray-400 line-through">
-                  {formatPrice(displayPromotion.originalPrice)} ₺
+                  {formatProductPrice(displayPromotion.originalPrice, product.currency)}
                 </span>
 
                 <span className="bg-orange-50 px-2 py-0.5 text-[9px] font-bold text-orange-600">
@@ -1241,7 +1258,7 @@ const quickViewIsOutOfStock = quickViewStock <= 0;
               </div>
 
               <p className="mt-1 text-2xl font-extrabold tracking-tight text-[#176B4D]">
-                {formatPrice(displayPromotion.discountedPrice)} ₺
+                {formatProductPrice(displayPromotion.discountedPrice, product.currency)}
               </p>
 
               <p className="mt-1 line-clamp-1 text-[10px] font-medium text-orange-600">
@@ -1255,7 +1272,7 @@ const quickViewIsOutOfStock = quickViewStock <= 0;
               </p>
 
               <p className="mt-1 text-2xl font-extrabold tracking-tight text-[#173C2B]">
-                {formatPrice(displayPrice)} ₺
+                {formatProductPrice(displayPrice, product.currency)}
               </p>
             </div>
           )}
@@ -2411,6 +2428,11 @@ const quickViewIsOutOfStock = quickViewStock <= 0;
           {quickViewDetails && (
             <>
               {quickViewDetails.optionGroups.length > 0 && (
+                <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800">
+                  Bu ürün mağaza tarafından tanımlanmış ek seçenekler içeriyor. Bu seçenekler sepet API’sinde henüz desteklenmediği için şu anda siparişe eklenemiyor.
+                </p>
+              )}
+              {quickViewDetails.optionGroups.length > 0 && (
                 <section className="mt-7 border-t border-gray-100 pt-6">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400">Ürün seçenekleri</h3>
                   <div className="mt-3 space-y-3">
@@ -2436,7 +2458,7 @@ const quickViewIsOutOfStock = quickViewStock <= 0;
                               .map((option) => (
                                 <li key={option.id} className="flex justify-between gap-3 text-xs text-gray-600">
                                   <span>{option.name}</span>
-                                  <span>{option.additionalPrice > 0 ? `+${option.additionalPrice.toLocaleString("tr-TR")} ₺` : "Dahil"}</span>
+                                  <span>{option.additionalPrice > 0 ? `+${formatProductPrice(option.additionalPrice, quickViewDetails.currency)}` : "Dahil"}</span>
                                 </li>
                               ))}
                           </ul>
@@ -2515,7 +2537,7 @@ const quickViewIsOutOfStock = quickViewStock <= 0;
                     disabled={variant.stockQuantity <= 0}
                   >
                     {variant.name} —{" "}
-                    {variant.price.toLocaleString("tr-TR")} ₺
+                    {formatProductPrice(variant.price, quickViewDetails?.currency ?? quickViewProduct.currency)}
                     {" | "}
                     {variant.stockQuantity > 0
                       ? `Stok: ${variant.stockQuantity}`
@@ -2535,7 +2557,7 @@ const quickViewIsOutOfStock = quickViewStock <= 0;
             {quickViewPromotion && (
               <div className="mt-2 flex flex-wrap items-center gap-3">
                 <span className="text-sm text-gray-400 line-through">
-                  {quickViewPromotion.originalPrice.toLocaleString("tr-TR")} ₺
+                  {formatProductPrice(quickViewPromotion.originalPrice, quickViewDetails?.currency ?? quickViewProduct.currency)}
                 </span>
 
                 <span className="bg-orange-50 px-2 py-1 text-[10px] font-bold text-orange-600">
@@ -2545,7 +2567,7 @@ const quickViewIsOutOfStock = quickViewStock <= 0;
             )}
 
             <p className="mt-1 text-3xl font-extrabold tracking-tight text-[#176B4D]">
-              {quickViewDisplayPrice.toLocaleString("tr-TR")} ₺
+              {formatProductPrice(quickViewDisplayPrice, quickViewDetails?.currency ?? quickViewProduct.currency)}
             </p>
 
             {quickViewPromotion && (
@@ -2636,12 +2658,14 @@ const quickViewIsOutOfStock = quickViewStock <= 0;
             }}
             disabled={
               quickViewIsOutOfStock ||
+              quickViewHasUnsupportedOptions ||
+              quickViewDetailsLoading ||
               quickViewQuantity < 1 ||
               quickViewQuantity > quickViewStock
             }
             className="flex min-h-14 w-full items-center justify-center gap-3 bg-[#176B4D] px-6 text-sm font-bold text-white shadow-sm transition hover:bg-[#12563D] hover:shadow-md active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-gray-300"
           >
-            Sepete Ekle
+            {quickViewHasUnsupportedOptions ? "Seçenekli sipariş kullanılamıyor" : "Sepete Ekle"}
           </button>
 
           <p className="mt-3 text-center text-[10px] font-medium tracking-wide text-gray-400">
