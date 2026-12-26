@@ -10,6 +10,7 @@ export interface LoginResponse {
   userId: string;
   email: string;
   accessToken: string;
+  roles: string[];
 }
 
 export interface RefreshTokenResponse {
