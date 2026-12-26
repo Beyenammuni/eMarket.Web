@@ -38,8 +38,12 @@ export default function CustomerProductDetailsPage() {
     [product]
   );
   const selectedVariant = variants.find((variant) => variant.id === selectedVariantId) ?? null;
-  const currentStock = selectedVariant?.stockQuantity ?? product?.stockQuantity ?? 0;
-  const currentPrice = selectedVariant?.price ?? product?.price ?? 0;
+  const currentStock = variants.length > 0
+    ? selectedVariant?.stockQuantity ?? 0
+    : product?.stockQuantity ?? 0;
+  const currentPrice = variants.length > 0
+    ? selectedVariant?.price ?? 0
+    : product?.price ?? 0;
   const currentPromotion = selectedVariant?.promotion ?? product?.promotion ?? null;
   const displayPrice = currentPromotion?.discountedPrice ?? currentPrice;
   const hasUnsupportedOptions = (product?.optionGroups.length ?? 0) > 0;
