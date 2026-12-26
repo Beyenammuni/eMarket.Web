@@ -327,7 +327,7 @@ return (
                   Genel Toplam
                 </span>
                 <span className="text-2xl font-extrabold tracking-tight text-[#176B4D]">
-                  {formatPrice(totalPrice)} ₺
+                  {formatPrice(totalPrice, items[0]?.currency)}
                 </span>
               </div>
 
