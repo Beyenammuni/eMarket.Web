@@ -792,6 +792,7 @@ async function handleAddToCart(
         ? `${product.name} - ${selectedVariant.name}`
         : product.name,
       price: selectedVariant?.price ?? product.price,
+      currency: product.currency ?? "TRY",
       imageUrl: product.imageUrl,
       quantity,
       stockQuantity: availableStock,
