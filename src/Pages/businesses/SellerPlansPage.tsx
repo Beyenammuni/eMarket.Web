@@ -261,14 +261,14 @@ export default function SellerPlansPage() {
               </div>
               <button onClick={() => void handleStartPaidPlan(plan)} disabled={!selectedBusinessId || activating || isCurrent(plan) || features.length === 0} className="mt-auto flex w-full items-center justify-center gap-2 bg-[#115E59] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#134E4A] disabled:cursor-not-allowed disabled:opacity-50">
                 {busyPlanId === plan.id ? <Loader2 className="animate-spin" size={17} /> : null}
-                {isCurrent(plan) ? "اشتراكك الحالي" : activating && busyPlanId === plan.id ? "جاري الانتقال للدفع…" : "اختيار هذه الخطة"}
+                {isCurrent(plan) ? "Mevcut planınız" : activating && busyPlanId === plan.id ? "Ödeme sayfasına yönlendiriliyor…" : "اختيار هذه الخطة"}
               </button>
             </article>
           );
         })}
       </section>
 
-      {!freePlan && paidPlans.length === 0 && <p className="border border-[#E1EAE3] bg-white p-6 text-center text-sm text-[#718579]">لا توجد خطط متاحة حاليًا.</p>}
+      {!freePlan && paidPlans.length === 0 && <p className="border border-[#E1EAE3] bg-white p-6 text-center text-sm text-[#718579]">Şu anda kullanılabilir plan bulunmuyor.</p>}
     </div>
   );
 }
