@@ -11,6 +11,7 @@ export interface CartItem {
   businessId: string;
   name: string;
   price: number;
+  currency?: number | string;
   imageUrl?: string | null;
   quantity: number;
   stockQuantity: number;
@@ -81,6 +82,7 @@ if (!isAuthenticated) {
           variantId: item.variantId ?? null,
           name: item.name,
           price: item.unitPrice,
+          currency: item.currency,
           imageUrl: item.imageUrl,
           quantity: Math.min(
             item.quantity,

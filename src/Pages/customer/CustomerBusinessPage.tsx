@@ -11,7 +11,8 @@ import {
   Check,
   CreditCard,
   AlertCircle,
-  Eye
+  Eye,
+  Heart
 } from "lucide-react";
 import FloatingAiAssistant from "../../components/ai/FloatingAiAssistant";
 import { getCart, addToCart as addProductToCart } from "../../api/cart.api";
@@ -39,6 +40,11 @@ import {
 } from "../../api/users.api";
 
 import { useCart } from "../../context/CartContext";
+import {
+  getCustomerWishlist,
+  addCustomerWishlistItem,
+  removeCustomerWishlistItem,
+} from "../../api/wishlist.api";
 
 export default function CustomerBusinessPage() {
   const { businessId } = useParams();
@@ -47,6 +53,8 @@ const { addToCart, totalItems, items, clearCart  } = useCart();
   const [showNewAddress, setShowNewAddress] = useState(false);
   const [cartError, setCartError] = useState("");
   const [products, setProducts] = useState<Product[]>([]);
+  const [wishlistProductIds, setWishlistProductIds] = useState<string[]>([]);
+  const [wishlistBusyProductId, setWishlistBusyProductId] = useState<string | null>(null);
   const [productSort, setProductSort] = useState("default");
   const [productPage, setProductPage] = useState(1);
   const [productTotalCount, setProductTotalCount] = useState(0);
@@ -503,6 +511,36 @@ useEffect(() => {
   }
 
   useEffect(() => {
+    let cancelled = false;
+    getCustomerWishlist()
+      .then((saved) => {
+        if (!cancelled) setWishlistProductIds(saved.map((item) => item.productId));
+      })
+      .catch((error) => console.error("Load customer wishlist error:", error));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function toggleWishlist(productId: string) {
+    setWishlistBusyProductId(productId);
+    try {
+      if (wishlistProductIds.includes(productId)) {
+        await removeCustomerWishlistItem(productId);
+        setWishlistProductIds((current) => current.filter((id) => id !== productId));
+      } else {
+        await addCustomerWishlistItem(productId);
+        setWishlistProductIds((current) => current.includes(productId) ? current : [...current, productId]);
+      }
+    } catch (error) {
+      console.error("Update customer wishlist error:", error);
+      setCartError("Favori listeniz güncellenemedi. Lütfen tekrar deneyin.");
+    } finally {
+      setWishlistBusyProductId(null);
+    }
+  }
+
+  useEffect(() => {
     async function loadBusiness() {
       if (!businessId) return;
 
@@ -754,6 +792,7 @@ async function handleAddToCart(
         ? `${product.name} - ${selectedVariant.name}`
         : product.name,
       price: selectedVariant?.price ?? product.price,
+      currency: product.currency ?? "TRY",
       imageUrl: product.imageUrl,
       quantity,
       stockQuantity: availableStock,
@@ -1164,6 +1203,20 @@ const quickViewHasUnsupportedOptions = (quickViewDetails?.optionGroups.length ??
           />
           {isOutOfStock ? "Tükendi" : "Stokta"}
         </span>
+
+        <button
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation();
+            void toggleWishlist(product.id);
+          }}
+          disabled={wishlistBusyProductId === product.id}
+          aria-label={wishlistProductIds.includes(product.id) ? "Favorilerden çıkar" : "Favorilere ekle"}
+          aria-pressed={wishlistProductIds.includes(product.id)}
+          className="absolute right-3 top-12 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-white bg-white/95 text-[#176B4D] shadow-md transition hover:bg-[#176B4D] hover:text-white disabled:opacity-50"
+        >
+          <Heart size={17} fill={wishlistProductIds.includes(product.id) ? "currentColor" : "none"} />
+        </button>
 
         {/* Discount Badge */}
         {displayPromotion && discountPercentage > 0 && (
