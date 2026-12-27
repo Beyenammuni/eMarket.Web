@@ -137,8 +137,8 @@ export default function MerchantAiPage() {
             </span>
             <h2 className="mt-4 text-2xl font-semibold tracking-tight text-ink">İşletme zekâsını etkinleştirin</h2>
             <p className="mt-2 text-sm leading-6 text-ink-muted">
-              AI satış özeti, ürün talep tahmini, yavaş hareket eden ürünler ve yeniden sipariş önerileri
-              aktif PRO planıyla kullanılabilir.
+              AI satış özeti, işletme içgörüleri ve mağaza verilerinizle sohbet etmek için Pazora Pro
+              Merchant Assistant özelliği gerekir. Talep ve tedarik motoru ayrı bir Pro özelliğidir.
             </p>
             <Link to="/seller-plans" className="mt-6 inline-flex">
               <Button size="lg">PRO planını görüntüle →</Button>
@@ -149,11 +149,33 @@ export default function MerchantAiPage() {
 
       {loading && <LoadingState label="İşletme verileri analiz ediliyor…" className="min-h-56" />}
 
-      {businessId && features?.ai?.merchantAssistant && <MerchantReplenishmentPanel businessId={businessId} />}
+      {businessId && features?.ai?.demandForecasting && (
+        <MerchantReplenishmentPanel businessId={businessId} />
+      )}
+
+      {businessId && features && !features.ai?.demandForecasting && (
+        <div className="rounded-[18px] border border-sand-300 bg-sand-50/60 p-6">
+          <div className="flex items-start gap-3">
+            <LockKeyhole size={19} className="mt-0.5 shrink-0 text-sand-600" aria-hidden="true" />
+            <div>
+              <h2 className="font-semibold text-ink">Pazora AI talep ve tedarik motoru</h2>
+              <p className="mt-2 text-sm leading-6 text-ink-muted">
+                Şube bazlı talep sinyalleri, tedarikçi teslim süresi, güvenlik stoğu, açık siparişler,
+                kapasite kısıtları ve geriye dönük tahmin testi Pazora Pro talep planlama özelliğine dahildir.
+              </p>
+              <Link to="/seller-plans" className="mt-4 inline-flex">
+                <Button size="lg">Talep planlama özelliğini görüntüle →</Button>
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
 
       {insights && !loading && <>
         <MerchantAiChatPanel businessId={businessId} {...dateRange(days)} />
-        <MerchantDemandBacktestPanel businessId={businessId} />
+        {features?.ai?.demandForecasting && (
+          <MerchantDemandBacktestPanel businessId={businessId} />
+        )}
         <section aria-labelledby="merchant-data-quality-title" className="border border-[#E1EAE3] bg-white">
           <div className="flex flex-col gap-2 border-b border-[#EDF2EE] p-5 sm:flex-row sm:items-end sm:justify-between">
             <div>
