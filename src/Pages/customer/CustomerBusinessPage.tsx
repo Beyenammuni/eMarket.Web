@@ -145,7 +145,7 @@ export default function CustomerBusinessPage() {
     async function loadProducts() {
       if (!businessId) return;
       try {
-        const response = await getProducts(businessId);
+        const response = await getProducts(businessId, 1, 100, undefined, undefined, false, true);
         setProducts(response.items);
       } catch (error) {
         console.error("Load products error:", error);
@@ -783,7 +783,7 @@ export default function CustomerBusinessPage() {
                       src={product.imageUrl}
                       alt={product.name}
                       loading="lazy"
-                      onClick={openQuickView}
+                      onClick={() => navigate(`/customer/businesses/${businessId}/products/${product.id}`)}
                       className={`h-full w-full cursor-pointer object-contain p-5 transition-transform duration-500 group-hover:scale-105 ${
                         isOutOfStock ? "opacity-50 grayscale" : ""
                       }`}
@@ -791,7 +791,7 @@ export default function CustomerBusinessPage() {
                   ) : (
                     <button
                       type="button"
-                      onClick={openQuickView}
+                      onClick={() => navigate(`/customer/businesses/${businessId}/products/${product.id}`)}
                       className="flex h-full w-full items-center justify-center text-ink-faint"
                       aria-label={`Ürün detayları: ${product.name}`}
                     >
@@ -834,7 +834,7 @@ export default function CustomerBusinessPage() {
                 {/* Info */}
                 <div className="flex flex-1 flex-col p-4 sm:p-5">
                   <h3
-                    onClick={openQuickView}
+                    onClick={() => navigate(`/customer/businesses/${businessId}/products/${product.id}`)}
                     className="min-h-11 cursor-pointer text-sm font-bold leading-6 tracking-tight text-ink transition-colors group-hover:text-pine-700"
                   >
                     <span className="line-clamp-2">{product.name}</span>
