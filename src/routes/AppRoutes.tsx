@@ -16,6 +16,7 @@ import CustomerSubscriptionsPage from "../Pages/customer/CustomerSubscriptionsPa
 import CustomerHomePage from "../Pages/customer/CustomerHomePage";
 import CustomerBusinessesPage from "../Pages/customer/CustomerBusinessesPage";
 import CustomerSearchPage from "../Pages/customer/CustomerSearchPage";
+import CustomerProductDetailsPage from "../Pages/customer/CustomerProductDetailsPage";
 import CustomerBusinessPage from "../Pages/customer/CustomerBusinessPage";
 import CartPage from "../Pages/customer/CartPage";
 import CustomerAddressPage from "../Pages/customer/CustomerAddressPage";
@@ -131,6 +132,10 @@ export default function AppRoutes() {
             <Route
               path="/customer/search"
               element={<CustomerSearchPage />}
+            />
+            <Route
+              path="/customer/products/:productId"
+              element={<CustomerProductDetailsPage />}
             />
             <Route
               path="/customer/smart-shopping"

@@ -229,7 +229,7 @@ export default function CustomerSearchPage() {
                     <p className="mt-2 truncate text-[11px] text-gray-400">{businessNames.get(product.businessId) ?? "Mağaza"}</p>
                     <button
                       type="button"
-                      onClick={() => navigate(`/customer/businesses/${product.businessId}?productId=${product.id}`)}
+                      onClick={() => navigate(`/customer/products/${product.id}`)}
                       className="mt-auto inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[#176B4D] px-3 py-2 text-xs font-bold text-white hover:bg-[#12563D]"
                     >
                       Mağazada görüntüle <ArrowRight size={14} />
