@@ -17,6 +17,7 @@ import {
 
 import L from "leaflet";
 import { useCart } from "../../context/CartContext";
+import { getCart } from "../../api/cart.api";
 import {
   createOrder,
   createOrderPayment,
@@ -148,9 +149,10 @@ export default function CheckoutPage() {
   const [identityError, setIdentityError] = useState("");
   const [savingIdentity, setSavingIdentity] = useState(false);
   const [pendingPaymentOrderId, setPendingPaymentOrderId] = useState<string | null>(null);
+  const [shippingFee, setShippingFee] = useState(0);
+  const [loadingShipping, setLoadingShipping] = useState(true);
 
-  const shippingFee = 0;
-  const grandTotal = useMemo(() => totalPrice + shippingFee, [totalPrice]);
+  const grandTotal = useMemo(() => totalPrice + shippingFee, [totalPrice, shippingFee]);
 
   useEffect(() => {
     let active = true;
@@ -177,6 +179,29 @@ export default function CheckoutPage() {
     return () => {
       active = false;
     };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    getCart()
+      .then(cart => {
+        if (active) setShippingFee(cart.shippingFee ?? 0);
+      })
+      .catch(caught => {
+        console.error("Load shipping estimate error:", caught);
+        if (active) {
+          setError(getApiErrorMessage(
+            caught,
+            "Kargo ücreti hesaplanamadı. Lütfen sepetinizi yenileyin."
+          ));
+        }
+      })
+      .finally(() => {
+        if (active) setLoadingShipping(false);
+      });
+
+    return () => { active = false; };
   }, []);
 
   function setField(key: keyof CheckoutState, value: string) {
@@ -698,7 +723,7 @@ export default function CheckoutPage() {
               <div className="flex justify-between">
                 <span className="text-ink-muted">Kargo</span>
                 <span className="font-medium text-ink tabular-nums">
-                  {shippingFee === 0 ? "Ücretsiz" : formatMoney(shippingFee)}
+                  {loadingShipping ? "Hesaplanıyor..." : shippingFee === 0 ? "Ücretsiz" : formatMoney(shippingFee)}
                 </span>
               </div>
             </div>
@@ -717,7 +742,7 @@ export default function CheckoutPage() {
               block
               className="mt-6"
               loading={orderLoading}
-              disabled={loadingAddresses || creatingAddress}
+              disabled={loadingAddresses || creatingAddress || loadingShipping}
               onClick={() => void handleCreateOrder()}
             >
               {orderLoading ? "Sipariş Oluşturuluyor..." : "Siparişi Tamamla"}
