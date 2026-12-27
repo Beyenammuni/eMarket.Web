@@ -52,9 +52,11 @@ export default function MerchantReplenishmentPanel({ businessId }: { businessId:
       .catch((e) => {
         if (!active) return;
         const status = (e as { response?: { status?: number } })?.response?.status;
-        setError(status === 403
-          ? "Yeniden tedarik planı için Products.ManageStock yetkisi gerekir. Mağaza rolünüzü kontrol edin."
-          : status === 404
+        setError(status === 402
+          ? "Bu motor Pazora Pro talep planlama özelliği gerektirir. Abonelik planınızı kontrol edin."
+          : status === 403
+            ? "Yeniden tedarik planı için Products.ManageStock yetkisi gerekir. Mağaza rolünüzü kontrol edin."
+            : status === 404
             ? "Seçilen şube aktif değil veya bu mağazaya ait değil."
             : status === 400
               ? "Analiz parametreleri geçersiz. Farklı bir dönem veya hizmet seviyesi seçin."
