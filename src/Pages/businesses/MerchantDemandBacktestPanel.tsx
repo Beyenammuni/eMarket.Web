@@ -28,9 +28,11 @@ export default function MerchantDemandBacktestPanel({ businessId }: { businessId
       setResult(report);
     } catch (e) {
       const status = (e as { response?: { status?: number } })?.response?.status;
-      setError(status === 403
-        ? "Bu rapor için aktif Pazora PRO aboneliği ve mağaza görüntüleme yetkisi gerekir."
-        : "Geçmiş talep doğrulaması alınamadı. Tarih aralığını ve satış verilerini kontrol edin.");
+      setError(status === 402
+        ? "Geçmiş talep doğrulaması için Pazora Pro talep planlama özelliği gerekir."
+        : status === 403
+          ? "Bu rapor için mağaza görüntüleme yetkisi gerekir."
+          : "Geçmiş talep doğrulaması alınamadı. Tarih aralığını ve satış verilerini kontrol edin.");
       setResult(null);
     } finally {
       setLoading(false);
