@@ -246,6 +246,7 @@ export interface SellerPlanFeatures {
   };
   ai: {
     merchantAssistant: boolean;
+    demandForecasting: boolean;
   };
 }
 
