@@ -123,7 +123,7 @@ export default function CustomerProductDetailsPage() {
       </nav>
 
       {error && <Banner tone="danger">{error}</Banner>}
-      {added && <Banner tone="success"><span className="inline-flex items-center gap-2"><CheckCircle2 size={16}/> Ürün sepetinize eklendi.</span></Banner>}
+      {added && <Banner tone="ok"><span className="inline-flex items-center gap-2"><CheckCircle2 size={16}/> Ürün sepetinize eklendi.</span></Banner>}
 
       <section className="grid gap-8 rounded-2xl border border-line bg-paper p-4 shadow-soft sm:p-6 lg:grid-cols-2 lg:p-8">
         <div className="flex min-h-80 items-center justify-center overflow-hidden rounded-xl bg-mist/60 p-6 sm:min-h-[480px]">
