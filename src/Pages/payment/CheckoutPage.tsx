@@ -665,6 +665,16 @@ export default function CheckoutPage() {
 
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-ink">{item.name}</p>
+                    {item.selectedOptions && item.selectedOptions.length > 0 && (
+                      <ul className="mt-1 space-y-0.5 text-[11px] text-ink-muted">
+                        {item.selectedOptions.map(option => (
+                          <li key={option.optionId}>
+                            {option.groupName}: {option.optionName}
+                            {option.additionalPrice > 0 ? ` (+${formatMoney(option.additionalPrice)})` : ""}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                     <p className="mt-1 text-xs text-ink-muted tabular-nums">
                       {item.quantity} × {formatMoney(item.price)}
                     </p>
