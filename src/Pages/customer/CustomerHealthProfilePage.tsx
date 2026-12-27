@@ -11,17 +11,23 @@ import {
   type DietaryPreference,
   type NutritionGoal,
 } from "../../api/customer-health.api";
+import PageMotion from "../../components/animations/PageMotion";
+import Button from "../../shared/ui/Button";
+import Card from "../../shared/ui/Card";
+import Badge from "../../shared/ui/Badge";
+import { Checkbox } from "../../shared/ui/Input";
+import { Banner, LoadingState } from "../../shared/ui/States";
 
-const allergens: Array<[AllergenType, string]> = [
+const ALLERGENS: Array<[AllergenType, string]> = [
   [1, "Gluten içeren tahıllar"], [2, "Kabuklular"], [3, "Yumurta"], [4, "Balık"],
   [5, "Yer fıstığı"], [6, "Soya"], [7, "Süt"], [8, "Sert kabuklu yemişler"],
   [9, "Kereviz"], [10, "Hardal"], [11, "Susam"], [12, "Sülfitler"],
   [13, "Acı bakla"], [14, "Yumuşakçalar"],
 ];
-const diets: Array<[DietaryPreference, string]> = [
+const DIETS: Array<[DietaryPreference, string]> = [
   [1, "Vejetaryen"], [2, "Vegan"], [3, "Pesketaryen"], [4, "Glutensiz"], [5, "Laktozsuz"],
 ];
-const goals: Array<[NutritionGoal, string]> = [
+const GOALS: Array<[NutritionGoal, string]> = [
   [1, "Dengeli beslenme"], [2, "Kalori alımını yönetme"], [3, "Protein artırma"],
   [4, "Lif artırma"], [5, "İlave şekeri azaltma"], [6, "Sodyumu azaltma"],
 ];
@@ -50,14 +56,18 @@ export default function CustomerHealthProfilePage() {
     }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   const toggle = <T extends number>(items: T[], value: T, setter: (next: T[]) => void) => {
-    setter(items.includes(value) ? items.filter(x => x !== value) : [...items, value]);
+    setter(items.includes(value) ? items.filter((x) => x !== value) : [...items, value]);
   };
 
   const savePreferences = async () => {
-    setSaving(true); setError(""); setNotice("");
+    setSaving(true);
+    setError("");
+    setNotice("");
     try {
       await setCustomerDietaryPreferences(selectedDiets);
       await setCustomerNutritionGoals(selectedGoals);
@@ -65,11 +75,14 @@ export default function CustomerHealthProfilePage() {
       await load();
     } catch {
       setError("Kaydetme başarısız. Aktif sağlık profili izniniz olduğundan emin olun.");
-    } finally { setSaving(false); }
+    } finally {
+      setSaving(false);
+    }
   };
 
   const changeAllergy = async (value: AllergenType, checked: boolean) => {
-    setError(""); setNotice("");
+    setError("");
+    setNotice("");
     try {
       if (checked) await addCustomerAllergy(value);
       else await removeCustomerAllergy(value);
@@ -80,54 +93,134 @@ export default function CustomerHealthProfilePage() {
   };
 
   const revoke = async () => {
-    if (!window.confirm("Sağlık profili iznini geri çekmek istiyor musunuz? Backend, kayıtlı alerji ve beslenme tercihlerini de temizler.")) return;
-    setSaving(true); setError(""); setNotice("");
-    try { await revokeHealthProfileConsent(); setNotice("İzin geri çekildi ve sağlık profili verileri temizlendi."); await load(); }
-    catch { setError("İzin geri çekilemedi."); }
-    finally { setSaving(false); }
+    if (
+      !window.confirm(
+        "Sağlık profili iznini geri çekmek istiyor musunuz? Backend, kayıtlı alerji ve beslenme tercihlerini de temizler.",
+      )
+    )
+      return;
+    setSaving(true);
+    setError("");
+    setNotice("");
+    try {
+      await revokeHealthProfileConsent();
+      setNotice("İzin geri çekildi ve sağlık profili verileri temizlendi.");
+      await load();
+    } catch {
+      setError("İzin geri çekilemedi.");
+    } finally {
+      setSaving(false);
+    }
   };
 
-  if (loading) return <div className="p-8 text-sm text-gray-500">Sağlık profiliniz yükleniyor...</div>;
+  if (loading) return <LoadingState label="Sağlık profiliniz yükleniyor..." />;
+
+  const hasConsent = Boolean(profile?.hasActiveConsent);
 
   return (
-    <main className="pazora-health-page mx-auto max-w-4xl space-y-6">
+    <PageMotion className="mx-auto max-w-4xl space-y-6">
       <header>
-        <h1 className="text-2xl font-bold text-gray-900">Sağlık ve Beslenme Profilim</h1>
-        <p className="mt-2 text-sm text-gray-500">Alerjileriniz ve beslenme tercihlerinizi yönetin. Bu bilgiler yalnızca kişisel beslenme analizlerinde kullanılır.</p>
+        <h1 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
+          Sağlık ve Beslenme Profilim
+        </h1>
+        <p className="mt-2 text-sm leading-6 text-ink-muted">
+          Alerjileriniz ve beslenme tercihlerinizi yönetin. Bu bilgiler yalnızca kişisel
+          beslenme analizlerinde kullanılır.
+        </p>
       </header>
-      {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-      {notice && <p role="status" className="rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-700">{notice}</p>}
-      <section className="rounded-2xl border border-gray-200 bg-white p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="font-semibold text-gray-900">Açık rıza durumu</h2>
-            <p className="mt-1 text-sm text-gray-500">{profile?.hasActiveConsent ? `Aktif izin · Sürüm ${profile.consentVersion ?? "belirtilmemiş"}` : "Aktif izin bulunmuyor. Kişisel sağlık analizi devre dışıdır."}</p>
+
+      {error && <Banner tone="danger">{error}</Banner>}
+      {notice && <Banner tone="ok">{notice}</Banner>}
+
+      {/* Consent status */}
+      <Card>
+        <div className="flex flex-wrap items-center justify-between gap-3 p-5 sm:p-6">
+          <div className="min-w-0">
+            <h2 className="text-[15px] font-bold tracking-tight text-ink">Açık rıza durumu</h2>
+            <p className="mt-1 text-[13px] leading-5 text-ink-muted">
+              {hasConsent
+                ? `Aktif izin · Sürüm ${profile?.consentVersion ?? "belirtilmemiş"}`
+                : "Aktif izin bulunmuyor. Kişisel sağlık analizi devre dışıdır."}
+            </p>
           </div>
-          <span className={profile?.hasActiveConsent ? "rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-700" : "rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800"}>{profile?.hasActiveConsent ? "Aktif" : "İzin yok"}</span>
+          <Badge tone={hasConsent ? "ok" : "warn"} dot>
+            {hasConsent ? "Aktif" : "İzin yok"}
+          </Badge>
         </div>
-        {!profile?.hasActiveConsent && <p className="mt-3 text-xs leading-5 text-gray-500">İzin, açıklaması ve sürümü Backend tarafından belirlenen açık rıza metni gösterildikten sonra alınmalıdır. Bu ekranda metin tanımlı olmadığı için sizin adınıza izin verilmiyor.</p>}
-        {profile?.hasActiveConsent && <button type="button" disabled={saving} onClick={() => void revoke()} className="mt-4 rounded-lg border border-red-200 px-4 py-2 text-sm font-medium text-red-700 disabled:opacity-50">Açık rızayı geri çek</button>}
-      </section>
-      <section className="rounded-2xl border border-gray-200 bg-white p-5">
-        <h2 className="font-semibold text-gray-900">Alerjiler</h2>
-        <p className="mt-1 text-xs text-gray-500">Değişiklikler için aktif açık rıza gerekir.</p>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          {allergens.map(([value, label]) => <label key={value} className="flex items-center gap-3 text-sm text-gray-700"><input type="checkbox" disabled={!profile?.hasActiveConsent || saving} checked={profile?.allergies.includes(value) ?? false} onChange={e => void changeAllergy(value, e.target.checked)} className="h-4 w-4 accent-green-700" />{label}</label>)}
+
+        {!hasConsent && (
+          <p className="border-t border-line px-5 py-4 text-xs leading-5 text-ink-muted sm:px-6">
+            İzin, açıklaması ve sürümü Backend tarafından belirlenen açık rıza metni
+            gösterildikten sonra alınmalıdır. Bu ekranda metin tanımlı olmadığı için sizin
+            adınıza izin verilmiyor.
+          </p>
+        )}
+
+        {hasConsent && (
+          <div className="border-t border-line px-5 py-4 sm:px-6">
+            <Button variant="danger-ghost" size="sm" disabled={saving} onClick={() => void revoke()}>
+              Açık rızayı geri çek
+            </Button>
+          </div>
+        )}
+      </Card>
+
+      {/* Allergies */}
+      <Card
+        title="Alerjiler"
+        description="Değişiklikler için aktif açık rıza gerekir."
+        scale="panel"
+      >
+        <div className="grid gap-2.5 p-5 sm:grid-cols-2 sm:p-6">
+          {ALLERGENS.map(([value, label]) => (
+            <Checkbox
+              key={value}
+              disabled={!hasConsent || saving}
+              checked={profile?.allergies.includes(value) ?? false}
+              onChange={(event) => void changeAllergy(value, event.target.checked)}
+              label={label}
+            />
+          ))}
         </div>
-      </section>
-      <section className="rounded-2xl border border-gray-200 bg-white p-5">
-        <h2 className="font-semibold text-gray-900">Beslenme tercihleri</h2>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          {diets.map(([value, label]) => <label key={value} className="flex items-center gap-3 text-sm text-gray-700"><input type="checkbox" disabled={!profile?.hasActiveConsent || saving} checked={selectedDiets.includes(value)} onChange={() => toggle(selectedDiets, value, setSelectedDiets)} className="h-4 w-4 accent-green-700" />{label}</label>)}
+      </Card>
+
+      {/* Dietary preferences */}
+      <Card title="Beslenme tercihleri" scale="panel">
+        <div className="grid gap-2.5 p-5 sm:grid-cols-2 sm:p-6">
+          {DIETS.map(([value, label]) => (
+            <Checkbox
+              key={value}
+              disabled={!hasConsent || saving}
+              checked={selectedDiets.includes(value)}
+              onChange={() => toggle(selectedDiets, value, setSelectedDiets)}
+              label={label}
+            />
+          ))}
         </div>
-      </section>
-      <section className="rounded-2xl border border-gray-200 bg-white p-5">
-        <h2 className="font-semibold text-gray-900">Beslenme hedefleri</h2>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          {goals.map(([value, label]) => <label key={value} className="flex items-center gap-3 text-sm text-gray-700"><input type="checkbox" disabled={!profile?.hasActiveConsent || saving} checked={selectedGoals.includes(value)} onChange={() => toggle(selectedGoals, value, setSelectedGoals)} className="h-4 w-4 accent-green-700" />{label}</label>)}
+      </Card>
+
+      {/* Nutrition goals */}
+      <Card title="Beslenme hedefleri" scale="panel">
+        <div className="grid gap-2.5 p-5 sm:grid-cols-2 sm:p-6">
+          {GOALS.map(([value, label]) => (
+            <Checkbox
+              key={value}
+              disabled={!hasConsent || saving}
+              checked={selectedGoals.includes(value)}
+              onChange={() => toggle(selectedGoals, value, setSelectedGoals)}
+              label={label}
+            />
+          ))}
         </div>
-      </section>
-      {profile?.hasActiveConsent && <div className="flex justify-end"><button type="button" disabled={saving} onClick={() => void savePreferences()} className="rounded-xl bg-green-700 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">{saving ? "Kaydediliyor..." : "Tercihleri kaydet"}</button></div>}
-    </main>
+      </Card>
+
+      {hasConsent && (
+        <div className="flex justify-end">
+          <Button size="lg" loading={saving} onClick={() => void savePreferences()}>
+            {saving ? "Kaydediliyor..." : "Tercihleri kaydet"}
+          </Button>
+        </div>
+      )}
+    </PageMotion>
   );
 }

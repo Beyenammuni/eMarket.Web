@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
-import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, LoaderCircle, ShieldCheck, Store, XCircle } from "lucide-react";
+import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, ShieldCheck, Store, XCircle } from "lucide-react";
+import Card from "../../shared/ui/Card";
+import Button from "../../shared/ui/Button";
+import { Banner, EmptyState, LoadingState } from "../../shared/ui/States";
+import { formatCount, formatDateTime } from "../../shared/lib/format";
 import {
   approveBusiness,
   closeBusiness,
@@ -13,7 +17,7 @@ function formatSubmissionDate(value: string): string {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? "Tarih bilgisi yok"
-    : new Intl.DateTimeFormat("tr-TR", { dateStyle: "medium", timeStyle: "short" }).format(date);
+    : formatDateTime(value);
 }
 
 export default function AdminPendingBusinessesPanel() {
@@ -89,85 +93,170 @@ export default function AdminPendingBusinessesPanel() {
   }
 
   return (
-    <section className="space-y-5 border border-gray-200 bg-white p-5 sm:p-6" aria-labelledby="pending-businesses-title">
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
-          <div className="flex items-center gap-2">
-            <ShieldCheck size={20} className="text-green-700" />
-            <h2 id="pending-businesses-title" className="text-lg font-semibold text-gray-950">Mağaza başvuruları</h2>
-          </div>
-          <p className="mt-1 text-sm text-gray-500">Onay bekleyen mağazaları inceleyin ve moderasyon işlemlerini yönetin.</p>
-        </div>
-        <span className="w-fit border border-amber-200 bg-amber-50 px-3 py-1.5 text-sm font-semibold text-amber-800">
-          {totalCount.toLocaleString("tr-TR")} bekleyen başvuru
+    <Card
+      id="pending-businesses"
+      title={
+        <span className="flex items-center gap-2">
+          <ShieldCheck size={19} className="text-pine-700" aria-hidden="true" />
+          Mağaza başvuruları
         </span>
-      </div>
+      }
+      description="Onay bekleyen mağazaları inceleyin ve moderasyon işlemlerini yönetin."
+      actions={
+        <span className="inline-flex rounded-full bg-warn-soft px-3 py-1.5 text-sm font-semibold text-warn">
+          {formatCount(totalCount)} bekleyen başvuru
+        </span>
+      }
+    >
+      <div className="flex flex-col gap-5 p-5 sm:p-6">
+        {notice && <Banner tone="ok">{notice}</Banner>}
+        {error && (
+          <Banner
+            tone="danger"
+            action={
+              <button
+                type="button"
+                onClick={() => setRefreshKey((value) => value + 1)}
+                className="text-xs font-bold underline underline-offset-2"
+              >
+                Tekrar dene
+              </button>
+            }
+          >
+            <span className="flex items-center gap-2">
+              <AlertCircle size={16} className="shrink-0" aria-hidden="true" />
+              {error}
+            </span>
+          </Banner>
+        )}
 
-      {notice && <p role="status" className="border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">{notice}</p>}
-      {error && (
-        <div role="alert" className="flex flex-col gap-3 border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between">
-          <span className="flex items-center gap-2"><AlertCircle size={17} />{error}</span>
-          <button type="button" onClick={() => setRefreshKey((value) => value + 1)} className="font-semibold underline underline-offset-2">Tekrar dene</button>
-        </div>
-      )}
-
-      {loading ? (
-        <div className="flex items-center justify-center gap-2 py-10 text-sm text-gray-500"><LoaderCircle size={18} className="animate-spin" />Başvurular yükleniyor…</div>
-      ) : error && items.length === 0 ? null : items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center border border-dashed border-gray-300 px-5 py-10 text-center">
-          <CheckCircle2 size={28} className="text-green-600" />
-          <p className="mt-3 font-semibold text-gray-900">Bekleyen başvuru yok</p>
-          <p className="mt-1 text-sm text-gray-500">Yeni mağaza başvuruları bu alanda görüntülenecektir.</p>
-        </div>
-      ) : (
-        <>
-          <div className="hidden overflow-x-auto md:block">
-            <table className="min-w-full divide-y divide-gray-200 text-left text-sm">
-              <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
-                <tr>
-                  <th className="px-4 py-3 font-semibold">Mağaza</th>
-                  <th className="px-4 py-3 font-semibold">İşletme türü</th>
-                  <th className="px-4 py-3 font-semibold">Başvuru tarihi</th>
-                  <th className="px-4 py-3 text-right font-semibold">İşlemler</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {items.map((business) => (
-                  <tr key={business.id} className="hover:bg-gray-50/70">
-                    <td className="px-4 py-4"><div className="flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center bg-green-50 text-green-700"><Store size={17} /></span><span className="font-semibold text-gray-900">{business.name}</span></div></td>
-                    <td className="px-4 py-4 text-gray-600">{business.typeName}</td>
-                    <td className="px-4 py-4 text-gray-600">{formatSubmissionDate(business.createdAt)}</td>
-                    <td className="px-4 py-4"><div className="flex justify-end gap-2">
-                      <button type="button" disabled={busyId !== null} onClick={() => void handleApprove(business)} className="inline-flex items-center gap-1.5 bg-green-700 px-3 py-2 text-xs font-semibold text-white hover:bg-green-800 disabled:opacity-50"><CheckCircle2 size={14} />{busyId === business.id ? "İşleniyor…" : "Onayla"}</button>
-                      <button type="button" disabled={busyId !== null} onClick={() => void handleClose(business)} className="inline-flex items-center gap-1.5 border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"><XCircle size={14} />Kapat</button>
-                    </div></td>
+        {loading ? (
+          <LoadingState label="Başvurular yükleniyor…" />
+        ) : error && items.length === 0 ? null : items.length === 0 ? (
+          <EmptyState
+            icon={<CheckCircle2 size={24} className="text-ok" aria-hidden="true" />}
+            title="Bekleyen başvuru yok"
+            description="Yeni mağaza başvuruları bu alanda görüntülenecektir."
+          />
+        ) : (
+          <>
+            <div className="hidden overflow-x-auto md:block">
+              <table className="min-w-full text-left text-sm">
+                <thead className="bg-mist text-[11px] uppercase tracking-wide text-ink-muted">
+                  <tr>
+                    <th className="rounded-l-[10px] px-4 py-3 font-semibold">Mağaza</th>
+                    <th className="px-4 py-3 font-semibold">İşletme türü</th>
+                    <th className="px-4 py-3 font-semibold">Başvuru tarihi</th>
+                    <th className="rounded-r-[10px] px-4 py-3 text-right font-semibold">İşlemler</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {items.map((business) => (
+                    <tr key={business.id} className="transition-colors hover:bg-mist/60">
+                      <td className="px-4 py-4">
+                        <div className="flex items-center gap-3">
+                          <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-pine-50 text-pine-700">
+                            <Store size={17} aria-hidden="true" />
+                          </span>
+                          <span className="font-semibold text-ink">{business.name}</span>
+                        </div>
+                      </td>
+                      <td className="px-4 py-4 text-ink-soft">{business.typeName}</td>
+                      <td className="px-4 py-4 text-ink-soft">{formatSubmissionDate(business.createdAt)}</td>
+                      <td className="px-4 py-4">
+                        <div className="flex justify-end gap-2">
+                          <Button
+                            size="sm"
+                            icon={<CheckCircle2 size={14} />}
+                            disabled={busyId !== null}
+                            loading={busyId === business.id}
+                            onClick={() => void handleApprove(business)}
+                          >
+                            Onayla
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="danger-ghost"
+                            icon={<XCircle size={14} />}
+                            disabled={busyId !== null}
+                            onClick={() => void handleClose(business)}
+                          >
+                            Kapat
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
-          <div className="space-y-3 md:hidden">
-            {items.map((business) => (
-              <article key={business.id} className="space-y-3 border border-gray-200 p-4">
-                <div className="flex items-start gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center bg-green-50 text-green-700"><Store size={18} /></span><div className="min-w-0"><h3 className="break-words font-semibold text-gray-900">{business.name}</h3><p className="mt-1 text-xs text-gray-500">{business.typeName} · {formatSubmissionDate(business.createdAt)}</p></div></div>
-                <div className="grid grid-cols-2 gap-2">
-                  <button type="button" disabled={busyId !== null} onClick={() => void handleApprove(business)} className="inline-flex items-center justify-center gap-1.5 bg-green-700 px-3 py-2.5 text-xs font-semibold text-white disabled:opacity-50"><CheckCircle2 size={14} />Onayla</button>
-                  <button type="button" disabled={busyId !== null} onClick={() => void handleClose(business)} className="inline-flex items-center justify-center gap-1.5 border border-red-200 px-3 py-2.5 text-xs font-semibold text-red-700 disabled:opacity-50"><XCircle size={14} />Kapat</button>
-                </div>
-              </article>
-            ))}
-          </div>
-        </>
-      )}
+            <div className="flex flex-col gap-3 md:hidden">
+              {items.map((business) => (
+                <article key={business.id} className="flex flex-col gap-3 rounded-[12px] border border-line p-4">
+                  <div className="flex items-start gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-pine-50 text-pine-700">
+                      <Store size={18} aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="break-words font-semibold text-ink">{business.name}</h3>
+                      <p className="mt-1 text-xs text-ink-muted">
+                        {business.typeName} · {formatSubmissionDate(business.createdAt)}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button
+                      size="sm"
+                      icon={<CheckCircle2 size={14} />}
+                      disabled={busyId !== null}
+                      loading={busyId === business.id}
+                      onClick={() => void handleApprove(business)}
+                    >
+                      Onayla
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="danger-ghost"
+                      icon={<XCircle size={14} />}
+                      disabled={busyId !== null}
+                      onClick={() => void handleClose(business)}
+                    >
+                      Kapat
+                    </Button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </>
+        )}
 
-      <div className="flex flex-col gap-3 border-t border-gray-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-xs text-gray-500">Sayfa {page} / {pageCount} · {totalCount.toLocaleString("tr-TR")} kayıt</p>
-        <div className="flex items-center gap-2">
-          <button type="button" disabled={page <= 1 || loading} onClick={() => setPage((value) => Math.max(1, value - 1))} className="inline-flex items-center gap-1 border border-gray-300 px-3 py-2 text-xs font-semibold text-gray-700 disabled:opacity-40"><ChevronLeft size={15} />Önceki</button>
-          <button type="button" disabled={page >= pageCount || loading} onClick={() => setPage((value) => Math.min(pageCount, value + 1))} className="inline-flex items-center gap-1 border border-gray-300 px-3 py-2 text-xs font-semibold text-gray-700 disabled:opacity-40">Sonraki<ChevronRight size={15} /></button>
+        <div className="flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs text-ink-muted">
+            Sayfa {page} / {pageCount} · {formatCount(totalCount)} kayıt
+          </p>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<ChevronLeft size={15} />}
+              disabled={page <= 1 || loading}
+              onClick={() => setPage((value) => Math.max(1, value - 1))}
+            >
+              Önceki
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              iconRight={<ChevronRight size={15} />}
+              disabled={page >= pageCount || loading}
+              onClick={() => setPage((value) => Math.min(pageCount, value + 1))}
+            >
+              Sonraki
+            </Button>
+          </div>
         </div>
       </div>
-    </section>
+    </Card>
   );
 }

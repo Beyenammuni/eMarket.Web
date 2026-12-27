@@ -1,28 +1,23 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  Activity, AlertTriangle, ArrowRight, ArrowUpRight, Boxes, BrainCircuit, CalendarDays, ChartNoAxesCombined,
-  CheckCircle2, Clock3, Package, RefreshCw, ShoppingBag,
+  Activity, AlertTriangle, ArrowRight, ArrowUpRight, Boxes, BrainCircuit,
+  ChartNoAxesCombined, Clock3, Package, RefreshCw, ShoppingBag,
   ShoppingCart, Store, Wallet
 } from "lucide-react";
 import {
   Area, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis
 } from "recharts";
+import PageHeader from "../../shared/ui/PageHeader";
+import Card from "../../shared/ui/Card";
+import Button from "../../shared/ui/Button";
+import StatCard from "../../shared/ui/StatCard";
+import { Select } from "../../shared/ui/Input";
+import { Banner, EmptyState, LoadingState } from "../../shared/ui/States";
+import { formatMoney, formatMoneyCompact, formatCount, formatShortId, formatDate } from "../../shared/lib/format";
+import { getOrderStatusView, statusToneClass } from "../../shared/lib/status";
 import { getSellerDashboard, type SellerDashboardResponse } from "../../api/seller-dashboard.api";
 import { getMyBusinesses, getSellerPlanFeatures, type Business, type SellerPlanFeatures } from "../../api/businesses.api";
-
-const money = (value: number) => new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY", maximumFractionDigits: 0 }).format(value || 0);
-const count = (value: number) => new Intl.NumberFormat("tr-TR").format(value || 0);
-const statusLabel = (value: string) => {
-  const key = value.toLowerCase();
-  if (key.includes("pending")) return "Bekliyor";
-  if (key.includes("process")) return "Hazırlanıyor";
-  if (key.includes("ship")) return "Kargoda";
-  if (key.includes("deliver") || key.includes("complete")) return "Tamamlandı";
-  if (key.includes("cancel")) return "İptal";
-  if (key.includes("paid")) return "Ödendi";
-  return value;
-};
 
 export default function DashboardPage() {
   const [businesses, setBusinesses] = useState<Business[]>([]);
@@ -80,51 +75,238 @@ export default function DashboardPage() {
     label: new Intl.DateTimeFormat("tr-TR", { day: "2-digit", month: "short" }).format(new Date(item.date))
   })) ?? [], [dashboard]);
 
-  if (loading && !dashboard) return <div className="flex min-h-[60vh] items-center justify-center"><div className="flex items-center gap-3 text-sm text-[#718096]"><RefreshCw size={18} className="animate-spin"/> Pazora mağaza verileri hazırlanıyor…</div></div>;
+  if (loading && !dashboard) {
+    return <LoadingState label="Pazora mağaza verileri hazırlanıyor…" className="min-h-[60vh]" />;
+  }
 
-  if (!businesses.length) return <div className="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center rounded-3xl border border-slate-200 bg-white shadow-sm p-10 text-center"><Store size={34} className="text-[#7F9A88]"/><h1 className="mt-4 text-2xl font-semibold text-[#17212B]">Mağazanız hazır olduğunda buradayız</h1><p className="mt-2 text-sm leading-6 text-[#718096]">Pazora satıcı çalışma alanını kullanmaya başlamak için mağazanızı oluşturun veya başvurunuzun onaylanmasını bekleyin.</p><Link to="/businesses" className="mt-6 bg-[#0F766E] px-5 py-3 text-sm font-semibold text-white">Mağazalarıma git</Link></div>;
+  if (!businesses.length) {
+    return (
+      <Card scale="panel" className="mx-auto max-w-xl">
+        <EmptyState
+          icon={<Store size={24} aria-hidden="true" />}
+          title="Mağazanız hazır olduğunda buradayız"
+          description="Pazora satıcı çalışma alanını kullanmaya başlamak için mağazanızı oluşturun veya başvurunuzun onaylanmasını bekleyin."
+          action={<Link to="/businesses"><Button>Mağazalarıma git</Button></Link>}
+        />
+      </Card>
+    );
+  }
 
   return (
-    <div className="pazora-dashboard mx-auto max-w-[1600px] space-y-7 lg:space-y-8">
-      {paymentResult && <div role="status" className={`flex items-center gap-3 border p-4 text-sm ${paymentResult === "success" ? "border-[#B9DCD5] bg-[#E6F4F1] text-[#276A43]" : "border-red-200 bg-red-50 text-red-700"}`}><CheckCircle2 size={19}/>{paymentResult === "success" ? "PRO ödemeniz başarıyla tamamlandı. Abonelik durumunuz güncelleniyor." : "Ödeme tamamlanamadı. Abonelik durumunuzu kontrol edebilirsiniz."}<Link to="/seller-billing" className="ml-auto font-semibold underline">Ödeme geçmişi</Link></div>}
+    <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-7">
+      {paymentResult && (
+        <Banner tone={paymentResult === "success" ? "ok" : "danger"} action={
+          <Link to="/seller-billing" className="text-[13px] font-bold underline">Ödeme geçmişi</Link>
+        }>
+          {paymentResult === "success"
+            ? "PRO ödemeniz başarıyla tamamlandı. Abonelik durumunuz güncelleniyor."
+            : "Ödeme tamamlanamadı. Abonelik durumunuzu kontrol edebilirsiniz."}
+        </Banner>
+      )}
 
-      <header className="flex flex-col gap-5 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7 lg:flex-row lg:items-end lg:justify-between">
-        <div><p className="text-[11px] font-extrabold tracking-[0.2em] text-emerald-800">PAZORA SELLER CENTER</p><h1 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-[2.1rem]">Mağaza genel bakışı</h1><p className="mt-2 text-sm leading-6 text-slate-500">Bugünkü operasyonunuzu, satışlarınızı ve mağaza sağlığınızı tek ekrandan yönetin.</p></div>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <label className="relative"><Store size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#718096]"/><select aria-label="Mağaza seçin" value={businessId} onChange={e => setBusinessId(e.target.value)} className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-9 pr-8 text-sm text-slate-700 shadow-sm outline-none transition focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10 sm:min-w-52">{businesses.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
-          <label className="relative"><CalendarDays size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#718096]"/><select aria-label="Rapor dönemi" value={days} onChange={e => setDays(Number(e.target.value))} className="rounded-xl border border-slate-200 bg-white py-3 pl-9 pr-8 text-sm text-slate-700 shadow-sm outline-none transition focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10"><option value={7}>Son 7 gün</option><option value={30}>Son 30 gün</option>{features?.dashboard.extendedPeriod && <option value={90}>Son 90 gün</option>}</select></label>
-          <button type="button" onClick={() => setRefresh(v => v + 1)} className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-800"><RefreshCw size={15}/> Yenile</button>
-        </div>
-      </header>
+      <PageHeader
+        eyebrow="Pazora Seller Center"
+        title="Mağaza genel bakışı"
+        description="Bugünkü operasyonunuzu, satışlarınızı ve mağaza sağlığınızı tek ekrandan yönetin."
+        actions={
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Select
+              aria-label="Mağaza seçin"
+              value={businessId}
+              onChange={e => setBusinessId(e.target.value)}
+              className="sm:min-w-52"
+              options={businesses.map(b => ({ value: b.id, label: b.name }))}
+            />
+            <Select
+              aria-label="Rapor dönemi"
+              value={days}
+              onChange={e => setDays(Number(e.target.value))}
+              options={[
+                { value: 7, label: "Son 7 gün" },
+                { value: 30, label: "Son 30 gün" },
+                ...(features?.dashboard.extendedPeriod ? [{ value: 90, label: "Son 90 gün" }] : []),
+              ]}
+            />
+            <Button variant="secondary" icon={<RefreshCw size={15} />} onClick={() => setRefresh(v => v + 1)}>
+              Yenile
+            </Button>
+          </div>
+        }
+      />
 
-      {error && <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{error}</div>}
-      {!dashboard && !loading && <div className="pazora-card p-10 text-center text-sm text-[#718096]">Gösterilecek mağaza verisi bulunamadı.</div>}
+      {error && <Banner tone="danger">{error}</Banner>}
+      {!dashboard && !loading && (
+        <Card><EmptyState title="Gösterilecek mağaza verisi bulunamadı." /></Card>
+      )}
       {dashboard && <>
         <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-lg"><div className="flex items-center justify-between text-[#718096]"><span className="text-sm">Toplam gelir</span><Wallet size={19}/></div><p className="mt-4 text-2xl font-extrabold tracking-tight tabular-nums text-slate-950">{money(dashboard.totalRevenue)}</p><p className="mt-1 text-xs text-[#718096]">Bugün {money(dashboard.revenueToday)}</p></div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-lg"><div className="flex items-center justify-between text-[#718096]"><span className="text-sm">Toplam sipariş</span><ShoppingCart size={19}/></div><p className="mt-4 text-2xl font-extrabold tracking-tight tabular-nums text-slate-950">{count(dashboard.totalOrders)}</p><p className="mt-1 text-xs text-[#718096]">Bugün {count(dashboard.ordersToday)} yeni sipariş</p></div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-lg"><div className="flex items-center justify-between text-[#718096]"><span className="text-sm">Aktif ürünler</span><Package size={19}/></div><p className="mt-4 text-2xl font-extrabold tracking-tight tabular-nums text-slate-950">{count(dashboard.activeProducts)}</p><p className="mt-1 text-xs text-[#718096]">{count(dashboard.totalProducts)} ürün kataloğunuzda</p></div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-lg"><div className="flex items-center justify-between text-[#718096]"><span className="text-sm">Stok uyarısı</span><AlertTriangle size={19}/></div><p className="mt-4 text-2xl font-extrabold tracking-tight tabular-nums text-slate-950">{count(dashboard.lowStockProducts + dashboard.outOfStockProducts)}</p><p className="mt-1 text-xs text-[#718096]">{count(dashboard.outOfStockProducts)} stokta yok · {count(dashboard.lowStockProducts)} kritik</p></div>
+          <StatCard label="Toplam gelir" value={formatMoneyCompact(dashboard.totalRevenue)} hint={`Bugün ${formatMoney(dashboard.revenueToday)}`} icon={Wallet} />
+          <StatCard label="Toplam sipariş" value={formatCount(dashboard.totalOrders)} hint={`Bugün ${formatCount(dashboard.ordersToday)} yeni sipariş`} icon={ShoppingCart} tone="info" />
+          <StatCard label="Aktif ürünler" value={formatCount(dashboard.activeProducts)} hint={`${formatCount(dashboard.totalProducts)} ürün kataloğunuzda`} icon={Package} tone="sand" />
+          <StatCard label="Stok uyarısı" value={formatCount(dashboard.lowStockProducts + dashboard.outOfStockProducts)} hint={`${formatCount(dashboard.outOfStockProducts)} stokta yok · ${formatCount(dashboard.lowStockProducts)} kritik`} icon={AlertTriangle} tone="warn" />
         </section>
 
         <section className="grid gap-5 xl:grid-cols-[1.55fr_0.75fr]">
-          <article className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-            <div className="flex flex-col gap-2 border-b border-slate-100 bg-slate-50/70 p-5 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="font-semibold text-[#17212B]">Gelir hareketi</h2><p className="mt-1 text-xs text-[#718096]">Seçilen dönemde günlük satış geliri</p></div><span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F766E]"><span className="h-2 w-2 rounded-full bg-[#0F766E]"/> Satış geliri</span></div>
-            <div className="h-72 p-4">{chartData.length ? <ResponsiveContainer width="100%" height="100%"><LineChart data={chartData} margin={{top:10,right:12,left:0,bottom:0}}><defs><linearGradient id="pazoraRevenueFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#0F766E" stopOpacity={0.24}/><stop offset="95%" stopColor="#0F766E" stopOpacity={0.01}/></linearGradient></defs><CartesianGrid stroke="#E9EEF3" vertical={false}/><XAxis dataKey="label" tick={{fontSize:11,fill:"#718096"}} axisLine={false} tickLine={false}/><YAxis tick={{fontSize:11,fill:"#718096"}} axisLine={false} tickLine={false} width={54}/><Tooltip formatter={(value) => money(Number(value))} contentStyle={{border:"1px solid #E4E9EF",borderRadius:12,boxShadow:"0 12px 30px rgba(17,28,44,.12)",fontSize:12}}/><Area type="monotone" dataKey="revenue" stroke="none" fill="url(#pazoraRevenueFill)" activeDot={false}/><Line type="monotone" dataKey="revenue" stroke="#0F766E" strokeWidth={3} dot={false} activeDot={{r:5,fill:"#D6A34A",stroke:"#fff",strokeWidth:2}}/></LineChart></ResponsiveContainer> : <div className="flex h-full items-center justify-center text-sm text-[#718096]">Henüz grafik için yeterli satış verisi yok.</div>}</div>
-          </article>
-          <article className="rounded-3xl border border-emerald-100 bg-gradient-to-br from-emerald-50 via-white to-white p-5 shadow-sm"><div className="flex items-center gap-2 text-[#0F766E]"><Activity size={18}/><span className="text-xs font-bold tracking-widest">OPERASYON</span></div><h2 className="mt-3 text-lg font-semibold text-[#17212B]">Bugünün durumu</h2><div className="mt-5 space-y-4">{[{label:"Ödeme bekliyor",value:dashboard.pendingPaymentOrders},{label:"Hazırlanıyor",value:dashboard.processingOrders},{label:"Kargoda",value:dashboard.shippedOrders},{label:"Teslim edildi",value:dashboard.deliveredOrders}].map(item=><div key={item.label} className="flex items-center justify-between border-b border-[#DFEAE1] pb-3"><span className="text-sm text-[#526274]">{item.label}</span><span className="text-lg font-semibold text-[#17212B]">{count(item.value)}</span></div>)}</div><Link to="/orders" className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#0F766E]">Siparişleri yönet <ArrowRight size={15}/></Link></article>
+          <Card title="Gelir hareketi" description="Seçilen dönemde günlük satış geliri">
+            <div className="h-72 p-4">
+              {chartData.length ? (
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={chartData} margin={{top:10,right:12,left:0,bottom:0}}>
+                    <defs>
+                      <linearGradient id="pazoraRevenueFill" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#0E5F4F" stopOpacity={0.18}/>
+                        <stop offset="95%" stopColor="#0E5F4F" stopOpacity={0.01}/>
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid stroke="#E6ECE8" vertical={false}/>
+                    <XAxis dataKey="label" tick={{fontSize:11,fill:"#5c6b63"}} axisLine={false} tickLine={false}/>
+                    <YAxis tick={{fontSize:11,fill:"#5c6b63"}} axisLine={false} tickLine={false} width={54} tickFormatter={(value) => formatMoneyCompact(Number(value))}/>
+                    <Tooltip formatter={(value) => formatMoney(Number(value))} contentStyle={{border:"1px solid #DCE5E0",borderRadius:12,boxShadow:"0 12px 30px rgba(22,36,30,.12)",fontSize:12}}/>
+                    <Area type="monotone" dataKey="revenue" stroke="none" fill="url(#pazoraRevenueFill)" activeDot={false}/>
+                    <Line type="monotone" dataKey="revenue" stroke="#0E5F4F" strokeWidth={2.5} dot={false} activeDot={{r:5,fill:"#C9A227",stroke:"#fff",strokeWidth:2}}/>
+                  </LineChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="flex h-full items-center justify-center text-sm text-ink-muted">
+                  Henüz grafik için yeterli satış verisi yok.
+                </div>
+              )}
+            </div>
+          </Card>
+
+          <Card title="Bugünün durumu" className="border-pine-200 bg-pine-50/40">
+            <div className="flex flex-col gap-4 p-5">
+              <div className="flex items-center gap-2 text-pine-700">
+                <Activity size={17} aria-hidden="true" />
+                <span className="text-[11px] font-bold tracking-[0.14em]">OPERASYON</span>
+              </div>
+              {[
+                {label:"Ödeme bekliyor",value:dashboard.pendingPaymentOrders},
+                {label:"Hazırlanıyor",value:dashboard.processingOrders},
+                {label:"Kargoda",value:dashboard.shippedOrders},
+                {label:"Teslim edildi",value:dashboard.deliveredOrders},
+              ].map(item => (
+                <div key={item.label} className="flex items-center justify-between border-b border-pine-200/70 pb-3 last:border-0 last:pb-0">
+                  <span className="text-sm text-ink-soft">{item.label}</span>
+                  <span className="text-[17px] font-bold text-ink">{formatCount(item.value)}</span>
+                </div>
+              ))}
+              <Link to="/orders" className="inline-flex items-center gap-2 text-sm font-semibold text-pine-700 hover:text-pine-800">
+                Siparişleri yönet <ArrowRight size={15} />
+              </Link>
+            </div>
+          </Card>
         </section>
 
-        <section><div className="mb-4 flex items-center justify-between"><div><h2 className="text-lg font-semibold text-[#17212B]">Hızlı işlemler</h2><p className="mt-1 text-xs text-[#718096]">Günlük işlerinize doğrudan geçin.</p></div></div><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {[{to:"/products",icon:Package,title:"Ürün ekle",desc:"Kataloğunuzu güncelleyin"},{to:"/orders",icon:ShoppingBag,title:"Siparişleri yönet",desc:"Yeni siparişleri inceleyin"},{to:"/inventory",icon:Boxes,title:"Stokları kontrol et",desc:"Kritik stokları yönetin"},{to:"/reports",icon:ChartNoAxesCombined,title:"Raporları görüntüle",desc:"Satış performansını inceleyin"}].map(item=>{const Icon=item.icon;return <Link key={item.to} to={item.to} className="group flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-md"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-50 to-teal-100 text-emerald-800 ring-1 ring-emerald-100"><Icon size={19}/></span><span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-[#17212B]">{item.title}</span><span className="mt-1 block text-xs text-[#718096]">{item.desc}</span></span><ArrowUpRight size={16} className="text-[#98A5B5] transition group-hover:text-[#0F766E]"/></Link>;})}
-        </div></section>
+        <section>
+          <div className="mb-4">
+            <h2 className="text-lg font-bold tracking-tight text-ink">Hızlı işlemler</h2>
+            <p className="mt-1 text-xs text-ink-muted">Günlük işlerinize doğrudan geçin.</p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {[
+              {to:"/products",icon:Package,title:"Ürün ekle",desc:"Kataloğunuzu güncelleyin"},
+              {to:"/orders",icon:ShoppingBag,title:"Siparişleri yönet",desc:"Yeni siparişleri inceleyin"},
+              {to:"/inventory",icon:Boxes,title:"Stokları kontrol et",desc:"Kritik stokları yönetin"},
+              {to:"/reports",icon:ChartNoAxesCombined,title:"Raporları görüntüle",desc:"Satış performansını inceleyin"},
+            ].map(item => {
+              const Icon = item.icon;
+              return (
+                <Link key={item.to} to={item.to} className="group flex items-center gap-3 rounded-2xl border border-line bg-paper p-4 shadow-soft transition-all duration-150 hover:border-pine-300 hover:shadow-raised">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-pine-50 text-pine-700">
+                    <Icon size={19} strokeWidth={1.9} aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold text-ink">{item.title}</span>
+                    <span className="mt-0.5 block text-xs text-ink-muted">{item.desc}</span>
+                  </span>
+                  <ArrowUpRight size={16} className="text-ink-faint transition-colors group-hover:text-pine-600" />
+                </Link>
+              );
+            })}
+          </div>
+        </section>
 
         <section className="grid gap-5 xl:grid-cols-2">
-          <article className="rounded-3xl border border-slate-200 bg-white shadow-sm"><div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 p-5"><div><h2 className="font-semibold text-[#17212B]">Son siparişler</h2><p className="mt-1 text-xs text-[#718096]">En son oluşturulan siparişler</p></div><Link to="/orders" className="text-xs font-semibold text-[#0F766E]">Tümünü gör →</Link></div>{dashboard.recentOrders.length ? <div className="divide-y divide-[#EEF1F5]">{dashboard.recentOrders.slice(0,6).map(order=><div key={order.orderId} className="flex items-center justify-between gap-4 px-5 py-4"><div className="min-w-0"><p className="truncate text-sm font-semibold text-[#526274]">#{order.orderId.slice(0,8).toUpperCase()}</p><p className="mt-1 flex items-center gap-1 text-xs text-[#718096]"><Clock3 size={12}/>{new Date(order.createdAt).toLocaleDateString("tr-TR")}</p></div><div className="text-right"><p className="text-sm font-semibold text-[#17212B]">{money(order.totalAmount)}</p><p className="mt-1 text-xs text-[#718096]">{statusLabel(order.status)}</p></div></div>)}</div> : <p className="p-8 text-center text-sm text-[#718096]">Henüz sipariş bulunmuyor.</p>}</article>
+          <Card title="Son siparişler" description="En son oluşturulan siparişler" actions={
+            <Link to="/orders" className="text-xs font-bold text-pine-700 hover:text-pine-800">Tümünü gör →</Link>
+          }>
+            {dashboard.recentOrders.length ? (
+              <div className="divide-y divide-line">
+                {dashboard.recentOrders.slice(0,6).map(order => {
+                  const statusView = getOrderStatusView(order.status);
+                  return (
+                    <div key={order.orderId} className="flex items-center justify-between gap-4 px-5 py-4 sm:px-6">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-ink-soft">{formatShortId(order.orderId)}</p>
+                        <p className="mt-1 flex items-center gap-1.5 text-xs text-ink-muted">
+                          <Clock3 size={12} aria-hidden="true" />{formatDate(order.createdAt)}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-sm font-semibold text-ink">{formatMoney(order.totalAmount)}</p>
+                        <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${statusToneClass(statusView.tone)}`}>
+                          {statusView.label}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <EmptyState title="Henüz sipariş bulunmuyor." className="py-8" />
+            )}
+          </Card>
 
-          <article className="rounded-3xl border border-slate-200 bg-white shadow-sm"><div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 p-5"><div><h2 className="font-semibold text-[#17212B]">En çok satan ürünler</h2><p className="mt-1 text-xs text-[#718096]">Ürün bazında satış performansı</p></div>{features?.dashboard.topProducts && <span className="bg-[#E6F4F1] px-2.5 py-1 text-[10px] font-bold text-[#115E59]">PRO</span>}</div>{features?.dashboard.topProducts ? dashboard.topProducts.length ? <div className="divide-y divide-[#EEF1F5]">{dashboard.topProducts.slice(0,6).map((item,index)=><div key={item.productId} className="flex items-center justify-between gap-4 px-5 py-4"><div className="flex min-w-0 items-center gap-3"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-xs font-bold text-emerald-800 ring-1 ring-emerald-100">{index+1}</span><span className="truncate text-sm font-medium text-[#526274]">{item.productName}</span></div><div className="text-right"><p className="text-sm font-semibold text-[#17212B]">{count(item.quantitySold)} adet</p><p className="text-xs text-[#718096]">{money(item.revenue)}</p></div></div>)}</div> : <p className="p-8 text-center text-sm text-[#718096]">Henüz ürün satış verisi yok.</p> : <div className="flex flex-col items-center p-8 text-center"><BrainCircuit size={27} className="text-[#98A5B5]"/><p className="mt-3 text-sm font-semibold text-[#17212B]">Detaylı ürün analizi PRO ile açık</p><Link to="/seller-plans" className="mt-3 text-xs font-semibold text-[#0F766E]">PRO planını incele →</Link></div>}</article>
+          <Card title="En çok satan ürünler" description="Ürün bazında satış performansı" actions={
+            features?.dashboard.topProducts ? <span className="rounded-full bg-pine-50 px-2.5 py-1 text-[10px] font-bold text-pine-700">PRO</span> : undefined
+          }>
+            {features?.dashboard.topProducts ? (
+              dashboard.topProducts.length ? (
+                <div className="divide-y divide-line">
+                  {dashboard.topProducts.slice(0,6).map((item, index) => (
+                    <div key={item.productId} className="flex items-center justify-between gap-4 px-5 py-4 sm:px-6">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-pine-50 text-xs font-bold text-pine-700">
+                          {index + 1}
+                        </span>
+                        <span className="truncate text-sm font-medium text-ink-soft">{item.productName}</span>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-sm font-semibold text-ink">{formatCount(item.quantitySold)} adet</p>
+                        <p className="text-xs text-ink-muted">{formatMoney(item.revenue)}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <EmptyState title="Henüz ürün satış verisi yok." className="py-8" />
+              )
+            ) : (
+              <EmptyState
+                icon={<BrainCircuit size={24} aria-hidden="true" />}
+                title="Detaylı ürün analizi PRO ile açık"
+                className="py-8"
+                action={<Link to="/seller-plans" className="text-xs font-bold text-pine-700 hover:text-pine-800">PRO planını incele →</Link>}
+              />
+            )}
+          </Card>
         </section>
-        <div className="flex flex-col gap-3 rounded-3xl border border-emerald-100 bg-gradient-to-r from-white to-emerald-50/60 p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between"><div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-50 to-teal-100 text-emerald-800 ring-1 ring-emerald-100"><BrainCircuit size={19}/></span><div><p className="text-sm font-semibold text-[#17212B]">Pazora AI işletme içgörüleri</p><p className="mt-1 text-xs text-[#718096]">Satış ve stok verilerinizden akıllı öneriler alın.</p></div></div><Link to="/seller-ai" className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-800 to-teal-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:from-emerald-900 hover:to-teal-800">AI analizini aç <ArrowRight size={15}/></Link></div>
+
+        <div className="flex flex-col gap-3 rounded-[20px] border border-pine-200 bg-gradient-to-r from-paper to-pine-50/70 p-5 shadow-soft sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3.5">
+            <span className="flex h-11 w-11 items-center justify-center rounded-[10px] bg-pine-50 text-pine-700">
+              <BrainCircuit size={19} strokeWidth={1.9} aria-hidden="true" />
+            </span>
+            <div>
+              <p className="text-sm font-semibold text-ink">Pazora AI işletme içgörüleri</p>
+              <p className="mt-0.5 text-xs text-ink-muted">Satış ve stok verilerinizden akıllı öneriler alın.</p>
+            </div>
+          </div>
+          <Link to="/seller-ai" className="inline-flex shrink-0">
+            <Button icon={<ArrowRight size={15} />} iconRight={undefined}>AI analizini aç</Button>
+          </Link>
+        </div>
       </>}
     </div>
   );

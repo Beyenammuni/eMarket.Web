@@ -1,12 +1,5 @@
-
 import { useState } from "react";
-import {
-  Bot,
-  X,
-  Send,
-  Sparkles,
-  MessageCircle,
-} from "lucide-react";
+import { Bot, MessageCircle, Send, Sparkles, X } from "lucide-react";
 
 import { askNutritionAssistant } from "../../api/nutrition-ai.api";
 import { askShoppingAssistant } from "../../api/shopping-ai.api";
@@ -30,21 +23,15 @@ const assistantConfig = {
     welcome:
       "Merhaba! Ürünlerin besin değerleri ve sağlıklı seçimler konusunda size yardımcı olabilirim.",
   },
-
   shopping: {
     title: "Shopping AI",
     subtitle: "Akıllı alışveriş asistanınız",
     welcome:
       "Merhaba! İhtiyaçlarınıza, bütçenize ve tercihlerinize uygun ürünleri bulmanıza yardımcı olabilirim.",
   },
-
-
 };
 
-export default function FloatingAiAssistant({
-  mode,
-  contextName,
-}: FloatingAiAssistantProps) {
+export default function FloatingAiAssistant({ mode, contextName }: FloatingAiAssistantProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [message, setMessage] = useState("");
   const [isSending, setIsSending] = useState(false);
@@ -61,13 +48,7 @@ export default function FloatingAiAssistant({
     setMessage("");
     setError("");
 
-    setMessages((previous) => [
-      ...previous,
-      {
-        role: "user",
-        content: text,
-      },
-    ]);
+    setMessages((previous) => [...previous, { role: "user", content: text }]);
 
     setIsSending(true);
 
@@ -80,31 +61,20 @@ export default function FloatingAiAssistant({
           answer = response.answer;
           break;
         }
-
         case "shopping": {
           const response = await askShoppingAssistant(text);
           answer = response.answer;
           break;
         }
-
         default: {
           throw new Error("Unsupported AI assistant mode.");
         }
       }
 
-      setMessages((previous) => [
-        ...previous,
-        {
-          role: "assistant",
-          content: answer,
-        },
-      ]);
+      setMessages((previous) => [...previous, { role: "assistant", content: answer }]);
     } catch (err) {
       console.error(`${mode} AI error:`, err);
-
-      setError(
-        "Mesajınız gönderilemedi. Lütfen tekrar deneyin."
-      );
+      setError("Mesajınız gönderilemedi. Lütfen tekrar deneyin.");
     } finally {
       setIsSending(false);
     }
@@ -118,25 +88,20 @@ export default function FloatingAiAssistant({
     <>
       {isOpen && (
         <section
-          className="fixed bottom-24 right-5 z-100 flex h-130 w-95 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl"
+          className="fixed bottom-24 right-5 z-90 flex h-130 w-95 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-[18px] border border-line bg-paper shadow-pop"
           aria-label={config.title}
         >
           {/* Header */}
-          <header className="flex items-center justify-between bg-gray-950 px-5 py-4 text-white">
+          <header className="flex items-center justify-between bg-night-800 px-5 py-4 text-white">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600">
-                <Sparkles size={20} />
-              </div>
+              <span className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-pine-700">
+                <Sparkles size={19} />
+              </span>
 
               <div>
-                <h3 className="font-semibold">
-                  {config.title}
-                </h3>
-
-                <p className="text-xs text-gray-300">
-                  {contextName
-                    ? `${config.subtitle} · ${contextName}`
-                    : config.subtitle}
+                <h3 className="font-semibold">{config.title}</h3>
+                <p className="text-xs text-white/60">
+                  {contextName ? `${config.subtitle} · ${contextName}` : config.subtitle}
                 </p>
               </div>
             </div>
@@ -144,25 +109,24 @@ export default function FloatingAiAssistant({
             <button
               type="button"
               onClick={handleClose}
-              className="rounded-lg p-2 transition hover:bg-white/10"
-              aria-label="Close assistant"
+              className="rounded-[10px] p-2 transition-colors hover:bg-white/10"
+              aria-label="Asistanı kapat"
             >
-              <X size={20} />
+              <X size={19} />
             </button>
           </header>
 
           {/* Messages */}
           <div
-            className="flex flex-1 flex-col gap-4 overflow-y-auto bg-gray-50 p-4"
+            className="scroll-slim flex flex-1 flex-col gap-4 overflow-y-auto bg-mist/60 p-4"
             aria-live="polite"
           >
-            {/* Welcome message */}
+            {/* Welcome */}
             <div className="flex items-start gap-2">
-              <div className="rounded-xl bg-emerald-100 p-2 text-emerald-700">
-                <Bot size={20} />
-              </div>
-
-              <div className="max-w-[85%] rounded-2xl rounded-tl-sm bg-white p-3 text-sm text-gray-700 shadow-sm">
+              <span className="rounded-[10px] bg-pine-100 p-2 text-pine-700">
+                <Bot size={18} />
+              </span>
+              <div className="max-w-[85%] rounded-[14px] rounded-tl-sm bg-paper p-3 text-sm text-ink-soft shadow-soft">
                 {config.welcome}
               </div>
             </div>
@@ -171,17 +135,13 @@ export default function FloatingAiAssistant({
             {messages.map((item, index) => (
               <div
                 key={index}
-                className={`flex ${
-                  item.role === "user"
-                    ? "justify-end"
-                    : "justify-start"
-                }`}
+                className={`flex ${item.role === "user" ? "justify-end" : "justify-start"}`}
               >
                 <div
-                  className={`max-w-[85%] whitespace-pre-wrap rounded-2xl p-3 text-sm ${
+                  className={`max-w-[85%] whitespace-pre-wrap rounded-[14px] p-3 text-sm ${
                     item.role === "user"
-                      ? "rounded-br-sm bg-emerald-600 text-white"
-                      : "rounded-bl-sm bg-white text-gray-700 shadow-sm"
+                      ? "rounded-br-sm bg-pine-700 text-white"
+                      : "rounded-bl-sm bg-paper text-ink-soft shadow-soft"
                   }`}
                 >
                   {item.content}
@@ -191,11 +151,8 @@ export default function FloatingAiAssistant({
 
             {/* Loading */}
             {isSending && (
-              <div className="flex items-center gap-2 text-xs text-gray-500">
-                <Sparkles
-                  size={14}
-                  className="animate-pulse text-emerald-600"
-                />
+              <div className="flex items-center gap-2 text-xs text-ink-muted">
+                <Sparkles size={13} className="animate-pulse text-pine-600" />
                 Pazora AI yanıt hazırlıyor...
               </div>
             )}
@@ -204,7 +161,7 @@ export default function FloatingAiAssistant({
             {error && (
               <div
                 role="alert"
-                className="rounded-lg bg-red-50 p-3 text-xs text-red-600"
+                className="rounded-[10px] bg-danger-soft p-3 text-xs text-danger"
               >
                 {error}
               </div>
@@ -217,7 +174,7 @@ export default function FloatingAiAssistant({
               event.preventDefault();
               void handleSend();
             }}
-            className="flex items-center gap-2 border-t border-gray-200 bg-white p-3"
+            className="flex items-center gap-2 border-t border-line bg-paper p-3"
           >
             <input
               value={message}
@@ -225,17 +182,17 @@ export default function FloatingAiAssistant({
               placeholder="Mesajınızı yazın..."
               disabled={isSending}
               maxLength={2000}
-              className="min-w-0 flex-1 rounded-xl bg-gray-100 px-4 py-3 text-sm outline-none transition focus:ring-2 focus:ring-emerald-500 disabled:opacity-60"
-              aria-label="Your message"
+              className="min-w-0 flex-1 rounded-[10px] bg-mist px-4 py-3 text-sm text-ink outline-none transition-colors placeholder:text-ink-faint focus:ring-2 focus:ring-pine-500/30 disabled:opacity-60"
+              aria-label="Mesajınız"
             />
 
             <button
               type="submit"
               disabled={!message.trim() || isSending}
-              className="rounded-xl bg-emerald-600 p-3 text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
-              aria-label="Send message"
+              className="rounded-[10px] bg-pine-700 p-3 text-white transition-colors hover:bg-pine-800 disabled:cursor-not-allowed disabled:opacity-50"
+              aria-label="Mesajı gönder"
             >
-              <Send size={18} />
+              <Send size={17} />
             </button>
           </form>
         </section>
@@ -245,16 +202,10 @@ export default function FloatingAiAssistant({
       <button
         type="button"
         onClick={() => setIsOpen((previous) => !previous)}
-        className="fixed bottom-5 right-5 z-100 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-600 text-white shadow-xl transition hover:scale-105 hover:bg-emerald-700"
-        aria-label={
-          isOpen ? "Close AI assistant" : "Open AI assistant"
-        }
+        className="fixed bottom-5 right-5 z-90 flex h-14 w-14 items-center justify-center rounded-full bg-pine-700 text-white shadow-raised transition-transform hover:scale-105 hover:bg-pine-800"
+        aria-label={isOpen ? "AI asistanını kapat" : "AI asistanını aç"}
       >
-        {isOpen ? (
-          <X size={24} />
-        ) : (
-          <MessageCircle size={24} />
-        )}
+        {isOpen ? <X size={23} /> : <MessageCircle size={23} />}
       </button>
     </>
   );

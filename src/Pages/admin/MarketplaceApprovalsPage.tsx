@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, CheckCircle2, Clock3, RefreshCw, ShieldCheck } from "lucide-react";
+import PageHeader from "../../shared/ui/PageHeader";
+import Card from "../../shared/ui/Card";
+import Button from "../../shared/ui/Button";
+import { Checkbox, Input, Select, Textarea } from "../../shared/ui/Input";
+import { Banner, EmptyState, LoadingState } from "../../shared/ui/States";
+import { formatCount, formatDateTime } from "../../shared/lib/format";
 import {
   getMarketplaceApprovals,
   reconcileMarketplaceApproval,
@@ -18,20 +24,16 @@ const statusLabels: Record<MarketplaceApprovalStatus, string> = {
   Unknown: "Mutabakat gerekli",
 };
 
-const statusStyles: Record<MarketplaceApprovalStatus, string> = {
-  Pending: "border-slate-200 bg-slate-50 text-slate-700",
-  Processing: "border-amber-200 bg-amber-50 text-amber-800",
-  Succeeded: "border-emerald-200 bg-emerald-50 text-emerald-800",
-  Failed: "border-rose-200 bg-rose-50 text-rose-800",
-  Unknown: "border-orange-200 bg-orange-50 text-orange-800",
+const statusPillStyles: Record<MarketplaceApprovalStatus, string> = {
+  Pending: "bg-mist-deep text-ink-muted",
+  Processing: "bg-warn-soft text-warn",
+  Succeeded: "bg-ok-soft text-ok",
+  Failed: "bg-danger-soft text-danger",
+  Unknown: "bg-sand-100 text-sand-600",
 };
 
 function formatDate(value: string | null) {
-  if (!value) return "—";
-  return new Intl.DateTimeFormat("tr-TR", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
+  return value ? formatDateTime(value) : "—";
 }
 
 export default function MarketplaceApprovalsPage() {
@@ -104,81 +106,123 @@ export default function MarketplaceApprovalsPage() {
   const items = queue?.items ?? [];
 
   return (
-    <div className="pazora-admin-approvals min-w-0 space-y-6 bg-[#f8faf8] p-4 text-gray-900 sm:p-6 xl:p-8">
-      <header className="flex flex-col justify-between gap-4 border-b border-gray-200 pb-5 sm:flex-row sm:items-end">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-green-700">Super Admin · Finans Operasyonları</p>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-gray-950">iyzico Marketplace onayları</h1>
-          <p className="mt-1 max-w-3xl text-sm leading-6 text-gray-500">
-            Teslim edilen siparişlerin ürün bazlı satıcı onaylarını izleyin ve belirsiz sonuçları iyzico kanıtına dayanarak mutabık hale getirin.
-          </p>
-        </div>
-        <button onClick={() => void load()} disabled={loading} className="inline-flex items-center justify-center gap-2 border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50">
-          <RefreshCw size={16} className={loading ? "animate-spin" : ""} /> Yenile
-        </button>
-      </header>
+    <div className="flex min-w-0 flex-col gap-6">
+      <PageHeader
+        eyebrow="Super Admin · Finans Operasyonları"
+        title="iyzico Marketplace onayları"
+        description="Teslim edilen siparişlerin ürün bazlı satıcı onaylarını izleyin ve belirsiz sonuçları iyzico kanıtına dayanarak mutabık hale getirin."
+        actions={
+          <Button
+            variant="secondary"
+            icon={<RefreshCw size={16} className={loading ? "animate-spin" : ""} />}
+            disabled={loading}
+            onClick={() => void load()}
+          >
+            Yenile
+          </Button>
+        }
+      />
 
-      <div className="flex items-start gap-3 border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-        <AlertTriangle size={19} className="mt-0.5 shrink-0" />
-        <div>
-          <p className="font-semibold">Güvenlik kuralı: bilinmeyen işlemi tekrar göndermeyin.</p>
-          <p className="mt-1 leading-6">Processing veya Unknown kaydı iyzico tarafından zaten kabul edilmiş olabilir. Unknown kayıtlarını yalnızca iyzico panelindeki kesin kanıtı kontrol ettikten sonra aşağıdaki mutabakat formuyla kapatın. Processing kayıtları bu ekrandan değiştirilemez.</p>
-        </div>
-      </div>
+      <Banner tone="warn">
+        <span className="flex items-start gap-2.5">
+          <AlertTriangle size={17} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <span>
+            <span className="font-bold">Güvenlik kuralı: bilinmeyen işlemi tekrar göndermeyin.</span>
+            <span className="mt-1 block font-normal leading-6">
+              Processing veya Unknown kaydı iyzico tarafından zaten kabul edilmiş olabilir. Unknown kayıtlarını yalnızca iyzico panelindeki kesin kanıtı kontrol ettikten sonra aşağıdaki mutabakat formuyla kapatın. Processing kayıtları bu ekrandan değiştirilemez.
+            </span>
+          </span>
+        </span>
+      </Banner>
 
-      {notice && <div role="status" className="border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</div>}
-      {error && <div role="alert" className="border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div>}
+      {notice && <Banner tone="ok">{notice}</Banner>}
+      {error && (
+        <Banner
+          tone="danger"
+          action={
+            <button
+              type="button"
+              onClick={() => void load()}
+              className="text-xs font-bold underline underline-offset-2"
+            >
+              Tekrar dene
+            </button>
+          }
+        >
+          {error}
+        </Banner>
+      )}
 
       <section className="grid grid-cols-2 gap-3 md:grid-cols-5">
         {(["Pending", "Processing", "Unknown", "Succeeded", "Failed"] as MarketplaceApprovalStatus[]).map((status) => (
-          <button key={status} onClick={() => setFilter(status)} className={`border p-4 text-left transition hover:border-green-300 ${filter === status ? "border-green-600 bg-green-50" : "border-gray-200 bg-white"}`}>
-            <span className="block text-xs text-gray-500">{statusLabels[status]}</span>
-            <span className="mt-2 block text-2xl font-semibold tabular-nums text-gray-950">{loading ? "—" : counts[status] ?? 0}</span>
+          <button
+            key={status}
+            type="button"
+            onClick={() => setFilter(status)}
+            aria-pressed={filter === status}
+            className={`min-w-0 rounded-[12px] border bg-paper p-4 text-left transition-colors ${
+              filter === status ? "border-pine-500 bg-pine-50/50" : "border-line hover:border-pine-300"
+            }`}
+          >
+            <span className="block text-xs text-ink-muted">{statusLabels[status]}</span>
+            <span className="mt-2 block text-2xl font-bold tabular-nums text-ink">
+              {loading ? "—" : formatCount(counts[status] ?? 0)}
+            </span>
           </button>
         ))}
       </section>
 
-      <section className="overflow-hidden border border-gray-200 bg-white">
-        <div className="flex flex-col justify-between gap-3 border-b border-gray-200 p-4 sm:flex-row sm:items-center sm:px-5">
-          <div>
-            <h2 className="font-semibold text-gray-950">İşlem kuyruğu</h2>
-            <p className="mt-1 text-xs text-gray-500">En eski kayıtlar önce gösterilir · en fazla 200 kayıt</p>
-          </div>
-          <select value={filter} onChange={(event) => setFilter(event.target.value as FilterStatus)} className="border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700">
-            <option value="All">Tüm durumlar</option>
-            {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-        </div>
-
+      <Card
+        title="İşlem kuyruğu"
+        description="En eski kayıtlar önce gösterilir · en fazla 200 kayıt"
+        scale="panel"
+        flat
+        actions={
+          <Select
+            value={filter}
+            onChange={(event) => setFilter(event.target.value as FilterStatus)}
+            aria-label="Durum filtresi"
+            options={[
+              { value: "All", label: "Tüm durumlar" },
+              ...Object.entries(statusLabels).map(([value, label]) => ({ value, label })),
+            ]}
+            containerClassName="w-56"
+          />
+        }
+      >
         {loading ? (
-          <div className="p-10 text-center text-sm text-gray-500">Onay kayıtları yükleniyor…</div>
+          <LoadingState label="Onay kayıtları yükleniyor…" />
         ) : items.length === 0 ? (
-          <div className="p-10 text-center">
-            <CheckCircle2 size={28} className="mx-auto text-emerald-600" />
-            <p className="mt-3 font-medium text-gray-900">Bu filtrede kayıt bulunamadı</p>
-            <p className="mt-1 text-sm text-gray-500">Yeni kayıtlar teslimat onayından sonra kuyruğa eklenir.</p>
-          </div>
+          <EmptyState
+            icon={<CheckCircle2 size={24} className="text-ok" aria-hidden="true" />}
+            title="Bu filtrede kayıt bulunamadı"
+            description="Yeni kayıtlar teslimat onayından sonra kuyruğa eklenir."
+          />
         ) : (
-          <div className="divide-y divide-gray-100">
+          <div className="divide-y divide-line">
             {items.map((item) => (
-              <article key={item.id} className="p-4 sm:p-5">
+              <article key={item.id} className="p-5 sm:p-6">
                 <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-start">
-                  <div className="min-w-0 space-y-2">
+                  <div className="flex min-w-0 flex-col gap-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className={`inline-flex border px-2.5 py-1 text-xs font-semibold ${statusStyles[item.status]}`}>{statusLabels[item.status]}</span>
-                      <span className="text-xs text-gray-400">Deneme: {item.attemptCount}</span>
+                      <span
+                        className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${statusPillStyles[item.status]}`}
+                      >
+                        {statusLabels[item.status]}
+                      </span>
+                      <span className="text-xs text-ink-faint">Deneme: {item.attemptCount}</span>
                     </div>
                     <div className="grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
-                      <p><span className="text-gray-500">Ödeme:</span> <span className="font-mono text-xs text-gray-800">{item.paymentId}</span></p>
-                      <p><span className="text-gray-500">Ürün:</span> <span className="font-medium text-gray-900">{item.itemId}</span></p>
-                      <p><span className="text-gray-500">iyzico paymentTransactionId:</span> <span className="break-all font-mono text-xs text-gray-800">{item.paymentTransactionId}</span></p>
-                      <p><span className="text-gray-500">Conversation:</span> <span className="break-all font-mono text-xs text-gray-800">{item.conversationId}</span></p>
-                      <p><span className="text-gray-500">Oluşturulma:</span> {formatDate(item.createdAtUtc)}</p>
-                      <p><span className="text-gray-500">Son güncelleme:</span> {formatDate(item.updatedAtUtc)}</p>
+                      <p><span className="text-ink-muted">Ödeme:</span> <span className="font-mono text-xs text-ink-soft">{item.paymentId}</span></p>
+                      <p><span className="text-ink-muted">Ürün:</span> <span className="font-medium text-ink">{item.itemId}</span></p>
+                      <p><span className="text-ink-muted">iyzico paymentTransactionId:</span> <span className="break-all font-mono text-xs text-ink-soft">{item.paymentTransactionId}</span></p>
+                      <p><span className="text-ink-muted">Conversation:</span> <span className="break-all font-mono text-xs text-ink-soft">{item.conversationId}</span></p>
+                      <p><span className="text-ink-muted">Oluşturulma:</span> <span className="text-ink-soft">{formatDate(item.createdAtUtc)}</span></p>
+                      <p><span className="text-ink-muted">Son güncelleme:</span> <span className="text-ink-soft">{formatDate(item.updatedAtUtc)}</span></p>
                     </div>
-                    {item.lastError && <p className="break-words text-xs text-rose-700">Son hata: {item.lastError}</p>}
+                    {item.lastError && <p className="break-words text-xs text-danger">Son hata: {item.lastError}</p>}
                     {item.reconciliationReference && (
-                      <div className="border-l-2 border-emerald-500 pl-3 text-xs text-gray-600">
+                      <div className="rounded-r-[10px] border-l-[3px] border-pine-500 bg-mist px-3 py-2 text-xs text-ink-soft">
                         <p>Mutabakat referansı: <span className="font-mono">{item.reconciliationReference}</span></p>
                         <p className="mt-1">{item.reconciliationNote}</p>
                         <p className="mt-1">Mutabakat tarihi: {formatDate(item.reconciledAtUtc)}</p>
@@ -186,45 +230,70 @@ export default function MarketplaceApprovalsPage() {
                     )}
                   </div>
                   {item.status === "Unknown" && (
-                    <button onClick={() => expandedId === item.id ? setExpandedId(null) : openReconciliation(item)} className="shrink-0 border border-orange-300 bg-orange-50 px-3 py-2 text-sm font-semibold text-orange-800 hover:bg-orange-100">
+                    <Button
+                      variant="sand"
+                      className="shrink-0"
+                      onClick={() => (expandedId === item.id ? setExpandedId(null) : openReconciliation(item))}
+                    >
                       {expandedId === item.id ? "Formu kapat" : "Kanıtla mutabık hale getir"}
-                    </button>
+                    </Button>
                   )}
                   {item.status === "Processing" && (
-                    <span className="inline-flex items-center gap-2 text-xs font-medium text-amber-700"><Clock3 size={15} /> Manuel kontrol gerekli</span>
+                    <span className="inline-flex shrink-0 items-center gap-2 text-xs font-medium text-warn">
+                      <Clock3 size={15} aria-hidden="true" /> Manuel kontrol gerekli
+                    </span>
                   )}
                 </div>
 
                 {expandedId === item.id && item.status === "Unknown" && (
-                  <div className="mt-5 grid gap-4 border border-orange-200 bg-orange-50/50 p-4">
+                  <div className="mt-5 flex flex-col gap-4 rounded-[12px] border border-sand-200 bg-sand-50/60 p-4 sm:p-5">
                     <div>
-                      <h3 className="font-semibold text-gray-900">iyzico kanıtı ile mutabakat</h3>
-                      <p className="mt-1 text-xs leading-5 text-gray-600">Önce iyzico Marketplace panelinde aynı paymentTransactionId kaydını bulun. Bu işlem iyzico'ya yeni bir istek göndermez; yalnızca yerel kaydı ve denetim izini günceller.</p>
+                      <h3 className="font-semibold text-ink">iyzico kanıtı ile mutabakat</h3>
+                      <p className="mt-1 text-xs leading-5 text-ink-muted">
+                        Önce iyzico Marketplace panelinde aynı paymentTransactionId kaydını bulun. Bu işlem iyzico'ya yeni bir istek göndermez; yalnızca yerel kaydı ve denetim izini günceller.
+                      </p>
                     </div>
-                    <label className="block text-sm font-medium text-gray-700">
-                      Sağlayıcı sonucu
-                      <select value={providerApproved ? "approved" : "not-approved"} onChange={(event) => setProviderApproved(event.target.value === "approved")} className="mt-1 block w-full border border-gray-300 bg-white px-3 py-2">
-                        <option value="approved">iyzico onaylandığını doğruladı</option>
-                        <option value="not-approved">iyzico onaylanmadığını doğruladı</option>
-                      </select>
-                    </label>
-                    <label className="block text-sm font-medium text-gray-700">
-                      iyzico kanıt / destek referansı
-                      <input value={providerReference} onChange={(event) => setProviderReference(event.target.value)} maxLength={200} placeholder="Örn. işlem referansı veya destek kayıt numarası" className="mt-1 block w-full border border-gray-300 bg-white px-3 py-2 text-sm" />
-                    </label>
-                    <label className="block text-sm font-medium text-gray-700">
-                      Mutabakat notu
-                      <textarea value={note} onChange={(event) => setNote(event.target.value)} maxLength={1000} rows={3} placeholder="Kontrol edilen kanıtı ve sonucu açıklayın…" className="mt-1 block w-full border border-gray-300 bg-white px-3 py-2 text-sm" />
-                    </label>
-                    <label className="flex items-start gap-2 text-sm text-gray-700">
-                      <input type="checkbox" checked={evidenceConfirmed} onChange={(event) => setEvidenceConfirmed(event.target.checked)} className="mt-1" />
-                      <span>iyzico panelinde bu paymentTransactionId kaydını bizzat kontrol ettim; referans ve sonuç doğrudur.</span>
-                    </label>
+                    <Select
+                      label="Sağlayıcı sonucu"
+                      value={providerApproved ? "approved" : "not-approved"}
+                      onChange={(event) => setProviderApproved(event.target.value === "approved")}
+                      options={[
+                        { value: "approved", label: "iyzico onaylandığını doğruladı" },
+                        { value: "not-approved", label: "iyzico onaylanmadığını doğruladı" },
+                      ]}
+                    />
+                    <Input
+                      label="iyzico kanıt / destek referansı"
+                      value={providerReference}
+                      onChange={(event) => setProviderReference(event.target.value)}
+                      maxLength={200}
+                      placeholder="Örn. işlem referansı veya destek kayıt numarası"
+                    />
+                    <Textarea
+                      label="Mutabakat notu"
+                      value={note}
+                      onChange={(event) => setNote(event.target.value)}
+                      maxLength={1000}
+                      rows={3}
+                      placeholder="Kontrol edilen kanıtı ve sonucu açıklayın…"
+                    />
+                    <Checkbox
+                      checked={evidenceConfirmed}
+                      onChange={(event) => setEvidenceConfirmed(event.target.checked)}
+                      label="iyzico panelinde bu paymentTransactionId kaydını bizzat kontrol ettim; referans ve sonuç doğrudur."
+                    />
                     <div className="flex flex-wrap justify-end gap-2">
-                      <button onClick={() => setExpandedId(null)} className="border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700">Vazgeç</button>
-                      <button disabled={!evidenceConfirmed || !providerReference.trim() || !note.trim() || busyId === item.id} onClick={() => void submitReconciliation(item)} className="inline-flex items-center gap-2 bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-black disabled:cursor-not-allowed disabled:opacity-40">
-                        <ShieldCheck size={16} /> {busyId === item.id ? "Kaydediliyor…" : "Mutabakatı kaydet"}
-                      </button>
+                      <Button variant="secondary" onClick={() => setExpandedId(null)}>
+                        Vazgeç
+                      </Button>
+                      <Button
+                        icon={<ShieldCheck size={16} />}
+                        disabled={!evidenceConfirmed || !providerReference.trim() || !note.trim() || busyId === item.id}
+                        loading={busyId === item.id}
+                        onClick={() => void submitReconciliation(item)}
+                      >
+                        Mutabakatı kaydet
+                      </Button>
                     </div>
                   </div>
                 )}
@@ -232,7 +301,7 @@ export default function MarketplaceApprovalsPage() {
             ))}
           </div>
         )}
-      </section>
+      </Card>
     </div>
   );
 }

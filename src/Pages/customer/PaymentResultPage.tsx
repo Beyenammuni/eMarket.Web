@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
-import { CheckCircle, XCircle, Loader2, ArrowRight } from "lucide-react";
+import { ArrowRight, CircleCheck, LoaderCircle, XCircle } from "lucide-react";
 import { getOrderPaymentStatus } from "../../api/orders.api";
 import { useCart } from "../../context/CartContext";
+import Button from "../../shared/ui/Button";
 
 export default function PaymentResultPage() {
   const [searchParams] = useSearchParams();
@@ -12,9 +13,7 @@ export default function PaymentResultPage() {
   const orderId = searchParams.get("orderId");
   const paymentId = searchParams.get("paymentId");
 
-  const [status, setStatus] = useState<
-    "loading" | "success" | "failed"
-  >("loading");
+  const [status, setStatus] = useState<"loading" | "success" | "failed">("loading");
 
   useEffect(() => {
     let active = true;
@@ -50,57 +49,53 @@ export default function PaymentResultPage() {
     };
   }, [orderId, clearCart]);
 
-  return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
-      <div className="w-full max-w-md rounded-2xl bg-white p-8 text-center shadow-sm border border-gray-200">
+  const view =
+    status === "loading"
+      ? {
+          icon: <LoaderCircle className="animate-spin" size={52} strokeWidth={1.6} />,
+          iconClass: "bg-mist text-pine-600",
+          title: "Ödeme Kontrol Ediliyor",
+          description: "Lütfen bekleyin, ödeme durumunuz doğrulanıyor.",
+        }
+      : status === "success"
+        ? {
+            icon: <CircleCheck size={52} strokeWidth={1.5} />,
+            iconClass: "bg-ok-soft text-ok",
+            title: "Ödeme Başarılı",
+            description: "Siparişiniz başarıyla oluşturuldu ve ödemeniz alındı.",
+          }
+        : {
+            icon: <XCircle size={52} strokeWidth={1.5} />,
+            iconClass: "bg-danger-soft text-danger",
+            title: "Ödeme Doğrulanamadı",
+            description: "Ödeme durumu doğrulanamadı veya ödeme tamamlanmadı.",
+          };
 
-        {status === "loading" ? (
-          <>
-            <Loader2 className="mx-auto h-16 w-16 text-green-600 animate-spin" />
-            <h1 className="mt-5 text-2xl font-bold text-gray-900">
-              Ödeme Kontrol Ediliyor
-            </h1>
-            <p className="mt-2 text-gray-500">
-              Lütfen bekleyin, ödeme durumunuz doğrulanıyor.
-            </p>
-          </>
-        ) : status === "success" ? (
-          <>
-            <CheckCircle className="mx-auto h-16 w-16 text-green-500" />
-            <h1 className="mt-5 text-2xl font-bold text-gray-900">
-              Ödeme Başarılı
-            </h1>
-            <p className="mt-2 text-gray-500">
-              Siparişiniz başarıyla oluşturuldu ve ödemeniz alındı.
-            </p>
-          </>
-        ) : (
-          <>
-            <XCircle className="mx-auto h-16 w-16 text-red-500" />
-            <h1 className="mt-5 text-2xl font-bold text-gray-900">
-              Ödeme Doğrulanamadı
-            </h1>
-            <p className="mt-2 text-gray-500">
-              Ödeme durumu doğrulanamadı veya ödeme tamamlanmadı.
-            </p>
-          </>
-        )}
+  return (
+    <div className="flex min-h-[70vh] items-center justify-center px-4">
+      <div className="w-full max-w-md rounded-[20px] border border-line bg-paper p-8 text-center shadow-soft">
+        <span
+          className={`mx-auto flex h-20 w-20 items-center justify-center rounded-[22px] ${view.iconClass}`}
+        >
+          {view.icon}
+        </span>
+
+        <h1 className="mt-6 text-2xl font-extrabold tracking-tight text-ink">{view.title}</h1>
+        <p className="mt-2.5 text-sm leading-6 text-ink-muted">{view.description}</p>
 
         {paymentId && (
-          <p className="mt-4 text-xs text-gray-400 break-all">
-            Ödeme No: {paymentId}
-          </p>
+          <p className="mt-4 break-all text-xs text-ink-faint">Ödeme No: {paymentId}</p>
         )}
 
-        <button
-          type="button"
+        <Button
+          size="lg"
+          className="mt-7"
           disabled={status === "loading"}
           onClick={() => navigate("/customer")}
-          className="mt-6 inline-flex items-center gap-2 rounded-xl bg-green-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-green-700 disabled:opacity-50"
+          iconRight={<ArrowRight size={16} />}
         >
           Alışverişe Devam Et
-          <ArrowRight className="h-4 w-4" />
-        </button>
+        </Button>
       </div>
     </div>
   );

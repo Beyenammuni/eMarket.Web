@@ -8,6 +8,13 @@ import {
   ShieldAlert,
   TrendingUp,
 } from "lucide-react";
+import PageHeader from "../../shared/ui/PageHeader";
+import Card from "../../shared/ui/Card";
+import Button from "../../shared/ui/Button";
+import StatCard from "../../shared/ui/StatCard";
+import { Select } from "../../shared/ui/Input";
+import { Banner, EmptyState, LoadingState } from "../../shared/ui/States";
+import { formatCount, formatDateTime } from "../../shared/lib/format";
 import { getMyBusinesses, type Business } from "../../api/businesses.api";
 import {
   getMerchantSurplusOpportunities,
@@ -19,13 +26,13 @@ function ConfidenceLabel({ value }: { value: string }) {
 
   return (
     <span
-      className={`inline-flex items-center gap-1 border px-2.5 py-1 text-xs font-medium ${
+      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${
         moderate
-          ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-          : "border-amber-200 bg-amber-50 text-amber-800"
+          ? "bg-ok-soft text-ok"
+          : "bg-warn-soft text-warn"
       }`}
     >
-      {moderate ? <CheckCircle2 size={13} /> : <AlertTriangle size={13} />}
+      {moderate ? <CheckCircle2 size={13} aria-hidden="true" /> : <AlertTriangle size={13} aria-hidden="true" />}
       {moderate ? "Orta kanıt" : "Düşük kanıt"}
     </span>
   );
@@ -37,66 +44,66 @@ function OpportunityCard({
   opportunity: MerchantSurplusOpportunity;
 }) {
   return (
-    <article className="border border-gray-200 bg-white p-5 shadow-sm">
+    <Card className="p-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-base font-semibold text-gray-900">
+            <h2 className="text-base font-semibold text-ink">
               {opportunity.productName}
             </h2>
             <ConfidenceLabel value={opportunity.confidence} />
           </div>
-          <p className="mt-2 text-sm leading-6 text-gray-600">
+          <p className="mt-2 text-sm leading-6 text-ink-soft">
             {opportunity.signal}
           </p>
         </div>
-        <div className="shrink-0 border border-amber-200 bg-amber-50 px-4 py-3">
-          <p className="text-xs font-medium text-amber-800">İncelenecek tahmini fazla</p>
-          <p className="mt-1 text-2xl font-semibold tabular-nums text-amber-900">
-            {opportunity.estimatedExcessUnits.toLocaleString("tr-TR")}
+        <div className="shrink-0 rounded-[12px] border border-warn/25 bg-warn-soft px-4 py-3">
+          <p className="text-xs font-medium text-warn">İncelenecek tahmini fazla</p>
+          <p className="mt-1 text-2xl font-semibold tabular-nums text-ink">
+            {formatCount(opportunity.estimatedExcessUnits)}
             <span className="ml-1 text-xs font-medium">adet</span>
           </p>
         </div>
       </div>
 
       <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="border border-gray-100 bg-gray-50 p-3">
-          <p className="text-xs text-gray-500">Mevcut kullanılabilir stok</p>
-          <p className="mt-1 text-lg font-semibold text-gray-900">
-            {opportunity.availableUnits.toLocaleString("tr-TR")} adet
+        <div className="rounded-[12px] border border-line bg-mist p-3">
+          <p className="text-xs text-ink-muted">Mevcut kullanılabilir stok</p>
+          <p className="mt-1 text-[17px] font-semibold text-ink">
+            {formatCount(opportunity.availableUnits)} adet
           </p>
         </div>
-        <div className="border border-gray-100 bg-gray-50 p-3">
-          <p className="text-xs text-gray-500">14 günlük talep tahmini</p>
-          <p className="mt-1 text-lg font-semibold text-gray-900">
-            {opportunity.estimated14DayDemand.toLocaleString("tr-TR")} adet
+        <div className="rounded-[12px] border border-line bg-mist p-3">
+          <p className="text-xs text-ink-muted">14 günlük talep tahmini</p>
+          <p className="mt-1 text-[17px] font-semibold text-ink">
+            {formatCount(opportunity.estimated14DayDemand)} adet
           </p>
         </div>
-        <div className="border border-gray-100 bg-gray-50 p-3">
-          <p className="text-xs text-gray-500">Stok kapsamı</p>
-          <p className="mt-1 text-lg font-semibold text-gray-900">
+        <div className="rounded-[12px] border border-line bg-mist p-3">
+          <p className="text-xs text-ink-muted">Stok kapsamı</p>
+          <p className="mt-1 text-[17px] font-semibold text-ink">
             {opportunity.estimatedStockCoverDays === null
               ? "Hesaplanamadı"
-              : `~${opportunity.estimatedStockCoverDays.toLocaleString("tr-TR")} gün`}
+              : `~${formatCount(opportunity.estimatedStockCoverDays)} gün`}
           </p>
         </div>
       </div>
 
-      <div className="mt-4 border-l-2 border-emerald-600 bg-emerald-50/60 px-4 py-3">
-        <p className="text-xs font-semibold text-emerald-900">Önerilen inceleme</p>
-        <p className="mt-1 text-sm leading-6 text-emerald-950">
+      <div className="mt-4 rounded-r-[10px] border-l-[3px] border-pine-600 bg-pine-50/60 px-4 py-3">
+        <p className="text-xs font-semibold text-pine-800">Önerilen inceleme</p>
+        <p className="mt-1 text-sm leading-6 text-ink-soft">
           {opportunity.recommendedAction}
         </p>
       </div>
 
-      <div className="mt-4 flex items-start gap-2 text-xs leading-5 text-amber-800">
-        <ShieldAlert size={15} className="mt-0.5 shrink-0" />
+      <div className="mt-4 flex items-start gap-2 text-xs leading-5 text-warn">
+        <ShieldAlert size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
         <span>
           İşlem yapmadan önce gerçek şube stoğunu, parti/lot miktarını, son kullanma
           tarihini ve saklama koşullarını doğrulayın.
         </span>
       </div>
-    </article>
+    </Card>
   );
 }
 
@@ -170,137 +177,101 @@ export default function SurplusOpportunitiesPage() {
   );
 
   return (
-    <div className="pazora-workspace min-h-full space-y-6">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <p className="text-sm text-gray-500">Mağaza yönetimi / Akıllı stok</p>
-          <h1 className="mt-1 flex items-center gap-2 text-2xl font-semibold tracking-tight text-gray-900">
-            <Leaf className="text-emerald-700" size={25} />
+    <div className="mx-auto flex min-h-full w-full max-w-[1440px] flex-col gap-6">
+      <PageHeader
+        eyebrow="Mağaza yönetimi / Akıllı stok"
+        title={
+          <span className="flex items-center gap-2.5">
+            <Leaf className="text-pine-600" size={25} aria-hidden="true" />
             Fazla Stok Fırsatları
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-600">
-            Satış geçmişi ve mevcut stoktan hareketle yönetici incelemesi gerektiren
-            ürünleri belirleyin.
-          </p>
-        </div>
+          </span>
+        }
+        description="Satış geçmişi ve mevcut stoktan hareketle yönetici incelemesi gerektiren ürünleri belirleyin."
+        actions={
+          <Button
+            variant="secondary"
+            icon={<RefreshCw size={15} className={loading ? "animate-spin" : ""} />}
+            onClick={() => void loadOpportunities()}
+            disabled={loading || !businessId}
+          >
+            Yenile
+          </Button>
+        }
+      />
 
-        <button
-          type="button"
-          onClick={() => void loadOpportunities()}
-          disabled={loading || !businessId}
-          className="inline-flex items-center justify-center gap-2 border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:border-emerald-700 hover:text-emerald-700 disabled:opacity-50"
-        >
-          <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
-          Yenile
-        </button>
-      </header>
-
-      <section className="border border-gray-200 bg-white p-4 sm:p-5">
-        <label htmlFor="surplus-business" className="mb-2 block text-sm font-medium text-gray-700">
-          Mağaza
-        </label>
-        <select
-          id="surplus-business"
-          value={businessId}
-          disabled={loadingBusinesses || businesses.length === 0}
-          onChange={(event) => setBusinessId(event.target.value)}
-          className="w-full max-w-md border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-emerald-700 disabled:bg-gray-50"
-        >
-          {businesses.length === 0 && <option value="">Mağaza bulunamadı</option>}
-          {businesses.map((business) => (
-            <option key={business.id} value={business.id}>
-              {business.name}
-            </option>
-          ))}
-        </select>
-      </section>
+      <Select
+        label="Mağaza"
+        value={businessId}
+        disabled={loadingBusinesses || businesses.length === 0}
+        onChange={(event) => setBusinessId(event.target.value)}
+        options={businesses.map((business) => ({ value: business.id, label: business.name }))}
+        containerClassName="max-w-md"
+      />
 
       <section className="grid gap-4 sm:grid-cols-2">
-        <div className="border border-gray-200 bg-white p-5">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-gray-500">İnceleme bekleyen ürün</p>
-              <p className="mt-2 text-3xl font-semibold text-gray-900 tabular-nums">
-                {loading ? "—" : opportunities.length}
-              </p>
-            </div>
-            <div className="flex h-11 w-11 items-center justify-center bg-emerald-50 text-emerald-700">
-              <TrendingUp size={22} />
-            </div>
-          </div>
-        </div>
-        <div className="border border-gray-200 bg-white p-5">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-gray-500">Tahmini fazla miktar</p>
-              <p className="mt-2 text-3xl font-semibold text-amber-700 tabular-nums">
-                {loading ? "—" : totalExcess.toLocaleString("tr-TR")}
-              </p>
-            </div>
-            <div className="flex h-11 w-11 items-center justify-center bg-amber-50 text-amber-700">
-              <AlertTriangle size={22} />
-            </div>
-          </div>
-        </div>
+        <StatCard
+          label="İnceleme bekleyen ürün"
+          value={loading ? "—" : String(opportunities.length)}
+          icon={TrendingUp}
+        />
+        <StatCard
+          label="Tahmini fazla miktar"
+          value={loading ? "—" : formatCount(totalExcess)}
+          icon={AlertTriangle}
+          tone="warn"
+        />
       </section>
 
-      <section className="border border-amber-200 bg-amber-50/70 p-4 sm:p-5">
+      <Banner tone="warn">
         <div className="flex items-start gap-3">
-          <ShieldAlert className="mt-0.5 shrink-0 text-amber-800" size={19} />
+          <ShieldAlert className="mt-0.5 shrink-0" size={19} aria-hidden="true" />
           <div>
-            <h2 className="text-sm font-semibold text-amber-950">
+            <h2 className="text-sm font-bold">
               Bu ekran karar destek aracıdır; son kullanma tarihi tespiti yapmaz.
             </h2>
-            <p className="mt-1 text-sm leading-6 text-amber-900">
+            <p className="mt-1 text-[13px] leading-6">
               Hesaplama son 30 günlük satış hızını ve 14 günlük planlama aralığını
               kullanır. Sonuçlar gıda israfının gerçekleştiğini veya önlendiğini
               kanıtlamaz. Otomatik indirim, bağış ya da stok değişikliği yapılmaz.
               Kampanya oluşturmadan önce ürün ve lot güvenliğini mağaza içinde doğrulayın.
             </p>
-            <p className="mt-2 text-xs font-medium text-amber-900">
-              Son hesaplama: {calculatedAt ? new Date(calculatedAt).toLocaleString("tr-TR") : "—"}
+            <p className="mt-2 text-xs font-medium">
+              Son hesaplama: {calculatedAt ? formatDateTime(calculatedAt) : "—"}
             </p>
           </div>
         </div>
-      </section>
+      </Banner>
 
-      {error && (
-        <div role="alert" className="border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </div>
-      )}
+      {error && <Banner tone="danger">{error}</Banner>}
 
       {loadingBusinesses || loading ? (
-        <div className="flex items-center gap-3 border border-gray-200 bg-white px-5 py-8 text-sm text-gray-500">
-          <RefreshCw size={18} className="animate-spin text-emerald-700" />
-          Fazla stok sinyalleri hesaplanıyor...
-        </div>
+        <LoadingState label="Fazla stok sinyalleri hesaplanıyor..." />
       ) : !businessId ? (
-        <div className="border border-gray-200 bg-white px-5 py-12 text-center">
-          <Leaf className="mx-auto mb-3 text-gray-300" size={30} />
-          <h2 className="font-semibold text-gray-800">Aktif mağaza bulunamadı</h2>
-          <p className="mt-1 text-sm text-gray-500">
-            Bu ekranı kullanmak için erişiminiz olan bir mağaza gerekir.
-          </p>
-        </div>
+        <Card>
+          <EmptyState
+            icon={<Leaf size={24} aria-hidden="true" />}
+            title="Aktif mağaza bulunamadı"
+            description="Bu ekranı kullanmak için erişiminiz olan bir mağaza gerekir."
+          />
+        </Card>
       ) : hasLoaded && opportunities.length === 0 ? (
-        <div className="border border-gray-200 bg-white px-5 py-12 text-center">
-          <CheckCircle2 className="mx-auto mb-3 text-emerald-600" size={30} />
-          <h2 className="font-semibold text-gray-800">İncelenecek fırsat bulunamadı</h2>
-          <p className="mt-1 text-sm text-gray-500">
-            Mevcut stok ve satış sinyallerine göre inceleme gerektiren ürün tespit edilmedi.
-          </p>
-        </div>
+        <Card>
+          <EmptyState
+            icon={<CheckCircle2 size={24} className="text-ok" aria-hidden="true" />}
+            title="İncelenecek fırsat bulunamadı"
+            description="Mevcut stok ve satış sinyallerine göre inceleme gerektiren ürün tespit edilmedi."
+          />
+        </Card>
       ) : (
-        <div className="space-y-4">
+        <div className="flex flex-col gap-4">
           {opportunities.map((opportunity) => (
             <OpportunityCard key={opportunity.productId} opportunity={opportunity} />
           ))}
         </div>
       )}
 
-      <footer className="flex items-start gap-2 text-xs leading-5 text-gray-500">
-        <Clock3 size={14} className="mt-0.5 shrink-0" />
+      <footer className="flex items-start gap-2 text-xs leading-5 text-ink-muted">
+        <Clock3 size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
         <span>
           Öneriler geçmiş verilere dayanır; kampanya veya bağış kararı vermeden önce
           güncel fiziksel stok, şube, varyant ve son kullanma tarihi doğrulanmalıdır.

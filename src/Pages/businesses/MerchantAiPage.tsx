@@ -1,6 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import { Activity, AlertTriangle, ArrowDownRight, ArrowUpRight, BrainCircuit, Boxes, CalendarDays, CheckCircle2, LockKeyhole, RefreshCw, Sparkles, Store, TrendingUp } from "lucide-react";
+import { Activity, AlertTriangle, ArrowDownRight, ArrowUpRight, BrainCircuit, Boxes, CalendarDays, CheckCircle2, LockKeyhole, Sparkles, Store, TrendingUp } from "lucide-react";
 import { Link } from "react-router-dom";
+import PageHeader from "../../shared/ui/PageHeader";
+import Button from "../../shared/ui/Button";
+import StatCard from "../../shared/ui/StatCard";
+import Card from "../../shared/ui/Card";
+import { Select } from "../../shared/ui/Input";
+import { Banner, EmptyState, LoadingState } from "../../shared/ui/States";
+import { formatCount, formatMoney } from "../../shared/lib/format";
 import { getMyBusinesses, getSellerPlanFeatures, type Business, type SellerPlanFeatures } from "../../api/businesses.api";
 import { getMerchantAiInsights, type MerchantAiInsights } from "../../api/merchant-ai.api";
 import MerchantAiChatPanel from "./MerchantAiChatPanel";
@@ -69,34 +76,78 @@ export default function MerchantAiPage() {
   const operational = insights?.operationalInsights;
   const topProducts = useMemo(() => insights?.topProducts ?? [], [insights]);
 
-  if (loadingBusinesses) return <div className="flex min-h-72 items-center justify-center text-sm text-[#718579]">Mağazalarınız yükleniyor…</div>;
+  if (loadingBusinesses) {
+    return <LoadingState label="Mağazalarınız yükleniyor…" className="min-h-72" />;
+  }
 
   return (
-    <div className="pazora-workspace mx-auto max-w-7xl space-y-7">
-      <header className="flex flex-col gap-5 border-b border-[#E2EAE4] pb-6 xl:flex-row xl:items-end xl:justify-between">
-        <div>
-          <p className="flex items-center gap-2 text-xs font-bold tracking-[0.18em] text-[#27805A]"><Sparkles size={14}/> PAZORA INTELLIGENCE</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[#163B2A]">Yapay zekâ işletme asistanı</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-[#718579]">Satış, ürün ve stok verilerinizi analiz edin; talep sinyallerini ve operasyonel fırsatları tek ekranda görün.</p>
-        </div>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <label className="relative"><Store size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#82958A]"/><select aria-label="Mağaza seçin" value={businessId} onChange={e => setBusinessId(e.target.value)} className="w-full border border-[#DCE7DF] bg-white py-3 pl-9 pr-8 text-sm outline-none focus:border-[#27805A] sm:min-w-52">{businesses.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
-          <label className="relative"><CalendarDays size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#82958A]"/><select aria-label="Analiz dönemi" value={days} onChange={e => setDays(Number(e.target.value))} className="border border-[#DCE7DF] bg-white py-3 pl-9 pr-8 text-sm outline-none focus:border-[#27805A]"><option value={7}>Son 7 gün</option><option value={30}>Son 30 gün</option><option value={90}>Son 90 gün</option></select></label>
-        </div>
-      </header>
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-7">
+      <PageHeader
+        eyebrow={
+          <span className="flex items-center gap-2">
+            <Sparkles size={14} aria-hidden="true" /> PAZORA INTELLIGENCE
+          </span>
+        }
+        title="Yapay zekâ işletme asistanı"
+        description="Satış, ürün ve stok verilerinizi analiz edin; talep sinyallerini ve operasyonel fırsatları tek ekranda görün."
+        actions={
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Select
+              aria-label="Mağaza seçin"
+              value={businessId}
+              onChange={e => setBusinessId(e.target.value)}
+              leadingIcon={<Store size={16} />}
+              options={businesses.map(b => ({ value: b.id, label: b.name }))}
+              className="sm:min-w-52"
+            />
+            <Select
+              aria-label="Analiz dönemi"
+              value={days}
+              onChange={e => setDays(Number(e.target.value))}
+              leadingIcon={<CalendarDays size={16} />}
+              options={[
+                { value: 7, label: "Son 7 gün" },
+                { value: 30, label: "Son 30 gün" },
+                { value: 90, label: "Son 90 gün" },
+              ]}
+            />
+          </div>
+        }
+      />
 
-      {!businesses.length && <div className="border border-[#E1EAE3] bg-white p-10 text-center"><Store size={30} className="mx-auto text-[#8AA092]"/><h2 className="mt-3 font-semibold text-[#173C2B]">Henüz aktif mağazanız yok</h2><p className="mt-1 text-sm text-[#82958A]">AI analizini kullanmak için önce bir mağaza oluşturun.</p><Link to="/businesses" className="mt-5 inline-flex bg-[#176B45] px-5 py-3 text-sm font-semibold text-white">Mağaza oluştur</Link></div>}
+      {!businesses.length && (
+        <Card>
+          <EmptyState
+            icon={<Store size={24} aria-hidden="true" />}
+            title="Henüz aktif mağazanız yok"
+            description="AI analizini kullanmak için önce bir mağaza oluşturun."
+            action={<Link to="/businesses"><Button>Mağaza oluştur</Button></Link>}
+          />
+        </Card>
+      )}
 
-      {error && <div role="alert" className="border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
+      {error && <Banner tone="danger">{error}</Banner>}
 
       {businessId && features && !features.ai?.merchantAssistant && (
-        <div className="relative overflow-hidden border border-[#E7D9B9] bg-[#FFFCF5] p-8 sm:p-10">
-          <div className="absolute -right-12 -top-12 h-52 w-52 rounded-full bg-[#F7E9C9] blur-3xl"/>
-          <div className="relative max-w-2xl"><span className="inline-flex items-center gap-2 bg-[#F8EED8] px-3 py-1.5 text-xs font-bold tracking-wide text-[#9B6A24]"><LockKeyhole size={13}/> PAZORA PRO</span><h2 className="mt-4 text-2xl font-semibold text-[#173C2B]">İşletme zekâsını etkinleştirin</h2><p className="mt-2 text-sm leading-6 text-[#718579]">AI satış özeti, ürün talep tahmini, yavaş hareket eden ürünler ve yeniden sipariş önerileri aktif PRO planıyla kullanılabilir.</p><Link to="/seller-plans" className="mt-6 inline-flex items-center gap-2 bg-[#176B45] px-5 py-3 text-sm font-semibold text-white hover:bg-[#12563E]">PRO planını görüntüle →</Link></div>
+        <div className="relative overflow-hidden rounded-[20px] border border-sand-300 bg-sand-50/60 p-8 shadow-soft sm:p-10">
+          <div className="absolute -right-12 -top-12 h-52 w-52 rounded-full bg-sand-100 blur-3xl" />
+          <div className="relative max-w-2xl">
+            <span className="inline-flex items-center gap-2 rounded-full bg-sand-100 px-3 py-1.5 text-xs font-bold tracking-wide text-sand-600">
+              <LockKeyhole size={13} aria-hidden="true" /> PAZORA PRO
+            </span>
+            <h2 className="mt-4 text-2xl font-semibold tracking-tight text-ink">İşletme zekâsını etkinleştirin</h2>
+            <p className="mt-2 text-sm leading-6 text-ink-muted">
+              AI satış özeti, ürün talep tahmini, yavaş hareket eden ürünler ve yeniden sipariş önerileri
+              aktif PRO planıyla kullanılabilir.
+            </p>
+            <Link to="/seller-plans" className="mt-6 inline-flex">
+              <Button size="lg">PRO planını görüntüle →</Button>
+            </Link>
+          </div>
         </div>
       )}
 
-      {loading && <div className="flex min-h-56 items-center justify-center gap-3 text-sm text-[#718579]"><RefreshCw size={18} className="animate-spin"/> İşletme verileri analiz ediliyor…</div>}
+      {loading && <LoadingState label="İşletme verileri analiz ediliyor…" className="min-h-56" />}
 
       {businessId && features?.ai?.merchantAssistant && <MerchantReplenishmentPanel businessId={businessId} />}
 
@@ -132,15 +183,42 @@ export default function MerchantAiPage() {
           {insights.dataQuality.daysWithoutSalesRows > 0 && <p className="border-t border-[#EDF2EE] bg-[#FAFCFA] px-5 py-3 text-xs leading-5 text-[#718579]">Satış satırı bulunmayan günler otomatik olarak sıfır talep kabul edilmemelidir. Mevcut kaynak, gerçek sıfır satış ile eksik veri gününü ayırt edemiyor.</p>}
         </section>
         <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="border border-[#E1EAE3] bg-white p-5"><div className="flex items-center justify-between text-[#718579]"><span className="text-sm">Toplam gelir</span><TrendingUp size={19}/></div><p className="mt-4 text-2xl font-semibold text-[#173C2B]">{number(summary?.totalRevenue ?? 0)}</p><p className="mt-1 text-xs text-[#82958A]">Seçilen dönem</p></div>
-          <div className="border border-[#E1EAE3] bg-white p-5"><div className="flex items-center justify-between text-[#718579]"><span className="text-sm">Ödenen sipariş</span><CheckCircle2 size={19}/></div><p className="mt-4 text-2xl font-semibold text-[#173C2B]">{number(summary?.paidOrdersCount ?? 0)}</p><p className="mt-1 text-xs text-[#82958A]">Başarılı sipariş sayısı</p></div>
-          <div className="border border-[#E1EAE3] bg-white p-5"><div className="flex items-center justify-between text-[#718579]"><span className="text-sm">Satılan ürün adedi</span><Boxes size={19}/></div><p className="mt-4 text-2xl font-semibold text-[#173C2B]">{number(summary?.totalUnitsSold ?? 0)}</p><p className="mt-1 text-xs text-[#82958A]">Toplam satılan birim</p></div>
-          <div className="border border-[#E1EAE3] bg-white p-5"><div className="flex items-center justify-between text-[#718579]"><span className="text-sm">Stok uyarıları</span><AlertTriangle size={19}/></div><p className="mt-4 text-2xl font-semibold text-[#173C2B]">{number(operational?.stockAlerts.length ?? 0)}</p><p className="mt-1 text-xs text-[#82958A]">Tükenen veya kritik stoklar</p></div>
+          <StatCard label="Toplam gelir" value={formatMoney(summary?.totalRevenue ?? 0)} hint="Seçilen dönem" icon={TrendingUp} />
+          <StatCard label="Ödenen sipariş" value={formatCount(summary?.paidOrdersCount ?? 0)} hint="Başarılı sipariş sayısı" icon={CheckCircle2} tone="pine" />
+          <StatCard label="Satılan ürün adedi" value={formatCount(summary?.totalUnitsSold ?? 0)} hint="Toplam satılan birim" icon={Boxes} tone="sand" />
+          <StatCard label="Stok uyarıları" value={formatCount(operational?.stockAlerts.length ?? 0)} hint="Tükenen veya kritik stoklar" icon={AlertTriangle} tone="warn" />
         </section>
 
         <section className="grid gap-5 xl:grid-cols-[1.4fr_0.8fr]">
-          <article className="border border-[#E1EAE3] bg-white p-6"><div className="flex items-center gap-2 text-[#27805A]"><BrainCircuit size={19}/><span className="text-xs font-bold tracking-widest">AI ANALİZİ</span></div><h2 className="mt-3 text-lg font-semibold text-[#173C2B]">Mağazanız için değerlendirme</h2><p className="mt-4 whitespace-pre-wrap text-sm leading-7 text-[#52685A]">{insights.explanation}</p><p className="mt-5 border-t border-[#EDF2EE] pt-4 text-[11px] text-[#91A096]">Model: {insights.model} · Sağlayıcı: {insights.provider}</p></article>
-          <article className="border border-[#DCE9DF] bg-[#F4F8F5] p-6"><div className="flex items-center gap-2 text-[#27805A]"><Activity size={19}/><span className="text-xs font-bold tracking-widest">TALEP TAHMİNİ</span></div><h2 className="mt-3 text-lg font-semibold text-[#173C2B]">Önümüzdeki 7 gün</h2><p className="mt-4 text-4xl font-semibold text-[#176B45]">{number(insights.demandForecast.estimatedUnits)} <span className="text-base font-medium">adet</span></p><p className="mt-2 text-xs leading-5 text-[#718579]">{insights.demandForecast.method}</p><div className="mt-5 flex items-center gap-2 text-xs text-[#718579]"><CalendarDays size={14}/>{insights.demandForecast.historicalDaysWithSales}/{insights.demandForecast.sampleDays} gün satış kaydı bulunan örnek gün</div><p className="mt-3 border-t border-[#DCE9DF] pt-3 text-xs leading-5 text-[#718579]">{insights.demandForecast.dataCoverage}. Bu tahmin geçmiş ortalamasına dayanır; doğruluğu ölçülmemiştir.</p></article>
+          <Card className="p-6">
+            <div className="flex items-center gap-2 text-pine-600">
+              <BrainCircuit size={19} aria-hidden="true" />
+              <span className="text-[11px] font-bold tracking-[0.14em]">AI ANALİZİ</span>
+            </div>
+            <h2 className="mt-3 text-lg font-semibold text-ink">Mağazanız için değerlendirme</h2>
+            <p className="mt-4 whitespace-pre-wrap text-sm leading-7 text-ink-soft">{insights.explanation}</p>
+            <p className="mt-5 border-t border-line pt-4 text-[11px] text-ink-faint">
+              Model: {insights.model} · Sağlayıcı: {insights.provider}
+            </p>
+          </Card>
+          <Card className="border-pine-200 bg-pine-50/50 p-6">
+            <div className="flex items-center gap-2 text-pine-600">
+              <Activity size={19} aria-hidden="true" />
+              <span className="text-[11px] font-bold tracking-[0.14em]">TALEP TAHMİNİ</span>
+            </div>
+            <h2 className="mt-3 text-lg font-semibold text-ink">Önümüzdeki 7 gün</h2>
+            <p className="mt-4 text-4xl font-semibold text-pine-700">
+              {formatCount(insights.demandForecast.estimatedUnits)} <span className="text-base font-medium">adet</span>
+            </p>
+            <p className="mt-2 text-xs leading-5 text-ink-muted">{insights.demandForecast.method}</p>
+            <div className="mt-5 flex items-center gap-2 text-xs text-ink-muted">
+              <CalendarDays size={14} aria-hidden="true" />
+              {insights.demandForecast.historicalDaysWithSales}/{insights.demandForecast.sampleDays} gün satış kaydı bulunan örnek gün
+            </div>
+            <p className="mt-3 border-t border-pine-200 pt-3 text-xs leading-5 text-ink-muted">
+              {insights.demandForecast.dataCoverage}. Bu tahmin geçmiş ortalamaya dayanır; doğruluğu ölçülmemiştir.
+            </p>
+          </Card>
         </section>
 
 
@@ -187,35 +265,109 @@ export default function MerchantAiPage() {
         </section>
 
         <section className="grid gap-5 xl:grid-cols-2">
-          <article className="border border-[#E1EAE3] bg-white"><div className="border-b border-[#EDF2EE] p-5"><h2 className="font-semibold text-[#173C2B]">En çok satan ürünler</h2><p className="mt-1 text-xs text-[#82958A]">Seçilen döneme göre ürün performansı</p></div>{topProducts.length ? <div className="divide-y divide-[#EDF2EE]">{topProducts.map((item,index)=><div key={item.productId} className="flex items-center justify-between gap-4 px-5 py-4"><div className="flex min-w-0 items-center gap-3"><span className="flex h-8 w-8 shrink-0 items-center justify-center bg-[#EDF5EF] text-xs font-bold text-[#28734A]">{index+1}</span><span className="truncate text-sm font-medium text-[#365443]">{item.productName}</span></div><div className="text-right"><p className="text-sm font-semibold text-[#173C2B]">{number(item.quantitySold)} adet</p><p className="text-xs text-[#82958A]">{number(item.revenue)}</p></div></div>)}</div> : <p className="p-8 text-center text-sm text-[#82958A]">Bu dönemde ürün satış verisi bulunamadı.</p>}</article>
-          <article className="border border-[#E1EAE3] bg-white"><div className="border-b border-[#EDF2EE] p-5"><h2 className="font-semibold text-[#173C2B]">Stok ve operasyon sinyalleri</h2><p className="mt-1 text-xs text-[#82958A]">Mevcut stok ve son 30 günlük satış geçmişi</p></div>{operational?.stockAlerts.length ? <div className="divide-y divide-[#EDF2EE]">{operational.stockAlerts.slice(0,8).map(item=><div key={item.productId} className="flex items-center justify-between gap-4 px-5 py-3"><div className="min-w-0"><p className="truncate text-sm font-medium text-[#365443]">{item.productName}</p><p className="text-xs text-[#82958A]">{item.severity === "OutOfStock" ? "Stok tükendi" : "14 günlük talebe göre düşük stok"}</p></div><span className="text-sm font-semibold text-[#A96B22]">{item.availableUnits} adet</span></div>)}</div> : <div className="p-8 text-center"><CheckCircle2 size={25} className="mx-auto text-[#27805A]"/><p className="mt-2 text-sm font-medium text-[#365443]">Kritik stok uyarısı bulunmuyor</p></div>}</article>
+          <Card title="En çok satan ürünler" description="Seçilen döneme göre ürün performansı">
+            {topProducts.length ? (
+              <div className="divide-y divide-line">
+                {topProducts.map((item, index) => (
+                  <div key={item.productId} className="flex items-center justify-between gap-4 px-5 py-4 sm:px-6">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-pine-50 text-xs font-bold text-pine-700">
+                        {index + 1}
+                      </span>
+                      <span className="truncate text-sm font-medium text-ink-soft">{item.productName}</span>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-sm font-semibold text-ink">{formatCount(item.quantitySold)} adet</p>
+                      <p className="text-xs text-ink-muted">{formatMoney(item.revenue)}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <EmptyState title="Bu dönemde ürün satış verisi bulunamadı." className="py-8" />
+            )}
+          </Card>
+          <Card title="Stok ve operasyon sinyalleri" description="Mevcut stok ve son 30 günlük satış geçmişi">
+            {operational?.stockAlerts.length ? (
+              <div className="divide-y divide-line">
+                {operational.stockAlerts.slice(0, 8).map(item => (
+                  <div key={item.productId} className="flex items-center justify-between gap-4 px-5 py-3 sm:px-6">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-ink-soft">{item.productName}</p>
+                      <p className="text-xs text-ink-muted">
+                        {item.severity === "OutOfStock" ? "Stok tükendi" : "14 günlük talebe göre düşük stok"}
+                      </p>
+                    </div>
+                    <span className="text-sm font-semibold text-warn">{formatCount(item.availableUnits)} adet</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <EmptyState
+                icon={<CheckCircle2 size={24} className="text-ok" aria-hidden="true" />}
+                title="Kritik stok uyarısı bulunmuyor"
+                className="py-8"
+              />
+            )}
+          </Card>
         </section>
 
-        <section className="border border-[#E1EAE3] bg-white">
-          <div className="border-b border-[#EDF2EE] p-5">
-            <h2 className="font-semibold text-[#173C2B]">Mağazadaki mevcut ürünler</h2>
-            <p className="mt-1 text-xs text-[#82958A]">Seçili mağaza veya şubenin güncel kullanılabilir stok miktarları</p>
-          </div>
+        <Card title="Mağazadaki mevcut ürünler" description="Seçili mağaza veya şubenin güncel kullanılabilir stok miktarları">
           {operational?.inventoryProducts.length ? (
-            <div className="grid gap-px bg-[#EDF2EE] sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-px bg-line sm:grid-cols-2 xl:grid-cols-3">
               {operational.inventoryProducts.map(item => (
-                <div key={item.productId} className="flex items-center justify-between gap-3 bg-white px-5 py-4">
-                  <span className="min-w-0 truncate text-sm font-medium text-[#365443]">{item.productName}</span>
-                  <span className={`shrink-0 text-sm font-semibold ${item.availableUnits > 0 ? "text-[#176B45]" : "text-[#A96B22]"}`}>
-                    {number(item.availableUnits)} adet
+                <div key={item.productId} className="flex items-center justify-between gap-3 bg-paper px-5 py-4">
+                  <span className="min-w-0 truncate text-sm font-medium text-ink-soft">{item.productName}</span>
+                  <span className={`shrink-0 text-sm font-semibold ${item.availableUnits > 0 ? "text-pine-700" : "text-warn"}`}>
+                    {formatCount(item.availableUnits)} adet
                   </span>
                 </div>
               ))}
             </div>
           ) : (
-            <p className="p-8 text-center text-sm text-[#82958A]">Seçili kapsamda aktif ürün bulunamadı.</p>
+            <EmptyState title="Seçili kapsamda aktif ürün bulunamadı." className="py-8" />
           )}
-        </section>
+        </Card>
 
-        <section className="border border-[#E1EAE3] bg-white"><div className="border-b border-[#EDF2EE] p-5"><h2 className="font-semibold text-[#173C2B]">Yeniden sipariş önerileri</h2><p className="mt-1 text-xs text-[#82958A]">14 günlük geçmiş talep hedefiyle mevcut stok arasındaki fark</p></div>{operational?.reorderSuggestions.length ? <div className="grid gap-px bg-[#EDF2EE] sm:grid-cols-2 xl:grid-cols-3">{operational.reorderSuggestions.slice(0,9).map(item=><div key={item.productId} className="bg-white p-5"><p className="font-medium text-[#365443]">{item.productName}</p><div className="mt-3 flex items-center justify-between text-xs text-[#82958A]"><span>Mevcut: {item.availableUnits}</span><span>14 günlük hedef: {item.estimated14DayDemand}</span></div><p className="mt-2 flex items-center gap-1 text-sm font-semibold text-[#176B45]"><ArrowUpRight size={15}/> {item.suggestedUnits} adet önerilir</p></div>)}</div> : <p className="p-8 text-center text-sm text-[#82958A]">Şu anda yeniden sipariş önerisi bulunmuyor.</p>}</section>
+        <Card title="Yeniden sipariş önerileri" description="14 günlük geçmiş talep hedefiyle mevcut stok arasındaki fark">
+          {operational?.reorderSuggestions.length ? (
+            <div className="grid gap-px bg-line sm:grid-cols-2 xl:grid-cols-3">
+              {operational.reorderSuggestions.slice(0, 9).map(item => (
+                <div key={item.productId} className="bg-paper p-5">
+                  <p className="font-medium text-ink-soft">{item.productName}</p>
+                  <div className="mt-3 flex items-center justify-between text-xs text-ink-muted">
+                    <span>Mevcut: {formatCount(item.availableUnits)}</span>
+                    <span>14 günlük hedef: {formatCount(item.estimated14DayDemand)}</span>
+                  </div>
+                  <p className="mt-2 flex items-center gap-1 text-sm font-semibold text-pine-700">
+                    <ArrowUpRight size={15} aria-hidden="true" /> {formatCount(item.suggestedUnits)} adet önerilir
+                  </p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <EmptyState title="Şu anda yeniden sipariş önerisi bulunmuyor." className="py-8" />
+          )}
+        </Card>
 
-        {operational?.slowMovingProducts.length ? <section className="border border-[#E1EAE3] bg-white"><div className="border-b border-[#EDF2EE] p-5"><h2 className="font-semibold text-[#173C2B]">Yavaş hareket eden ürünler</h2><p className="mt-1 text-xs text-[#82958A]">Önceki 30 günde satışı olup son 30 günde satışı olmayan ürünler</p></div><div className="divide-y divide-[#EDF2EE]">{operational.slowMovingProducts.slice(0,8).map(item=><div key={item.productId} className="flex items-center justify-between px-5 py-3"><span className="text-sm text-[#365443]">{item.productName}</span><span className="flex items-center gap-1 text-xs text-[#A96B22]"><ArrowDownRight size={14}/> {item.unitsPrevious30Days} önceki satış</span></div>)}</div></section> : null}
-        <p className="text-xs leading-5 text-[#91A096]">AI çıktıları karar desteği içindir. Talep tahmini 7 günlük hareketli ortalamaya dayanır; tahmin doğruluğu henüz ölçülmemiştir. Önerileri uygulamadan önce stok ve tedarik koşullarınızı kontrol edin.</p>
+        {operational?.slowMovingProducts.length ? (
+          <Card title="Yavaş hareket eden ürünler" description="Önceki 30 günde satışı olup son 30 günde satışı olmayan ürünler">
+            <div className="divide-y divide-line">
+              {operational.slowMovingProducts.slice(0, 8).map(item => (
+                <div key={item.productId} className="flex items-center justify-between px-5 py-3 sm:px-6">
+                  <span className="text-sm text-ink-soft">{item.productName}</span>
+                  <span className="flex items-center gap-1 text-xs text-warn">
+                    <ArrowDownRight size={14} aria-hidden="true" /> {formatCount(item.unitsPrevious30Days)} önceki satış
+                  </span>
+                </div>
+              ))}
+            </div>
+          </Card>
+        ) : null}
+        <p className="text-xs leading-5 text-ink-faint">
+          AI çıktıları karar desteği içindir. Talep tahmini 7 günlük hareketli ortalamaya dayanır; tahmin doğruluğu henüz
+          ölçülmemiştir. Önerileri uygulamadan önce stok ve tedarik koşullarınızı kontrol edin.
+        </p>
       </>}
     </div>
   );

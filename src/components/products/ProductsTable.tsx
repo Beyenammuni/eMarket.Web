@@ -1,5 +1,6 @@
 import { Package, Pencil, Power, Trash2 } from "lucide-react";
 import type { Product } from "../../api/products.api";
+import { formatMoney } from "../../shared/lib/format";
 
 interface ProductsTableProps {
   products: Product[];
@@ -7,6 +8,21 @@ interface ProductsTableProps {
   onManageVariants: (product: Product) => void;
   onDelete: (product: Product) => void | Promise<void>;
   onToggleStatus: (product: Product) => void | Promise<void>;
+}
+
+function PriceCell({ product }: { product: Product }) {
+  if (product.promotion) {
+    return (
+      <div className="flex flex-col gap-0.5">
+        <span className="text-xs text-ink-faint line-through">
+          {formatMoney(product.promotion.originalPrice)}
+        </span>
+        <span className="font-bold text-ink">{formatMoney(product.promotion.discountedPrice)}</span>
+        <span className="text-xs font-medium text-sand-600">{product.promotion.promotionName}</span>
+      </div>
+    );
+  }
+  return <span className="font-medium text-ink-soft">{formatMoney(product.price)}</span>;
 }
 
 export default function ProductsTable({
@@ -18,55 +34,41 @@ export default function ProductsTable({
 }: ProductsTableProps) {
   return (
     <>
-      <div className="space-y-3 p-3 md:hidden">
+      <div className="flex flex-col gap-3 p-3 md:hidden">
         {products.map((product) => (
-          <article key={product.id} className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+          <article key={product.id} className="rounded-[12px] border border-line bg-paper p-4">
             <div className="flex items-start gap-3">
               {product.imageUrl ? (
-                <img src={product.imageUrl} alt={product.name} className="h-14 w-14 shrink-0 rounded-lg border border-gray-100 object-cover" />
+                <img src={product.imageUrl} alt={product.name} className="h-14 w-14 shrink-0 rounded-[10px] border border-line object-cover" />
               ) : (
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-400">
-                  <Package size={22} />
-                </div>
+                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[10px] bg-mist text-ink-faint">
+                  <Package size={22} aria-hidden="true" />
+                </span>
               )}
               <div className="min-w-0 flex-1">
-                <h3 className="break-words font-semibold text-gray-900">{product.name}</h3>
-                <p className="mt-1 text-xs text-gray-400">#{product.id.slice(0, 8)}</p>
+                <h3 className="break-words font-semibold text-ink">{product.name}</h3>
+                <p className="mt-1 text-xs text-ink-faint">#{product.id.slice(0, 8)}</p>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <span className="rounded-full border border-gray-200 px-2.5 py-1 text-xs text-gray-700">{product.status}</span>
-                  <span className="text-xs text-gray-500">Stok: {product.stockQuantity}</span>
+                  <span className="rounded-full border border-line px-2.5 py-1 text-xs text-ink-soft">{product.status}</span>
+                  <span className="text-xs text-ink-muted">Stok: {product.stockQuantity}</span>
                 </div>
               </div>
             </div>
-            <div className="mt-3 border-t border-gray-100 pt-3">
-              {product.promotion ? (
-                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                  <span className="text-xs text-gray-400 line-through">
-                    {product.promotion.originalPrice.toLocaleString("tr-TR", { style: "currency", currency: "TRY" })}
-                  </span>
-                  <span className="font-bold text-[#173C2B]">
-                    {product.promotion.discountedPrice.toLocaleString("tr-TR", { style: "currency", currency: "TRY" })}
-                  </span>
-                  <span className="text-xs font-medium text-orange-600">{product.promotion.promotionName}</span>
-                </div>
-              ) : (
-                <span className="font-semibold text-gray-900">
-                  {product.price.toLocaleString("tr-TR", { style: "currency", currency: "TRY" })}
-                </span>
-              )}
+            <div className="mt-3 border-t border-line pt-3">
+              <PriceCell product={product} />
             </div>
             <div className="mt-3 grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => void onEdit(product)} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-gray-200 px-3 text-sm font-medium text-gray-700">
-                <Pencil size={15} /> Düzenle
+              <button type="button" onClick={() => void onEdit(product)} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-[10px] border border-line px-3 text-sm font-medium text-ink-soft transition-colors hover:border-pine-400 hover:text-pine-700">
+                <Pencil size={15} aria-hidden="true" /> Düzenle
               </button>
-              <button type="button" onClick={() => onManageVariants(product)} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-[#E5EEE8] px-3 text-sm font-medium text-[#176B45]">
-                <Package size={15} /> Varyantlar
+              <button type="button" onClick={() => onManageVariants(product)} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-[10px] border border-pine-200 px-3 text-sm font-medium text-pine-700 transition-colors hover:bg-pine-50">
+                <Package size={15} aria-hidden="true" /> Varyantlar
               </button>
-              <button type="button" onClick={() => void onToggleStatus(product)} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-gray-200 px-3 text-sm font-medium text-gray-700">
-                <Power size={15} /> {product.status.toLowerCase() === "active" ? "Durdur" : "Aktifleştir"}
+              <button type="button" onClick={() => void onToggleStatus(product)} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-[10px] border border-line px-3 text-sm font-medium text-ink-soft transition-colors hover:border-pine-400 hover:text-pine-700">
+                <Power size={15} aria-hidden="true" /> {product.status.toLowerCase() === "active" ? "Durdur" : "Aktifleştir"}
               </button>
-              <button type="button" onClick={() => void onDelete(product)} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-red-200 px-3 text-sm font-medium text-red-600">
-                <Trash2 size={15} /> Sil
+              <button type="button" onClick={() => void onDelete(product)} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-[10px] border border-danger/25 px-3 text-sm font-medium text-danger transition-colors hover:bg-danger-soft">
+                <Trash2 size={15} aria-hidden="true" /> Sil
               </button>
             </div>
           </article>
@@ -74,112 +76,87 @@ export default function ProductsTable({
       </div>
       <div className="hidden overflow-x-auto md:block">
         <table className="w-full min-w-175 text-left text-sm">
-        <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
-          <tr>
-            <th className="px-5 py-3 font-medium">Ürün</th>
-            <th className="px-5 py-3 font-medium">Fiyat</th>
-            <th className="px-5 py-3 font-medium">Stok</th>
-            <th className="px-5 py-3 font-medium">Durum</th>
-            <th className="px-5 py-3 text-right text-xs font-medium text-gray-500">İşlemler</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-gray-100">
-          {products.map((product) => (
-            <tr key={product.id} className="hover:bg-gray-50">
-              <td className="px-5 py-4">
-                <div className="flex items-center gap-3">
-                  {product.imageUrl ? (
-                    <img
-                      src={product.imageUrl}
-                      alt={product.name}
-                      className="h-11 w-11 border border-gray-100 object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-11 w-11 items-center justify-center bg-gray-100 text-gray-400">
-                      <Package size={20} />
-                    </div>
-                  )}
-                  <div>
-                    <p className="font-medium text-gray-900">{product.name}</p>
-                    <p className="mt-1 text-xs text-gray-400">{product.id.slice(0, 8)}</p>
-                  </div>
-                </div>
-              </td>
-              <td className="px-5 py-4">
-                {product.promotion ? (
-                  <div className="flex flex-col gap-1">
-                    <span className="text-xs text-gray-400 line-through">
-                      {product.promotion.originalPrice.toLocaleString("tr-TR", {
-                        style: "currency",
-                        currency: "TRY",
-                      })}
-                    </span>
-                    <span className="font-bold text-[#173C2B]">
-                      {product.promotion.discountedPrice.toLocaleString("tr-TR", {
-                        style: "currency",
-                        currency: "TRY",
-                      })}
-                    </span>
-                    <span className="text-xs font-medium text-orange-600">
-                      {product.promotion.promotionName}
-                    </span>
-                  </div>
-                ) : (
-                  <span className="font-medium text-gray-800">
-                    {product.price.toLocaleString("tr-TR", {
-                      style: "currency",
-                      currency: "TRY",
-                    })}
-                  </span>
-                )}
-              </td>
-              <td className="px-5 py-4 text-gray-700">{product.stockQuantity}</td>
-              <td className="px-5 py-4">
-                <span className="inline-flex border border-gray-200 px-2.5 py-1 text-xs text-gray-700">
-                  {product.status}
-                </span>
-              </td>
-              <td className="px-5 py-4 text-right">
-                <div className="flex flex-wrap justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => void onEdit(product)}
-                    className="inline-flex cursor-pointer items-center gap-2 border border-gray-200 px-3 py-2 text-sm text-gray-700 transition hover:border-[#115E59] hover:text-[#115E59]"
-                  >
-                    <Pencil size={15} />
-                    Düzenle
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onManageVariants(product)}
-                    title="Varyantları Yönet"
-                    className="inline-flex h-9 items-center gap-2 border border-[#E5EEE8] px-3 text-sm font-medium text-[#176B45] transition hover:bg-[#EAF4ED]"
-                  >
-                    <Package size={16} />
-                    Varyantlar
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void onDelete(product)}
-                    className="inline-flex cursor-pointer items-center gap-2 border border-red-200 px-3 py-2 text-sm text-red-600 transition hover:bg-red-50"
-                  >
-                    <Trash2 size={15} />
-                    Sil
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void onToggleStatus(product)}
-                    className="inline-flex cursor-pointer items-center gap-2 border border-gray-200 px-3 py-2 text-sm text-gray-700 transition hover:border-[#115E59] hover:text-[#115E59]"
-                  >
-                    <Power size={15} />
-                    {product.status.toLowerCase() === "active" ? "Durdur" : "Aktifleştir"}
-                  </button>
-                </div>
-              </td>
+          <thead className="bg-mist text-[11px] uppercase tracking-wide text-ink-muted">
+            <tr>
+              <th className="px-5 py-3 font-semibold">Ürün</th>
+              <th className="px-5 py-3 font-semibold">Fiyat</th>
+              <th className="px-5 py-3 font-semibold">Stok</th>
+              <th className="px-5 py-3 font-semibold">Durum</th>
+              <th className="px-5 py-3 text-right font-semibold">İşlemler</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {products.map((product) => (
+              <tr key={product.id} className="transition-colors hover:bg-mist/60">
+                <td className="px-5 py-4">
+                  <div className="flex items-center gap-3">
+                    {product.imageUrl ? (
+                      <img
+                        src={product.imageUrl}
+                        alt={product.name}
+                        className="h-11 w-11 rounded-[10px] border border-line object-cover"
+                      />
+                    ) : (
+                      <span className="flex h-11 w-11 items-center justify-center rounded-[10px] bg-mist text-ink-faint">
+                        <Package size={20} aria-hidden="true" />
+                      </span>
+                    )}
+                    <div>
+                      <p className="font-medium text-ink">{product.name}</p>
+                      <p className="mt-0.5 text-xs text-ink-faint">{product.id.slice(0, 8)}</p>
+                    </div>
+                  </div>
+                </td>
+                <td className="px-5 py-4">
+                  <PriceCell product={product} />
+                </td>
+                <td className="px-5 py-4 tabular-nums text-ink-soft">{product.stockQuantity}</td>
+                <td className="px-5 py-4">
+                  <span className="inline-flex rounded-full border border-line px-2.5 py-1 text-xs text-ink-soft">
+                    {product.status}
+                  </span>
+                </td>
+                <td className="px-5 py-4 text-right">
+                  <div className="flex flex-wrap justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void onEdit(product)}
+                      className="inline-flex cursor-pointer items-center gap-2 rounded-[10px] border border-line px-3 py-1.5 text-[13px] text-ink-soft transition-colors hover:border-pine-400 hover:text-pine-700"
+                    >
+                      <Pencil size={14} aria-hidden="true" />
+                      Düzenle
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onManageVariants(product)}
+                      title="Varyantları Yönet"
+                      className="inline-flex h-8.5 items-center gap-2 rounded-[10px] border border-pine-200 px-3 text-[13px] font-medium text-pine-700 transition-colors hover:bg-pine-50"
+                    >
+                      <Package size={15} aria-hidden="true" />
+                      Varyantlar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void onToggleStatus(product)}
+                      className="inline-flex cursor-pointer items-center gap-2 rounded-[10px] border border-line px-3 py-1.5 text-[13px] text-ink-soft transition-colors hover:border-pine-400 hover:text-pine-700"
+                    >
+                      <Power size={14} aria-hidden="true" />
+                      {product.status.toLowerCase() === "active" ? "Durdur" : "Aktifleştir"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void onDelete(product)}
+                      className="inline-flex cursor-pointer items-center gap-2 rounded-[10px] border border-danger/25 px-3 py-1.5 text-[13px] text-danger transition-colors hover:bg-danger-soft"
+                    >
+                      <Trash2 size={14} aria-hidden="true" />
+                      Sil
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </>
   );

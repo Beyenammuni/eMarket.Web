@@ -10,68 +10,32 @@ import {
   type ActiveRole,
 } from "../api/auth.storage";
 import { apiClient } from "../api/client";
+import { getRolesFromToken } from "./token-roles";
 
 interface AuthContextValue {
   isAuthenticated: boolean;
   role: string | null;
+  login: (token: string, activeRole?: ActiveRole) => void;
 login: (token: string, activeRole?: ActiveRole, assignedRoles?: ActiveRole[]) => void;
   logout: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-function getRolesFromToken(token: string): ActiveRole[] {
-  try {
-    const payload = token.split(".")[1];
-    if (!payload) return [];
-
-    const normalized = payload.replace(/-/g, "+").replace(/_/g, "/");
-
-    const claims = JSON.parse(
-      atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "="))
-    );
-
-    const roleClaim =
-      claims.role ??
-      claims.roles ??
-      claims["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"];
-
-    const roles: string[] = Array.isArray(roleClaim)
-      ? roleClaim
-      : typeof roleClaim === "string"
-        ? [roleClaim]
-        : [];
-
-    const validRoles: ActiveRole[] = [
-      "Admin", "SuperAdmin", "Seller",
-      "Customer", "DeliveryDriver", "StoreManager",
-    ];
-
-    return roles.filter(
-      (role): role is ActiveRole =>
-        validRoles.includes(role as ActiveRole)
-    );
-  } catch {
-    return [];
-  }
-}
-
-export function AuthProvider({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const [isAuthenticated, setIsAuthenticated] = useState(
-    () => !!getAccessToken()
-  );
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [isAuthenticated, setIsAuthenticated] = useState(() => !!getAccessToken());
 
   const [role, setRole] = useState<string | null>(() => {
-  const token = getAccessToken();
-  return token
-    ? getActiveRole() ?? getRolesFromToken(token)[0] ?? null
-    : null;
-});
+    const token = getAccessToken();
+    return token ? getActiveRole() ?? getRolesFromToken(token)[0] ?? null : null;
+  });
 
+  function login(token: string, activeRole?: ActiveRole) {
+    saveAccessToken(token);
+
+    const roles = getRolesFromToken(token);
+    const selectedRole =
+      activeRole && roles.includes(activeRole) ? activeRole : roles[0] ?? null;
 function login(
   token: string,
   activeRole?: ActiveRole,
@@ -83,27 +47,22 @@ function login(
     ? assignedRoles
     : getRolesFromToken(token);
 
-  const selectedRole =
-    activeRole && roles.includes(activeRole)
-      ? activeRole
-      : roles[0] ?? null;
+    if (selectedRole) {
+      saveActiveRole(selectedRole);
+      setRole(selectedRole);
+    } else {
+      removeActiveRole();
+      setRole(null);
+    }
 
-  if (selectedRole) {
-    saveActiveRole(selectedRole);
-    setRole(selectedRole);
-  } else {
-    removeActiveRole();
-    setRole(null);
+    setIsAuthenticated(true);
   }
-
-  setIsAuthenticated(true);
-}
 
   async function logout() {
     try {
       await apiClient.post("/api/auth/logout");
     } catch (error) {
-      console.error("LOGOUT API ERROR:", error);
+      console.error("Logout API error:", error);
     } finally {
       removeAccessToken();
       removeActiveRole();
@@ -114,9 +73,7 @@ function login(
   }
 
   return (
-    <AuthContext.Provider
-      value={{ isAuthenticated, role, login, logout }}
-    >
+    <AuthContext.Provider value={{ isAuthenticated, role, login, logout }}>
       {children}
     </AuthContext.Provider>
   );

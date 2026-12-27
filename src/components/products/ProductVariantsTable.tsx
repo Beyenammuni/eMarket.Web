@@ -1,23 +1,17 @@
 import type { ProductVariant } from "../../api/products.api";
+import { formatMoney } from "../../shared/lib/format";
 
 interface ProductVariantsTableProps {
   variants: ProductVariant[];
-}
-
-function formatCurrency(value: number) {
-  return value.toLocaleString("tr-TR", {
-    style: "currency",
-    currency: "TRY",
-  });
 }
 
 export default function ProductVariantsTable({
   variants,
 }: ProductVariantsTableProps) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-[#E5EEE8]">
-      <table className="w-full min-w-[620px] text-left text-sm">
-        <thead className="bg-[#F7FAF8] text-xs text-[#718579]">
+    <div className="overflow-x-auto rounded-[12px] border border-line">
+      <table className="w-full min-w-155 text-left text-sm">
+        <thead className="bg-mist text-[11px] text-ink-muted">
           <tr>
             <th className="px-4 py-3 font-semibold">Varyant</th>
             <th className="px-4 py-3 font-semibold">SKU</th>
@@ -26,46 +20,46 @@ export default function ProductVariantsTable({
             <th className="px-4 py-3 font-semibold">Durum</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-[#E5EEE8]">
+        <tbody className="divide-y divide-line">
           {variants.length === 0 ? (
             <tr>
-              <td colSpan={5} className="px-4 py-10 text-center text-[#82958A]">
+              <td colSpan={5} className="px-4 py-10 text-center text-ink-muted">
                 Henüz varyant eklenmemiş.
               </td>
             </tr>
           ) : (
             variants.map((variant) => (
-              <tr key={variant.id} className="transition-colors hover:bg-[#F7FAF8]">
-                <td className="px-4 py-3 font-medium text-[#173C2B]">{variant.name}</td>
-                <td className="px-4 py-3 text-[#718579]">{variant.sku || "—"}</td>
+              <tr key={variant.id} className="transition-colors hover:bg-mist/60">
+                <td className="px-4 py-3 font-medium text-ink">{variant.name}</td>
+                <td className="px-4 py-3 text-ink-muted">{variant.sku || "—"}</td>
                 <td className="px-4 py-3">
                   {variant.promotion ? (
-                    <div className="flex flex-col gap-1">
-                      <span className="text-xs text-gray-400 line-through">
-                        {formatCurrency(variant.promotion.originalPrice)}
+                    <div className="flex flex-col gap-0.5">
+                      <span className="text-xs text-ink-faint line-through">
+                        {formatMoney(variant.promotion.originalPrice)}
                       </span>
-                      <span className="font-bold text-[#173C2B]">
-                        {formatCurrency(variant.promotion.discountedPrice)}
+                      <span className="font-bold text-ink">
+                        {formatMoney(variant.promotion.discountedPrice)}
                       </span>
-                      <span className="text-xs font-medium text-orange-600">
+                      <span className="text-xs font-medium text-sand-600">
                         {variant.promotion.promotionName}
                       </span>
                     </div>
                   ) : (
-                    <span className="font-semibold text-[#173C2B]">
-                      {formatCurrency(variant.price)}
+                    <span className="font-semibold text-ink">
+                      {formatMoney(variant.price)}
                     </span>
                   )}
                 </td>
-                <td className="px-4 py-3 tabular-nums text-[#547264]">
+                <td className="px-4 py-3 tabular-nums text-ink-soft">
                   {variant.stockQuantity}
                 </td>
                 <td className="px-4 py-3">
                   <span
                     className={
                       variant.isActive
-                        ? "inline-flex rounded-full bg-[#EAF4ED] px-2.5 py-1 text-xs font-medium text-[#176B45]"
-                        : "inline-flex rounded-full bg-[#FCEEEE] px-2.5 py-1 text-xs font-medium text-[#C45151]"
+                        ? "inline-flex rounded-full bg-ok-soft px-2.5 py-1 text-xs font-semibold text-ok"
+                        : "inline-flex rounded-full bg-danger-soft px-2.5 py-1 text-xs font-semibold text-danger"
                     }
                   >
                     {variant.isActive ? "Aktif" : "Pasif"}

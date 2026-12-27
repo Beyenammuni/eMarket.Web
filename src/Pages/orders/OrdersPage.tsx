@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from "react";
 import {
   Search,
@@ -6,9 +5,16 @@ import {
   ShoppingBag,
   ChevronLeft,
   ChevronRight,
-  Clock,
-  CheckCircle2,
 } from "lucide-react";
+import { Link } from "react-router-dom";
+import PageHeader from "../../shared/ui/PageHeader";
+import Card from "../../shared/ui/Card";
+import Button from "../../shared/ui/Button";
+import StatCard from "../../shared/ui/StatCard";
+import { Input, Select } from "../../shared/ui/Input";
+import { Banner, Skeleton } from "../../shared/ui/States";
+import { formatMoney } from "../../shared/lib/format";
+import { getOrderStatusView } from "../../shared/lib/status";
 import { getMyBusinesses } from "../../api/businesses.api";
 import OrdersList, { type Order } from "../../components/orders/OrdersList";
 import OrderDetailsModal from "../../components/orders/OrderDetailsModal";
@@ -18,42 +24,18 @@ import {
   getSellerPlanFeatures,
   type SellerPlanFeatures,
 } from "../../api/businesses.api";
+
 const PAGE_SIZE = 10;
-
-function formatPrice(amount: number, currency = "TRY") {
-  return amount.toLocaleString("tr-TR", {
-    style: "currency",
-    currency,
-  });
-}
-
-function getStatusLabel(status: string) {
-  const normalized = status.toLowerCase();
-
-  if (normalized.includes("pending")) return "Bekliyor";
-  if (normalized.includes("confirm")) return "Onaylandı";
-  if (normalized.includes("process")) return "Hazırlanıyor";
-  if (normalized.includes("ship")) return "Kargoda";
-  if (normalized.includes("deliver")) return "Teslim edildi";
-  if (normalized.includes("complete")) return "Tamamlandı";
-  if (normalized.includes("cancel")) return "İptal edildi";
-  if (normalized.includes("refund")) return "İade edildi";
-
-  return status;
-}
-
 
 export default function OrdersPage() {
   const [businessId, setBusinessId] = useState("");
   const [businesses, setBusinesses] = useState<
     Awaited<ReturnType<typeof getMyBusinesses>>
   >([]);
-  const [features, setFeatures] =
-  useState<SellerPlanFeatures | null>(null);
+  const [features, setFeatures] = useState<SellerPlanFeatures | null>(null);
   const [advancedAnalytics, setAdvancedAnalytics] = useState<AdvancedOrderAnalytics | null>(null);
   const [analyticsLoading, setAnalyticsLoading] = useState(false);
 
-  
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -69,11 +51,8 @@ export default function OrdersPage() {
     async function loadBusinesses() {
       try {
         const result = await getMyBusinesses();
-
         if (cancelled) return;
-
         setBusinesses(result);
-
         if (result.length > 0) {
           setBusinessId((current) => current || result[0].id);
         } else {
@@ -93,35 +72,36 @@ export default function OrdersPage() {
       cancelled = true;
     };
   }, []);
-useEffect(() => {
-  if (!businessId) {
-    setFeatures(null);
-    return;
-  }
 
-  let cancelled = false;
+  useEffect(() => {
+    if (!businessId) {
+      setFeatures(null);
+      return;
+    }
 
-  async function loadFeatures() {
-    try {
-      const result = await getSellerPlanFeatures(businessId);
+    let cancelled = false;
 
-      if (!cancelled) {
-        setFeatures(result);
-      }
-    } catch (error) {
-      if (!cancelled) {
-        console.error("Plan özellikleri yüklenemedi:", error);
-        setFeatures(null);
+    async function loadFeatures() {
+      try {
+        const result = await getSellerPlanFeatures(businessId);
+        if (!cancelled) {
+          setFeatures(result);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          console.error("Plan özellikleri yüklenemedi:", err);
+          setFeatures(null);
+        }
       }
     }
-  }
 
-  void loadFeatures();
+    void loadFeatures();
 
-  return () => {
-    cancelled = true;
-  };
-}, [businessId]);
+    return () => {
+      cancelled = true;
+    };
+  }, [businessId]);
+
   useEffect(() => {
     if (!businessId || !features?.orders.advancedAnalytics) {
       setAdvancedAnalytics(null);
@@ -163,10 +143,10 @@ useEffect(() => {
       setError("");
 
       try {
-       const response = await apiClient.get<Order[]>(
-  `/api/orders/business/${businessId}`
-);
-            if (!cancelled) {
+        const response = await apiClient.get<Order[]>(
+          `/api/orders/business/${businessId}`
+        );
+        if (!cancelled) {
           setOrders(Array.isArray(response.data) ? response.data : []);
           setPage(1);
         }
@@ -231,301 +211,250 @@ useEffect(() => {
   const statuses = Array.from(new Set(orders.map((order) => order.status)));
 
   return (
-    <div className="pazora-workspace min-h-full space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <p className="text-sm text-gray-500">Mağaza yönetimi / Siparişler</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-gray-900">
-            Sipariş Yönetimi
-          </h1>
-          <p className="mt-2 text-sm text-gray-500">
-            Siparişlerinizi takip edin ve müşteri taleplerini görüntüleyin.
-          </p>
-        </div>
+    <div className="mx-auto flex min-h-full w-full max-w-[1440px] flex-col gap-6">
+      <PageHeader
+        eyebrow="Mağaza yönetimi / Siparişler"
+        title="Sipariş Yönetimi"
+        description="Siparişlerinizi takip edin ve müşteri taleplerini görüntüleyin."
+        actions={
+          <Button
+            variant="secondary"
+            icon={<RefreshCw size={15} className={loading ? "animate-spin" : ""} />}
+            onClick={() => setRefreshKey((current) => current + 1)}
+            disabled={loading || !businessId}
+          >
+            Yenile
+          </Button>
+        }
+      />
 
-        <button
-          type="button"
-          onClick={() => setRefreshKey((current) => current + 1)}
-          disabled={loading || !businessId}
-          className="inline-flex items-center justify-center gap-2 border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:border-[#115E59] hover:text-[#115E59] disabled:opacity-50"
-        >
-          <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
-          Yenile
-        </button>
-      </div>
+      <Select
+        label="Mağaza"
+        value={businessId}
+        onChange={(event) => setBusinessId(event.target.value)}
+        options={businesses.map((business) => ({ value: business.id, label: business.name }))}
+        containerClassName="max-w-md"
+      />
 
-      <div className="border border-gray-200 bg-white p-4 sm:p-5">
-        <label className="mb-2 block text-sm font-medium text-gray-700">
-          Mağaza
-        </label>
-        <select
-          value={businessId}
-          onChange={(event) => setBusinessId(event.target.value)}
-          className="w-full max-w-md border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-[#115E59]"
-        >
-          {businesses.length === 0 && (
-            <option value="">Mağaza bulunamadı</option>
-          )}
-          {businesses.map((business) => (
-            <option key={business.id} value={business.id}>
-              {business.name}
-            </option>
-          ))}
-        </select>
-      </div>
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label="Toplam sipariş" value={String(orders.length)} icon={ShoppingBag} />
+        <StatCard label="Bekleyen" value={String(pendingCount)} icon={getOrderStatusView("pending").icon} tone="warn" />
+        <StatCard label="Tamamlanan" value={String(completedCount)} icon={getOrderStatusView("delivered").icon} tone="pine" />
+        <StatCard label="Tamamlanan sipariş geliri" value={formatMoney(revenue)} icon={getOrderStatusView("paid").icon} tone="sand" />
+      </section>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="border border-gray-200 bg-white p-5">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-gray-500">Toplam sipariş</p>
-              <p className="mt-2 text-2xl font-semibold text-gray-900">
-                {orders.length}
-              </p>
+      {/* Advanced Order Analytics */}
+      <Card scale="panel" className="overflow-hidden">
+        {features?.orders.advancedAnalytics ? (
+          <>
+            <div className="flex flex-col justify-between gap-3 border-b border-line px-5 py-5 sm:flex-row sm:items-center sm:px-6">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-pine-600">
+                  Pazora Business Insights
+                </p>
+                <h2 className="mt-1 text-lg font-bold tracking-tight text-ink">
+                  Gelişmiş Sipariş Analizi
+                </h2>
+                <p className="mt-1 text-sm text-ink-muted">
+                  Mağazanızın sipariş performansını detaylı inceleyin.
+                </p>
+              </div>
+              <span className="w-fit rounded-full bg-pine-50 px-3 py-1.5 text-xs font-bold tracking-wider text-pine-700">
+                PRO
+              </span>
             </div>
-            <ShoppingBag size={22} className="text-[#115E59]" />
-          </div>
-        </div>
 
-        <div className="border border-gray-200 bg-white p-5">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-gray-500">Bekleyen</p>
-              <p className="mt-2 text-2xl font-semibold text-amber-600">
-                {pendingCount}
-              </p>
-            </div>
-            <Clock size={22} className="text-amber-600" />
-          </div>
-        </div>
-
-        <div className="border border-gray-200 bg-white p-5">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-gray-500">Tamamlanan</p>
-              <p className="mt-2 text-2xl font-semibold text-[#115E59]">
-                {completedCount}
-              </p>
-            </div>
-            <CheckCircle2 size={22} className="text-[#115E59]" />
-          </div>
-        </div>
-
-        <div className="border border-gray-200 bg-white p-5">
-          <p className="text-sm text-gray-500">Tamamlanan sipariş geliri</p>
-          <p className="mt-2 text-xl font-semibold text-gray-900">
-            {formatPrice(revenue)}
-          </p>
-        </div>
-      </div>
-
-{/* Advanced Order Analytics */}
-<section className="overflow-hidden border border-gray-200 bg-white shadow-sm">
-  {features?.orders.advancedAnalytics ? (
-    <>
-      <div className="flex flex-col justify-between gap-3 border-b border-gray-100 px-6 py-5 sm:flex-row sm:items-center">
-        <div>
-          <p className="text-xs font-semibold tracking-widest text-[#115E59]">
-            PAZORA BUSINESS INSIGHTS
-          </p>
-          <h2 className="mt-1 text-lg font-bold text-gray-900">
-            Gelişmiş Sipariş Analizi
-          </h2>
-          <p className="mt-1 text-sm text-gray-500">
-            Mağazanızın sipariş performansını detaylı inceleyin.
-          </p>
-        </div>
-        <span className="w-fit bg-[#E6F4F1] px-3 py-1.5 text-xs font-bold tracking-wider text-[#134E4A]">
-          PRO
-        </span>
-      </div>
-
-      <div className="grid gap-px bg-gray-100 sm:grid-cols-2 xl:grid-cols-4">
-        {[
-          {
-            label: "Tamamlanma Oranı",
-            value: orders.length
-              ? `${((completedCount / orders.length) * 100).toFixed(1)}%`
-              : "0%",
-            description: "Tamamlanan siparişlerin oranı",
-          },
-          {
-            label: "Ortalama Sipariş",
-            value: formatPrice(
-              orders.length
-                ? orders.reduce(
-                    (sum, order) =>
-                      sum + (order.totalAmount ?? order.total ?? 0),
-                    0
-                  ) / orders.length
-                : 0
-            ),
-            description: "Sipariş başına ortalama tutar",
-          },
-          {
-            label: "İptal Oranı",
-            value: orders.length
-              ? `${(
-                  (orders.filter((order) =>
-                    order.status.toLowerCase().includes("cancel")
-                  ).length /
-                    orders.length) *
-                  100
-                ).toFixed(1)}%`
-              : "0%",
-            description: "İptal edilen siparişlerin oranı",
-          },
-          {
-            label: "Toplam Sipariş Geliri",
-            value: formatPrice(revenue),
-            description: "Tamamlanan siparişlerden elde edilen gelir",
-          },
-        ].map((item) => (
-          <div key={item.label} className="bg-white px-6 py-6">
-            <p className="text-sm font-medium text-gray-500">
-              {item.label}
-            </p>
-            <p className="mt-3 text-2xl font-bold tracking-tight text-gray-900">
-              {item.value}
-            </p>
-            <p className="mt-2 text-xs text-gray-400">
-              {item.description}
-            </p>
-          </div>
-        ))}
-      </div>
-
-      {analyticsLoading ? (
-        <div className="grid gap-4 border-t border-gray-100 p-5 sm:grid-cols-2">
-          <div className="h-28 animate-pulse bg-gray-50" />
-          <div className="h-28 animate-pulse bg-gray-50" />
-        </div>
-      ) : advancedAnalytics ? (
-        <div className="grid gap-px border-t border-gray-100 bg-gray-100 lg:grid-cols-2">
-          <div className="bg-white p-5">
-            <h3 className="text-sm font-semibold text-gray-900">Sipariş durum dağılımı · son 30 gün</h3>
-            <div className="mt-4 space-y-3">
-              {advancedAnalytics.ordersByStatus.map(item => (
-                <div key={item.status}>
-                  <div className="mb-1 flex items-center justify-between text-xs">
-                    <span className="text-gray-600">{getStatusLabel(item.status)}</span>
-                    <strong className="text-gray-900">{item.count}</strong>
-                  </div>
-                  <div className="h-2 overflow-hidden bg-gray-100">
-                    <div className="h-full bg-[#27805A]" style={{ width: `${advancedAnalytics.totalOrders ? (item.count / advancedAnalytics.totalOrders) * 100 : 0}%` }} />
-                  </div>
+            <div className="grid gap-px bg-line sm:grid-cols-2 xl:grid-cols-4">
+              {[
+                {
+                  label: "Tamamlanma Oranı",
+                  value: orders.length
+                    ? `${((completedCount / orders.length) * 100).toFixed(1)}%`
+                    : "0%",
+                  description: "Tamamlanan siparişlerin oranı",
+                },
+                {
+                  label: "Ortalama Sipariş",
+                  value: formatMoney(
+                    orders.length
+                      ? orders.reduce(
+                          (sum, order) => sum + (order.totalAmount ?? order.total ?? 0),
+                          0
+                        ) / orders.length
+                      : 0
+                  ),
+                  description: "Sipariş başına ortalama tutar",
+                },
+                {
+                  label: "İptal Oranı",
+                  value: orders.length
+                    ? `${(
+                        (orders.filter((order) =>
+                          order.status.toLowerCase().includes("cancel")
+                        ).length /
+                          orders.length) *
+                        100
+                      ).toFixed(1)}%`
+                    : "0%",
+                  description: "İptal edilen siparişlerin oranı",
+                },
+                {
+                  label: "Toplam Sipariş Geliri",
+                  value: formatMoney(revenue),
+                  description: "Tamamlanan siparişlerden elde edilen gelir",
+                },
+              ].map((item) => (
+                <div key={item.label} className="bg-paper px-6 py-6">
+                  <p className="text-[13px] font-medium text-ink-muted">{item.label}</p>
+                  <p className="mt-3 text-2xl font-bold tracking-tight text-ink">{item.value}</p>
+                  <p className="mt-2 text-xs text-ink-faint">{item.description}</p>
                 </div>
               ))}
             </div>
-          </div>
-          <div className="bg-white p-5">
-            <h3 className="text-sm font-semibold text-gray-900">En çok sipariş edilen ürünler</h3>
-            {advancedAnalytics.topProducts.length ? (
-              <div className="mt-4 divide-y divide-gray-100">
-                {advancedAnalytics.topProducts.slice(0, 6).map((item, index) => (
-                  <div key={item.productName} className="flex items-center justify-between gap-3 py-3">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center bg-[#E6F4F1] text-xs font-bold text-[#134E4A]">{index + 1}</span>
-                      <span className="truncate text-sm text-gray-700">{item.productName}</span>
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <p className="text-sm font-semibold text-gray-900">{item.totalQuantity} adet</p>
-                      <p className="text-[11px] text-gray-400">{item.ordersCount} sipariş</p>
-                    </div>
-                  </div>
-                ))}
+
+            {analyticsLoading ? (
+              <div className="grid gap-4 border-t border-line p-5 sm:grid-cols-2">
+                <Skeleton className="h-28 rounded-2xl" />
+                <Skeleton className="h-28 rounded-2xl" />
               </div>
-            ) : <p className="mt-4 text-sm text-gray-500">Bu dönemde ürün analizi için veri bulunamadı.</p>}
-          </div>
-        </div>
-      ) : (
-        <p className="border-t border-gray-100 p-5 text-sm text-gray-500">Gelişmiş analiz verileri şu anda alınamıyor.</p>
-      )}
-    </>
-  ) : (
-    <div className="relative overflow-hidden px-6 py-9">
-      <div className="absolute -right-16 -top-20 h-56 w-56 rounded-full bg-[#E6F4F1] blur-3xl" />
+            ) : advancedAnalytics ? (
+              <div className="grid gap-px border-t border-line bg-line lg:grid-cols-2">
+                <div className="bg-paper p-5">
+                  <h3 className="text-sm font-bold tracking-tight text-ink">
+                    Sipariş durum dağılımı · son 30 gün
+                  </h3>
+                  <div className="mt-4 flex flex-col gap-3">
+                    {advancedAnalytics.ordersByStatus.map(item => {
+                      const view = getOrderStatusView(item.status);
+                      return (
+                        <div key={item.status}>
+                          <div className="mb-1 flex items-center justify-between text-xs">
+                            <span className="text-ink-muted">{view.label}</span>
+                            <strong className="text-ink">{item.count}</strong>
+                          </div>
+                          <div className="h-2 overflow-hidden rounded-full bg-mist">
+                            <div
+                              className="h-full rounded-full bg-pine-600"
+                              style={{
+                                width: `${
+                                  advancedAnalytics.totalOrders
+                                    ? (item.count / advancedAnalytics.totalOrders) * 100
+                                    : 0
+                                }%`,
+                              }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div className="bg-paper p-5">
+                  <h3 className="text-sm font-bold tracking-tight text-ink">
+                    En çok sipariş edilen ürünler
+                  </h3>
+                  {advancedAnalytics.topProducts.length ? (
+                    <div className="mt-4 divide-y divide-line">
+                      {advancedAnalytics.topProducts.slice(0, 6).map((item, index) => (
+                        <div key={item.productName} className="flex items-center justify-between gap-3 py-3">
+                          <div className="flex min-w-0 items-center gap-3">
+                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] bg-pine-50 text-xs font-bold text-pine-700">
+                              {index + 1}
+                            </span>
+                            <span className="truncate text-sm text-ink-soft">{item.productName}</span>
+                          </div>
+                          <div className="shrink-0 text-right">
+                            <p className="text-sm font-semibold text-ink">{item.totalQuantity} adet</p>
+                            <p className="text-[11px] text-ink-faint">{item.ordersCount} sipariş</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="mt-4 text-sm text-ink-muted">
+                      Bu dönemde ürün analizi için veri bulunamadı.
+                    </p>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <p className="border-t border-line p-5 text-sm text-ink-muted">
+                Gelişmiş analiz verileri şu anda alınamıyor.
+              </p>
+            )}
+          </>
+        ) : (
+          <div className="relative overflow-hidden px-6 py-9">
+            <div className="absolute -right-16 -top-20 h-56 w-56 rounded-full bg-pine-50 blur-3xl" />
 
-      <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-start gap-4">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center border border-[#D5ECE7] bg-[#E6F4F1] text-[#134E4A]">
-            <ShoppingBag size={25} />
-          </div>
+            <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-4">
+                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[12px] border border-pine-200 bg-pine-50 text-pine-700">
+                  <ShoppingBag size={25} strokeWidth={1.9} aria-hidden="true" />
+                </span>
 
+                <div>
+                  <span className="rounded-full bg-warn-soft px-2.5 py-1 text-[10px] font-bold tracking-widest text-warn">
+                    PRO FEATURE
+                  </span>
+                  <h2 className="mt-3 text-lg font-bold tracking-tight text-ink">
+                    Gelişmiş Sipariş Analizi
+                  </h2>
+                  <p className="mt-2 max-w-xl text-sm leading-6 text-ink-muted">
+                    Sipariş tamamlama oranınızı, ortalama sipariş tutarınızı ve iptal
+                    oranlarınızı analiz ederek mağazanızın performansını daha yakından
+                    takip edin.
+                  </p>
+                </div>
+              </div>
+
+              <Link to="/seller-plans" className="inline-flex shrink-0">
+                <Button size="lg">PRO Planını Keşfet</Button>
+              </Link>
+            </div>
+          </div>
+        )}
+      </Card>
+
+      {error && <Banner tone="danger">{error}</Banner>}
+
+      <Card>
+        <div className="flex flex-col gap-4 border-b border-line p-4 sm:p-5 xl:flex-row xl:items-center xl:justify-between">
           <div>
-            <span className="bg-amber-50 px-2.5 py-1 text-[10px] font-bold tracking-widest text-amber-700">
-              PRO FEATURE
-            </span>
-            <h2 className="mt-3 text-lg font-bold text-gray-900">
-              Gelişmiş Sipariş Analizi
-            </h2>
-            <p className="mt-2 max-w-xl text-sm leading-6 text-gray-500">
-              Sipariş tamamlama oranınızı, ortalama sipariş tutarınızı
-              ve iptal oranlarınızı analiz ederek mağazanızın
-              performansını daha yakından takip edin.
-            </p>
-          </div>
-        </div>
-
-        <a
-          href="/seller-plans"
-          className="inline-flex shrink-0 items-center justify-center gap-2 bg-[#134E4A] px-5 py-3 text-sm font-semibold text-white transition hover:bg-green-900"
-        >
-          PRO Planını Keşfet
-          <span>→</span>
-        </a>
-      </div>
-    </div>
-  )}
-</section>
-
-      {error && (
-        <div className="border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </div>
-      )}
-
-      <div className="border border-gray-200 bg-white">
-        <div className="flex flex-col gap-4 border-b border-gray-100 p-4 sm:p-5 xl:flex-row xl:items-center xl:justify-between">
-          <div>
-            <h2 className="font-semibold text-gray-900">Tüm siparişler</h2>
-            <p className="mt-1 text-sm text-gray-500">
+            <h2 className="text-[15px] font-bold tracking-tight text-ink">Tüm siparişler</h2>
+            <p className="mt-1 text-sm text-ink-muted">
               Siparişleri arayın ve durumlarına göre filtreleyin.
             </p>
           </div>
 
           <div className="flex flex-col gap-3 sm:flex-row">
-            <div className="relative">
-              <Search
-                size={17}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-              />
-              <input
-                value={search}
-                onChange={(event) => {
-                  setSearch(event.target.value);
-                  setPage(1);
-                }}
-                placeholder="Sipariş no veya müşteri..."
-                className="w-full border border-gray-200 py-2.5 pl-9 pr-3 text-sm outline-none focus:border-[#115E59] sm:w-64"
-              />
-            </div>
+            <Input
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setPage(1);
+              }}
+              placeholder="Sipariş no veya müşteri..."
+              leadingIcon={<Search size={16} />}
+              aria-label="Sipariş ara"
+              className="sm:w-64"
+            />
 
-            <select
+            <Select
               value={statusFilter}
               onChange={(event) => {
                 setStatusFilter(event.target.value);
                 setPage(1);
               }}
-              className="border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-[#115E59]"
-            >
-              <option value="all">Tüm durumlar</option>
-              {statuses.map((status) => (
-                <option key={status} value={status}>
-                  {getStatusLabel(status)}
-                </option>
-              ))}
-            </select>
+              aria-label="Durum filtresi"
+              options={[
+                { value: "all", label: "Tüm durumlar" },
+                ...statuses.map((status) => ({
+                  value: status,
+                  label: getOrderStatusView(status).label,
+                })),
+              ]}
+            />
           </div>
         </div>
 
@@ -535,8 +464,8 @@ useEffect(() => {
           onSelect={setSelectedOrder}
         />
 
-        <div className="flex flex-col justify-between gap-3 border-t border-gray-100 px-5 py-4 sm:flex-row sm:items-center">
-          <p className="text-sm text-gray-500">
+        <div className="flex flex-col justify-between gap-3 border-t border-line px-5 py-4 sm:flex-row sm:items-center">
+          <p className="text-sm text-ink-muted">
             {filteredOrders.length === 0
               ? "Gösterilecek sipariş yok"
               : `${(page - 1) * PAGE_SIZE + 1}–${Math.min(
@@ -550,13 +479,13 @@ useEffect(() => {
               type="button"
               disabled={page <= 1}
               onClick={() => setPage((current) => current - 1)}
-              className="border border-gray-200 p-2 text-gray-700 hover:bg-gray-50 disabled:opacity-40"
+              className="flex h-9 w-9 items-center justify-center rounded-[10px] border border-line text-ink-muted transition-colors hover:bg-mist disabled:opacity-40"
               aria-label="Önceki sayfa"
             >
               <ChevronLeft size={17} />
             </button>
 
-            <span className="px-2 text-sm text-gray-600">
+            <span className="px-2 text-sm text-ink-soft">
               {page} / {totalPages}
             </span>
 
@@ -564,14 +493,14 @@ useEffect(() => {
               type="button"
               disabled={page >= totalPages}
               onClick={() => setPage((current) => current + 1)}
-              className="border border-gray-200 p-2 text-gray-700 hover:bg-gray-50 disabled:opacity-40"
+              className="flex h-9 w-9 items-center justify-center rounded-[10px] border border-line text-ink-muted transition-colors hover:bg-mist disabled:opacity-40"
               aria-label="Sonraki sayfa"
             >
               <ChevronRight size={17} />
             </button>
           </div>
         </div>
-      </div>
+      </Card>
 
       <OrderDetailsModal
         order={selectedOrder}

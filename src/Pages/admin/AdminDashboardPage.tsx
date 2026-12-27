@@ -14,12 +14,13 @@ import {
   Info,
   UserCheck,
   Plus,
+  Upload,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   getAdminDashboard,
-   getSellerPlans,
+  getSellerPlans,
   createSellerPlan,
   getSellerPlanSubscriptions,
   getSellerPlanPayments,
@@ -51,12 +52,17 @@ import {
   updateB2BCommissionPolicy,
   type B2BCommissionPolicy,
 } from "../../api/admin-dashboard.api";
-import PazoraLogo from "../../components/brand/PazoraLogo";
 import AdminPlatformMetrics, { type DashboardStat } from "../../components/admin/AdminPlatformMetrics";
 import SellerPlanEditorModal from "../../components/admin/SellerPlanEditorModal";
 import SellerPlanCard from "../../components/admin/SellerPlanCard";
 import SellerPlanCreateModal, { type SellerPlanCreateFormValues } from "../../components/admin/SellerPlanCreateModal";
 import AdminPendingBusinessesPanel from "../../components/admin/AdminPendingBusinessesPanel";
+import PageHeader from "../../shared/ui/PageHeader";
+import Card from "../../shared/ui/Card";
+import Button from "../../shared/ui/Button";
+import { Input } from "../../shared/ui/Input";
+import { Banner, LoadingState } from "../../shared/ui/States";
+import { formatCount } from "../../shared/lib/format";
 
 export default function AdminDashboardPage() {
   const [dashboard, setDashboard] =
@@ -322,28 +328,24 @@ useEffect(() => {
         dashboard?.revenueToday ?? 0
       )}`,
       icon: CreditCard,
-      color: "emerald",
     },
     {
       title: "Toplam Sipariş",
-      value: (dashboard?.totalOrders ?? 0).toLocaleString("tr-TR"),
+      value: formatCount(dashboard?.totalOrders ?? 0),
       change: `Bugünkü sipariş: ${dashboard?.ordersToday ?? 0}`,
       icon: ShoppingBag,
-      color: "blue",
     },
     {
       title: "Aktif Mağazalar",
-      value: (dashboard?.activeBusinesses ?? 0).toLocaleString("tr-TR"),
+      value: formatCount(dashboard?.activeBusinesses ?? 0),
       change: `Toplam mağaza: ${dashboard?.totalBusinesses ?? 0}`,
       icon: Store,
-      color: "orange",
     },
     {
       title: "Toplam Kullanıcı",
-      value: (dashboard?.totalUsers ?? 0).toLocaleString("tr-TR"),
+      value: formatCount(dashboard?.totalUsers ?? 0),
       change: `Aktif kullanıcı: ${dashboard?.activeUsers ?? 0}`,
       icon: Users,
-      color: "violet",
     },
   ];
 
@@ -747,641 +749,520 @@ const handleSaveB2BCommissionPolicy = async () => {
 };
 
 return (
-  <div className="pazora-workspace min-w-0 space-y-8 bg-[#f8faf8] p-4 text-gray-900 sm:p-6 xl:p-8">
-    {/* Header */}
-    <header className="flex flex-col justify-between gap-5 border-b border-gray-200 pb-6 sm:flex-row sm:items-center">
-      <div className="flex items-center gap-4">
-        <div className="flex h-14 items-center">
-          <PazoraLogo compact />
-        </div>
+  <div className="flex min-w-0 flex-col gap-6">
+    <PageHeader
+      eyebrow="Super Admin"
+      title="Platform ve abonelik yönetimi"
+      description="Pazora platformunu ve mağaza aboneliklerini yönetin."
+      actions={
+        <>
+          <span className="hidden items-center gap-2 rounded-[10px] border border-pine-200 bg-pine-50 px-3 py-2 text-sm font-medium text-pine-700 sm:inline-flex">
+            <ShieldCheck size={16} aria-hidden="true" />
+            Yetkili Yönetici
+          </span>
+          <Button variant="secondary" icon={<CreditCard size={16} />} asChild?={undefined}>
+            <Link to="/admin/marketplace-approvals">Marketplace onay mutabakatı</Link>
+          </Button>
+        </>
+      }
+    />
 
-        <div className="border-l border-gray-200 pl-4">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-green-700">
-            Super Admin
-          </p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-gray-950 sm:text-3xl">
-            Abonelik Yönetimi
-          </h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Pazora platformunu ve mağaza aboneliklerini yönetin.
-          </p>
-        </div>
-      </div>
-
-      <div className="flex w-fit items-center gap-2 border border-green-200 bg-white px-4 py-2.5 text-sm font-medium text-green-800">
-        <ShieldCheck size={17} />
-        <span>Yetkili Yönetici</span>
-      </div>
-      <Link to="/admin/marketplace-approvals" className="inline-flex w-fit items-center gap-2 border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:border-green-400 hover:text-green-800">
-        <CreditCard size={16} /> Marketplace onay mutabakatı
-      </Link>
-    </header>
-
-    {/* Welcome */}
-    <section className="relative isolate overflow-hidden bg-green-600">
-      <div className="relative z-10 flex flex-col justify-between gap-6 p-6 sm:p-8 lg:flex-row lg:items-center">
+    {/* Platform overview banner */}
+    <section className="rounded-[20px] border border-pine-200 bg-gradient-to-br from-pine-50 to-paper px-6 py-6 sm:px-8">
+      <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
         <div className="max-w-2xl">
-  <div className="mb-4 inline-flex items-center gap-2 border border-green-200 bg-green-50 px-3 py-1.5 text-xs font-semibold tracking-wide text-green-800">
-    <ShieldCheck size={14} />
-    Pazora · Super Admin
-  </div>
-
-  <h2 className="text-2xl font-semibold tracking-tight text-green-950 sm:text-3xl">
-    Platform yönetimi, tek merkezde.
-  </h2>
-
-  <p className="mt-3 max-w-xl text-sm leading-6 text-green-800">
-    Mağazaları, abonelikleri ve platform performansını tek bir
-    profesyonel yönetim alanından kontrol edin.
-  </p>
-</div>
-
-        <div className="flex items-center gap-3 border border-white/15 bg-white/5 p-4">
-          <div className="flex h-12 w-12 items-center justify-center bg-white/10 text-green-300">
-            <ChartNoAxesCombined size={24} />
+          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-pine-200 bg-paper px-3 py-1 text-xs font-semibold tracking-wide text-pine-700">
+            <ShieldCheck size={13} aria-hidden="true" />
+            Pazora · Super Admin
+          </div>
+          <h2 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">
+            Platform yönetimi, tek merkezde.
+          </h2>
+          <p className="mt-2 max-w-xl text-sm leading-6 text-ink-soft">
+            Mağazaları, abonelikleri ve platform performansını tek bir yönetim alanından kontrol edin.
+          </p>
+        </div>
+        <div className="flex items-center gap-3 self-start rounded-[12px] border border-line bg-paper p-4 shadow-soft lg:self-auto">
+          <div className="flex h-11 w-11 items-center justify-center rounded-[10px] bg-pine-50 text-pine-700">
+            <ChartNoAxesCombined size={22} aria-hidden="true" />
           </div>
           <div>
-            <p className="text-sm font-medium text-white">
-              Platform Genel Bakış
-            </p>
-            <p className="mt-1 text-xs text-green-100/70">
-              Mevcut yönetim verileri
-            </p>
+            <p className="text-sm font-semibold text-ink">Platform Genel Bakış</p>
+            <p className="mt-0.5 text-xs text-ink-muted">Mevcut yönetim verileri</p>
           </div>
         </div>
       </div>
-
-      <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full border border-white/10" />
-      <div className="pointer-events-none absolute -right-4 -top-12 h-52 w-52 rounded-full border border-white/10" />
     </section>
-
 
     <AdminPendingBusinessesPanel />
 
     {/* B2B commission policy */}
-    <section className="space-y-5 border border-gray-200 bg-white p-5 sm:p-6" aria-labelledby="b2b-commission-title">
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
-        <div>
-          <div className="flex items-center gap-2"><Percent size={19} className="text-green-700" /><h2 id="b2b-commission-title" className="text-lg font-semibold text-gray-950">B2B tedarik komisyonu</h2></div>
-          <p className="mt-1 max-w-2xl text-sm leading-6 text-gray-500">Tedarikçi ve mağaza arasındaki B2B siparişlerde uygulanacak platform komisyon oranını yönetin. Yeni oran yalnızca bundan sonra oluşturulan siparişlerin komisyon anlık görüntüsünü etkiler.</p>
-        </div>
-        {b2bCommissionPolicy && <span className="w-fit border border-green-200 bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-800">Aktif politika</span>}
-      </div>
-      {b2bCommissionLoading ? <p className="py-3 text-sm text-gray-500">Komisyon politikası yükleniyor…</p> : b2bCommissionError && !b2bCommissionPolicy ? <p role="alert" className="border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{b2bCommissionError}</p> : <>
-        <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
-          <div className="border border-gray-200 p-4"><p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Mevcut oran</p><p className="mt-2 text-3xl font-semibold tabular-nums text-gray-950">{b2bCommissionPolicy ? `%${b2bCommissionPolicy.rate.toLocaleString("tr-TR")}` : "Henüz ayarlanmadı"}</p>{b2bCommissionPolicy && <p className="mt-2 text-xs text-gray-500">Geçerlilik: {formatSellerDate(b2bCommissionPolicy.effectiveFromUtc)}</p>}</div>
-          <div className="space-y-3"><label htmlFor="b2b-commission-rate" className="block text-sm font-medium text-gray-700">Yeni komisyon oranı (%)</label><div className="flex flex-col gap-3 sm:flex-row"><input id="b2b-commission-rate" type="number" min="0" max="100" step="0.01" inputMode="decimal" value={b2bCommissionRate} onChange={(event) => setB2bCommissionRate(event.target.value)} className="min-w-0 flex-1 border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-green-600 focus:ring-2 focus:ring-green-100" placeholder="Örn. 5" /><button type="button" disabled={b2bCommissionSaving || b2bCommissionRate.trim() === "" || !Number.isFinite(Number(b2bCommissionRate)) || Number(b2bCommissionRate) < 0 || Number(b2bCommissionRate) > 100} onClick={() => void handleSaveB2BCommissionPolicy()} className="inline-flex items-center justify-center gap-2 bg-green-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50">{b2bCommissionSaving ? "Kaydediliyor…" : "Oranı güncelle"}</button></div><p className="text-xs leading-5 text-gray-500">0 ile 100 arasında değer girin. Değişiklik yeni bir politika oluşturur ve önceki aktif politikayı pasifleştirir.</p></div>
-        </div>
-        {b2bCommissionNotice && <p role="status" className="border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">{b2bCommissionNotice}</p>}
-        {b2bCommissionError && <p role="alert" className="border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{b2bCommissionError}</p>}
-      </>}
-    </section>
-
-
-    {/* Unified platform revenue ledger */}
-    <section className="space-y-5 border border-gray-200 bg-white p-5 sm:p-6">
-      <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
-        <div>
-          <div className="flex items-center gap-2">
-            <ChartNoAxesCombined size={19} className="text-green-700" />
-            <h2 className="text-lg font-semibold text-gray-950">Pazora gelir defteri</h2>
-          </div>
-          <p className="mt-1 text-sm text-gray-500">
-            Son 30 günün doğrulanmış platform gelirleri. Tutarlar para birimine göre ayrı gösterilir.
-          </p>
-        </div>
-        <span className="text-xs text-gray-500">
-          {platformRevenue ? `${platformRevenue.entryCount} finansal kayıt` : ""}
+    <Card
+      title={
+        <span className="flex items-center gap-2">
+          <Percent size={18} className="text-pine-700" aria-hidden="true" />
+          B2B tedarik komisyonu
         </span>
-      </div>
-
-      {platformRevenueLoading ? (
-        <p className="py-6 text-sm text-gray-500">Gelir kayıtları yükleniyor…</p>
-      ) : platformRevenueError ? (
-        <p role="alert" className="py-4 text-sm text-red-700">{platformRevenueError}</p>
-      ) : !platformRevenue || platformRevenue.byCurrency.length === 0 ? (
-        <p className="py-6 text-sm text-gray-500">
-          Bu dönemde gelir defterine kaydedilmiş doğrulanmış gelir bulunmuyor.
-        </p>
-      ) : (
-        <>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {platformRevenue.byCurrency.map((item) => (
-              <div key={item.currency} className="border border-gray-200 p-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                  Net platform geliri · {item.currency}
+      }
+      description="Tedarikçi ve mağaza arasındaki B2B siparişlerde uygulanacak platform komisyon oranını yönetin. Yeni oran yalnızca bundan sonra oluşturulan siparişlerin komisyon anlık görüntüsünü etkiler."
+      scale="panel"
+      actions={b2bCommissionPolicy ? (
+        <span className="rounded-full bg-pine-50 px-3 py-1.5 text-xs font-semibold text-pine-700">Aktif politika</span>
+      ) : undefined}
+    >
+      <div className="flex flex-col gap-5 p-5 sm:p-6">
+        {b2bCommissionLoading ? (
+          <LoadingState label="Komisyon politikası yükleniyor…" />
+        ) : b2bCommissionError && !b2bCommissionPolicy ? (
+          <Banner tone="danger">{b2bCommissionError}</Banner>
+        ) : (
+          <>
+            <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
+              <div className="rounded-[12px] border border-line bg-mist p-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Mevcut oran</p>
+                <p className="mt-2 text-3xl font-bold tabular-nums text-ink">
+                  {b2bCommissionPolicy ? `%${b2bCommissionPolicy.rate.toLocaleString("tr-TR")}` : "Henüz ayarlanmadı"}
                 </p>
-                <p className="mt-2 text-2xl font-semibold text-gray-950">
-                  {formatSellerCurrency(item.netRevenue, item.currency)}
-                </p>
-                <div className="mt-3 space-y-1 text-xs text-gray-500">
-                  <p>Brüt platform geliri: {formatSellerCurrency(item.recognizedRevenue, item.currency)}</p>
-                  <p>İade/ters kayıt: {formatSellerCurrency(item.reversedRevenue, item.currency)}</p>
-                  <p>İşlem hacmi: {formatSellerCurrency(item.grossTransactionValue, item.currency)}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200 text-left text-sm">
-              <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
-                <tr>
-                  <th className="px-3 py-3 font-semibold">Gelir kaynağı</th>
-                  <th className="px-3 py-3 font-semibold">Para birimi</th>
-                  <th className="px-3 py-3 text-right font-semibold">Kayıt</th>
-                  <th className="px-3 py-3 text-right font-semibold">Brüt gelir</th>
-                  <th className="px-3 py-3 text-right font-semibold">İade</th>
-                  <th className="px-3 py-3 text-right font-semibold">Net gelir</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {platformRevenue.byCategory.map((item) => (
-                  <tr key={item.category + item.currency}>
-                    <td className="px-3 py-3 font-medium text-gray-800">
-                      {item.category === "B2CMarketplaceCommission" ? "B2C komisyonu" :
-                       item.category === "B2BSupplierCommission" ? "B2B tedarik komisyonu" :
-                       item.category === "SellerProSubscription" ? "Pazora Pro aboneliği" :
-                       item.category === "AdvancedAnalyticsSubscription" ? "Gelişmiş analiz" :
-                       item.category === "LogisticsServiceFee" ? "Lojistik hizmeti" : item.category}
-                    </td>
-                    <td className="px-3 py-3 text-gray-600">{item.currency}</td>
-                    <td className="px-3 py-3 text-right tabular-nums text-gray-600">{item.entries}</td>
-                    <td className="px-3 py-3 text-right tabular-nums text-gray-700">
-                      {formatSellerCurrency(item.recognizedRevenue, item.currency)}
-                    </td>
-                    <td className="px-3 py-3 text-right tabular-nums text-gray-600">
-                      {formatSellerCurrency(item.reversedRevenue, item.currency)}
-                    </td>
-                    <td className="px-3 py-3 text-right font-semibold tabular-nums text-gray-950">
-                      {formatSellerCurrency(item.netRevenue, item.currency)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="text-xs leading-5 text-amber-700">
-            Bu rapor tahsilatı doğrulanmış ve deftere kaydedilmiş platform gelirlerini gösterir; banka mutabakatı,
-            iyzico kesintileri ve henüz ödeme alınmamış B2B komisyonları bu toplama dahil değildir.
-          </p>
-        </>
-      )}
-    </section>
-
-    {/* iyzico settlement and bank reconciliation */}
-    <section className="space-y-5 border border-gray-200 bg-white p-5 sm:p-6">
-      <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
-        <div>
-          <h2 className="text-lg font-semibold text-gray-950">iyzico mutabakat ve banka eşleştirme</h2>
-          <p className="mt-1 max-w-3xl text-sm leading-6 text-gray-500">
-            iyzico SFTP alanından indirdiğiniz settlement CSV dosyasını yükleyin. Sistem işlem satırlarını Pazora ödeme/iade kayıtlarıyla eşleştirir. Banka eşleşmesi, gerçek banka ekstresini kontrol ettikten sonra ayrıca onaylanır.
-          </p>
-        </div>
-        <span className="text-xs text-gray-500">{settlementBatches.length} mutabakat dosyası</span>
-      </div>
-
-      {settlementNotice && (
-        <div role="status" className="border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
-          {settlementNotice}
-        </div>
-      )}
-      {settlementError && (
-        <div role="alert" className="border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {settlementError}
-        </div>
-      )}
-
-      <div className="flex flex-col gap-3 border border-gray-200 bg-gray-50 p-4 sm:flex-row sm:items-end">
-        <label className="min-w-0 flex-1 text-xs font-semibold text-gray-700">
-          iyzico settlement CSV dosyası (maks. 10 MB)
-          <input
-            type="file"
-            accept=".csv,text/csv"
-            onChange={(event) => setSettlementFile(event.target.files?.[0] ?? null)}
-            className="mt-2 block w-full border border-gray-300 bg-white px-3 py-2 text-sm font-normal text-gray-700"
-          />
-        </label>
-        <button
-          type="button"
-          disabled={!settlementFile || settlementImporting}
-          onClick={() => void handleImportSettlementFile()}
-          className="shrink-0 bg-green-700 px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {settlementImporting ? "İçe aktarılıyor…" : "Dosyayı eşleştir"}
-        </button>
-      </div>
-
-      <p className="text-xs leading-5 text-amber-700">
-        Aynı dosya SHA-256 özetiyle yalnızca bir kez içe aktarılır. Eski B2C ödemelerinde ürün işlem kimliği yoksa satır otomatik eşleştirilmez. İçe aktarma banka hesabına para geçtiğini tek başına kanıtlamaz.
-      </p>
-
-      {settlementLoading ? (
-        <p className="py-6 text-sm text-gray-500">Mutabakat kayıtları yükleniyor…</p>
-      ) : settlementBatches.length === 0 ? (
-        <p className="border border-dashed border-gray-200 px-4 py-8 text-center text-sm text-gray-500">
-          Henüz iyzico settlement dosyası içe aktarılmadı.
-        </p>
-      ) : (
-        <div className="space-y-4">
-          {settlementBatches.map((batch) => {
-            const expectedAmount = batch.totalMerchantPayoutAmount ?? batch.netAmount;
-            const input = bankMatchInputs[batch.id] ?? {
-              reference: batch.bankReferenceCode ?? "",
-              amount: expectedAmount === null ? "" : expectedAmount.toFixed(2),
-              currency: batch.currency,
-              date: new Date().toISOString().slice(0, 10),
-            };
-            return (
-              <div key={batch.id} className="border border-gray-200 p-4">
-                <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-start">
-                  <div className="min-w-0">
-                    <p className="break-all text-sm font-semibold text-gray-900">{batch.fileName}</p>
-                    <p className="mt-1 text-xs text-gray-500">
-                      {formatSellerDate(batch.importedAtUtc)} · {batch.rowCount} işlem · {batch.currency}
-                    </p>
-                    <p className="mt-2 text-xs text-gray-500">
-                      SHA-256: <span className="break-all font-mono">{batch.fileSha256}</span>
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-2 text-xs font-semibold">
-                    <span className="border border-gray-200 bg-gray-50 px-2.5 py-1.5 text-gray-700">
-                      iyzico: {batch.providerReconciliationStatus}
-                    </span>
-                    <span className={`border px-2.5 py-1.5 ${batch.bankReconciliationStatus === "Matched" ? "border-green-200 bg-green-50 text-green-700" : "border-amber-200 bg-amber-50 text-amber-700"}`}>
-                      Banka: {batch.bankReconciliationStatus}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => void handleToggleSettlementDetails(batch.id)}
-                      className="border border-gray-300 px-2.5 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50"
-                    >
-                      {expandedSettlementBatchId === batch.id ? "Satırları gizle" : "Satırları incele"}
-                    </button>
-                  </div>
-                </div>
-
-                <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  <div className="bg-gray-50 p-3">
-                    <p className="text-xs text-gray-500">Eşleşen</p>
-                    <p className="mt-1 text-lg font-semibold text-green-700">{batch.matchedCount}</p>
-                  </div>
-                  <div className="bg-gray-50 p-3">
-                    <p className="text-xs text-gray-500">Eşleşmeyen</p>
-                    <p className="mt-1 text-lg font-semibold text-amber-700">{batch.unmatchedCount}</p>
-                  </div>
-                  <div className="bg-gray-50 p-3">
-                    <p className="text-xs text-gray-500">Farklı kayıt</p>
-                    <p className="mt-1 text-lg font-semibold text-red-700">{batch.discrepancyCount}</p>
-                  </div>
-                  <div className="bg-gray-50 p-3">
-                    <p className="text-xs text-gray-500">Beklenen ödeme</p>
-                    <p className="mt-1 text-lg font-semibold text-gray-950">
-                      {expectedAmount === null ? "—" : formatSellerCurrency(expectedAmount, batch.currency)}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-4 border-t border-gray-100 pt-4">
-                  <p className="mb-3 text-sm font-semibold text-gray-900">Banka ekstresiyle doğrula</p>
-                  {batch.bankReconciliationStatus === "Matched" ? (
-                    <p className="text-sm text-green-700">
-                      Banka referansı {batch.bankStatementReference} · {batch.bankStatementAmount === null ? "—" : formatSellerCurrency(batch.bankStatementAmount, batch.bankStatementCurrency ?? batch.currency)} · {batch.bankStatementDateUtc ? formatSellerDate(batch.bankStatementDateUtc) : "—"}
-                    </p>
-                  ) : (
-                    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
-                      <input
-                        value={input.reference}
-                        onChange={(event) => setBankMatchInputs((current) => ({
-                          ...current,
-                          [batch.id]: { ...input, reference: event.target.value },
-                        }))}
-                        placeholder="Banka referansı"
-                        aria-label="Banka referansı"
-                        className="min-w-0 border border-gray-300 px-2.5 py-2 text-sm"
-                      />
-                      <input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        value={input.amount}
-                        onChange={(event) => setBankMatchInputs((current) => ({
-                          ...current,
-                          [batch.id]: { ...input, amount: event.target.value },
-                        }))}
-                        placeholder="Tutar"
-                        aria-label="Banka tutarı"
-                        className="min-w-0 border border-gray-300 px-2.5 py-2 text-sm"
-                      />
-                      <input
-                        value={input.currency}
-                        onChange={(event) => setBankMatchInputs((current) => ({
-                          ...current,
-                          [batch.id]: { ...input, currency: event.target.value },
-                        }))}
-                        maxLength={3}
-                        aria-label="Banka para birimi"
-                        className="min-w-0 border border-gray-300 px-2.5 py-2 text-sm uppercase"
-                      />
-                      <input
-                        type="date"
-                        value={input.date}
-                        onChange={(event) => setBankMatchInputs((current) => ({
-                          ...current,
-                          [batch.id]: { ...input, date: event.target.value },
-                        }))}
-                        aria-label="Banka ekstresi tarihi"
-                        className="min-w-0 border border-gray-300 px-2.5 py-2 text-sm"
-                      />
-                      <button
-                        type="button"
-                        disabled={bankMatchBusyId !== null || !batch.bankReferenceCode}
-                        onClick={() => void handleConfirmBankMatch(batch)}
-                        className="bg-gray-900 px-3 py-2 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40"
-                      >
-                        {bankMatchBusyId === batch.id ? "Kaydediliyor…" : "Banka eşleşmesini doğrula"}
-                      </button>
-                    </div>
-                  )}
-                  {!batch.bankReferenceCode && (
-                    <p className="mt-2 text-xs text-amber-700">
-                      Bu dosyanın özetinde banka referansı bulunmadığı için otomatik banka eşleşmesi açılamaz.
-                    </p>
-                  )}
-                </div>
-
-                {expandedSettlementBatchId === batch.id && (
-                  <div className="mt-4 border-t border-gray-100 pt-4">
-                    {settlementDetailLoadingId === batch.id ? (
-                      <p className="py-4 text-sm text-gray-500">İşlem satırları yükleniyor…</p>
-                    ) : !settlementDetails[batch.id] ? (
-                      <p className="py-4 text-sm text-gray-500">Satır detayları alınamadı.</p>
-                    ) : (
-                      <div className="overflow-x-auto">
-                        <table className="min-w-full divide-y divide-gray-200 text-left text-xs">
-                          <thead className="bg-gray-50 uppercase tracking-wide text-gray-500">
-                            <tr>
-                              <th className="px-3 py-2">Satır</th>
-                              <th className="px-3 py-2">Tür</th>
-                              <th className="px-3 py-2">iyzico işlem ID</th>
-                              <th className="px-3 py-2 text-right">Ödenen</th>
-                              <th className="px-3 py-2 text-right">Komisyon</th>
-                              <th className="px-3 py-2 text-right">Ödeme</th>
-                              <th className="px-3 py-2">Eşleşme</th>
-                              <th className="px-3 py-2">Açıklama</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-gray-100">
-                            {settlementDetails[batch.id].lines.map((line) => (
-                              <tr key={line.id}>
-                                <td className="px-3 py-2 tabular-nums">{line.rowNumber}</td>
-                                <td className="px-3 py-2">{line.transactionType}</td>
-                                <td className="px-3 py-2 font-mono">{line.paymentTransactionId ?? "—"}</td>
-                                <td className="px-3 py-2 text-right tabular-nums">
-                                  {line.paidPrice === null ? "—" : formatSellerCurrency(line.paidPrice, line.currency)}
-                                </td>
-                                <td className="px-3 py-2 text-right tabular-nums">
-                                  {line.iyzicoCommissionFee === null ? "—" : formatSellerCurrency(line.iyzicoCommissionFee, line.currency)}
-                                </td>
-                                <td className="px-3 py-2 text-right tabular-nums">
-                                  {line.settlementAmount === null ? "—" : formatSellerCurrency(line.settlementAmount, line.currency)}
-                                </td>
-                                <td className="px-3 py-2">{line.matchStatus}</td>
-                                <td className="max-w-xs px-3 py-2 text-gray-500">{line.matchNote ?? "—"}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    )}
-                  </div>
+                {b2bCommissionPolicy && (
+                  <p className="mt-2 text-xs text-ink-muted">Geçerlilik: {formatSellerDate(b2bCommissionPolicy.effectiveFromUtc)}</p>
                 )}
               </div>
-            );
-          })}
-        </div>
-      )}
-    </section>
-
-    {/* B2C item-level refund management */}
-    <section className="space-y-5 border border-gray-200 bg-white p-5 sm:p-6">
-      <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
-        <div>
-          <h2 className="text-lg font-semibold text-gray-950">B2C ürün bazlı iade yönetimi</h2>
-          <p className="mt-1 text-sm text-gray-500">
-            Her ürün için iyzico paymentTransactionId ve kalan iade bakiyesi üzerinden işlem yapın.
-          </p>
-        </div>
-        <span className="text-xs text-gray-500">
-          {b2cRefundManagement?.refundHistory.length ?? 0} son iade kaydı
-        </span>
+              <div className="flex flex-col gap-3">
+                <Input
+                  id="b2b-commission-rate"
+                  label="Yeni komisyon oranı (%)"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.01"
+                  inputMode="decimal"
+                  value={b2bCommissionRate}
+                  onChange={(event) => setB2bCommissionRate(event.target.value)}
+                  placeholder="Örn. 5"
+                  hint="0 ile 100 arasında değer girin. Değişiklik yeni bir politika oluşturur ve önceki aktif politikayı pasifleştirir."
+                />
+                <div>
+                  <Button
+                    type="button"
+                    loading={b2bCommissionSaving}
+                    disabled={b2bCommissionSaving || b2bCommissionRate.trim() === "" || !Number.isFinite(Number(b2bCommissionRate)) || Number(b2bCommissionRate) < 0 || Number(b2bCommissionRate) > 100}
+                    onClick={() => void handleSaveB2BCommissionPolicy()}
+                  >
+                    {b2bCommissionSaving ? "Kaydediliyor…" : "Oranı güncelle"}
+                  </Button>
+                </div>
+              </div>
+            </div>
+            {b2bCommissionNotice && <Banner tone="ok">{b2bCommissionNotice}</Banner>}
+            {b2bCommissionError && <Banner tone="danger">{b2bCommissionError}</Banner>}
+          </>
+        )}
       </div>
+    </Card>
 
-      {b2cRefundNotice && (
-        <div role="status" className="border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
-          {b2cRefundNotice}
-        </div>
-      )}
-      {b2cRefundError && (
-        <div role="alert" className="border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {b2cRefundError}
-        </div>
-      )}
-
-      {b2cRefundLoading ? (
-        <p className="py-6 text-sm text-gray-500">B2C iade bakiyeleri yükleniyor…</p>
-      ) : !b2cRefundManagement || b2cRefundManagement.refundableItems.length === 0 ? (
-        <p className="border border-dashed border-gray-200 px-4 py-8 text-center text-sm text-gray-500">
-          Şu anda iade edilebilir B2C ürün ödemesi bulunmuyor. Eski ödemelerde ürün işlem kimliği kayıtlı değilse iade burada açılmaz.
-        </p>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200 text-left text-sm">
-            <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
-              <tr>
-                <th className="px-3 py-3 font-semibold">Sipariş / Ürün</th>
-                <th className="px-3 py-3 text-right font-semibold">Ödenen</th>
-                <th className="px-3 py-3 text-right font-semibold">İade / Bekleyen</th>
-                <th className="px-3 py-3 text-right font-semibold">Kalan</th>
-                <th className="px-3 py-3 font-semibold">İade tutarı</th>
-                <th className="px-3 py-3 text-right font-semibold">İşlem</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {b2cRefundManagement.refundableItems.map((item) => (
-                <tr key={item.providerTransactionId}>
-                  <td className="px-3 py-3">
-                    <p className="font-medium text-gray-900">{item.orderId}</p>
-                    <p className="mt-1 text-xs text-gray-500">Ürün: {item.itemId}</p>
-                    <p className="mt-1 text-[11px] text-gray-400">{item.providerTransactionId}</p>
-                  </td>
-                  <td className="px-3 py-3 text-right tabular-nums text-gray-700">
-                    {formatSellerCurrency(item.originalPaidAmount, item.currency)}
-                  </td>
-                  <td className="px-3 py-3 text-right tabular-nums text-gray-600">
-                    {formatSellerCurrency(item.reservedOrRefundedAmount, item.currency)}
-                  </td>
-                  <td className="px-3 py-3 text-right font-semibold tabular-nums text-gray-950">
-                    {formatSellerCurrency(item.refundableAmount, item.currency)}
-                  </td>
-                  <td className="px-3 py-3">
-                    <input
-                      type="number"
-                      min="0.01"
-                      max={item.refundableAmount}
-                      step="0.01"
-                      value={b2cRefundAmounts[item.providerTransactionId] ?? item.refundableAmount.toFixed(2)}
-                      onChange={(event) => setB2cRefundAmounts((current) => ({
-                        ...current,
-                        [item.providerTransactionId]: event.target.value,
-                      }))}
-                      className="w-32 border border-gray-300 px-2 py-2 text-right tabular-nums outline-none focus:border-green-600"
-                      aria-label={`B2C iade tutarı ${item.orderId} ${item.itemId}`}
-                    />
-                  </td>
-                  <td className="px-3 py-3 text-right">
-                    <button
-                      type="button"
-                      disabled={b2cRefundBusyId !== null}
-                      onClick={() => void handleCreateB2CRefund(item)}
-                      className="border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      {b2cRefundBusyId === item.providerTransactionId ? "İşleniyor…" : "Ürünü iade et"}
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      <div>
-        <h3 className="mb-3 text-sm font-semibold text-gray-900">B2C iade geçmişi</h3>
-        {b2cRefundLoading ? (
-          <p className="py-4 text-sm text-gray-500">İade geçmişi yükleniyor…</p>
-        ) : !b2cRefundManagement || b2cRefundManagement.refundHistory.length === 0 ? (
-          <p className="py-4 text-sm text-gray-500">Henüz B2C iade denemesi bulunmuyor.</p>
+    {/* Unified platform revenue ledger */}
+    <Card
+      title={
+        <span className="flex items-center gap-2">
+          <ChartNoAxesCombined size={18} className="text-pine-700" aria-hidden="true" />
+          Pazora gelir defteri
+        </span>
+      }
+      description="Son 30 günün doğrulanmış platform gelirleri. Tutarlar para birimine göre ayrı gösterilir."
+      scale="panel"
+      actions={
+        <span className="text-xs text-ink-muted">
+          {platformRevenue ? `${formatCount(platformRevenue.entryCount)} finansal kayıt` : ""}
+        </span>
+      }
+    >
+      <div className="flex flex-col gap-5 p-5 sm:p-6">
+        {platformRevenueLoading ? (
+          <LoadingState label="Gelir kayıtları yükleniyor…" />
+        ) : platformRevenueError ? (
+          <Banner tone="danger">{platformRevenueError}</Banner>
+        ) : !platformRevenue || platformRevenue.byCurrency.length === 0 ? (
+          <p className="py-4 text-sm text-ink-muted">
+            Bu dönemde gelir defterine kaydedilmiş doğrulanmış gelir bulunmuyor.
+          </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200 text-left text-sm">
-              <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
-                <tr>
-                  <th className="px-3 py-3 font-semibold">Sipariş / İşlem</th>
-                  <th className="px-3 py-3 text-right font-semibold">Tutar</th>
-                  <th className="px-3 py-3 font-semibold">Durum</th>
-                  <th className="px-3 py-3 font-semibold">iyzico referansı</th>
-                  <th className="px-3 py-3 font-semibold">Tarih</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {b2cRefundManagement.refundHistory.map((refund) => (
-                  <tr key={refund.refundId}>
-                    <td className="px-3 py-3">
-                      <p className="font-medium text-gray-900">{refund.orderId}</p>
-                      <p className="mt-1 text-xs text-gray-400">{refund.providerTransactionId ?? "İşlem kimliği yok"}</p>
-                    </td>
-                    <td className="px-3 py-3 text-right tabular-nums text-gray-700">
-                      {formatSellerCurrency(refund.amount, refund.currency)}
-                    </td>
-                    <td className="px-3 py-3 text-gray-700">{refund.status}</td>
-                    <td className="px-3 py-3 text-xs text-gray-500">{refund.providerReference ?? refund.errorCode ?? "—"}</td>
-                    <td className="px-3 py-3 text-gray-600">{formatSellerDate(refund.createdAtUtc)}</td>
+          <>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {platformRevenue.byCurrency.map((item) => (
+                <div key={item.currency} className="rounded-[12px] border border-line bg-mist p-4">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                    Net platform geliri · {item.currency}
+                  </p>
+                  <p className="mt-2 text-2xl font-bold tabular-nums text-ink">
+                    {formatSellerCurrency(item.netRevenue, item.currency)}
+                  </p>
+                  <div className="mt-3 flex flex-col gap-1 text-xs text-ink-muted">
+                    <p>Brüt platform geliri: {formatSellerCurrency(item.recognizedRevenue, item.currency)}</p>
+                    <p>İade/ters kayıt: {formatSellerCurrency(item.reversedRevenue, item.currency)}</p>
+                    <p>İşlem hacmi: {formatSellerCurrency(item.grossTransactionValue, item.currency)}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="min-w-full text-left text-sm">
+                <thead className="bg-mist text-[11px] uppercase tracking-wide text-ink-muted">
+                  <tr>
+                    <th className="rounded-l-[10px] px-3 py-3 font-semibold">Gelir kaynağı</th>
+                    <th className="px-3 py-3 font-semibold">Para birimi</th>
+                    <th className="px-3 py-3 text-right font-semibold">Kayıt</th>
+                    <th className="px-3 py-3 text-right font-semibold">Brüt gelir</th>
+                    <th className="px-3 py-3 text-right font-semibold">İade</th>
+                    <th className="rounded-r-[10px] px-3 py-3 text-right font-semibold">Net gelir</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {platformRevenue.byCategory.map((item) => (
+                    <tr key={item.category + item.currency}>
+                      <td className="px-3 py-3 font-medium text-ink-soft">
+                        {item.category === "B2CMarketplaceCommission" ? "B2C komisyonu" :
+                         item.category === "B2BSupplierCommission" ? "B2B tedarik komisyonu" :
+                         item.category === "SellerProSubscription" ? "Pazora Pro aboneliği" :
+                         item.category === "AdvancedAnalyticsSubscription" ? "Gelişmiş analiz" :
+                         item.category === "LogisticsServiceFee" ? "Lojistik hizmeti" : item.category}
+                      </td>
+                      <td className="px-3 py-3 text-ink-muted">{item.currency}</td>
+                      <td className="px-3 py-3 text-right tabular-nums text-ink-muted">{item.entries}</td>
+                      <td className="px-3 py-3 text-right tabular-nums text-ink-soft">
+                        {formatSellerCurrency(item.recognizedRevenue, item.currency)}
+                      </td>
+                      <td className="px-3 py-3 text-right tabular-nums text-ink-muted">
+                        {formatSellerCurrency(item.reversedRevenue, item.currency)}
+                      </td>
+                      <td className="px-3 py-3 text-right font-semibold tabular-nums text-ink">
+                        {formatSellerCurrency(item.netRevenue, item.currency)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <Banner tone="warn">
+              Bu rapor tahsilatı doğrulanmış ve deftere kaydedilmiş platform gelirlerini gösterir; banka mutabakatı,
+              iyzico kesintileri ve henüz ödeme alınmamış B2B komisyonları bu toplama dahil değildir.
+            </Banner>
+          </>
+        )}
+      </div>
+    </Card>
+
+    {/* iyzico settlement and bank reconciliation */}
+    <Card
+      title="iyzico mutabakat ve banka eşleştirme"
+      description="iyzico SFTP alanından indirdiğiniz settlement CSV dosyasını yükleyin. Sistem işlem satırlarını Pazora ödeme/iade kayıtlarıyla eşleştirir. Banka eşleşmesi, gerçek banka ekstresini kontrol ettikten sonra ayrıca onaylanır."
+      scale="panel"
+      actions={
+        <span className="text-xs text-ink-muted">{settlementBatches.length} mutabakat dosyası</span>
+      }
+    >
+      <div className="flex flex-col gap-5 p-5 sm:p-6">
+        {settlementNotice && <Banner tone="ok">{settlementNotice}</Banner>}
+        {settlementError && <Banner tone="danger">{settlementError}</Banner>}
+
+        <div className="flex flex-col gap-3 rounded-[12px] border border-line bg-mist p-4 sm:flex-row sm:items-end">
+          <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-[13px] font-semibold text-ink-soft">
+            iyzico settlement CSV dosyası (maks. 10 MB)
+            <input
+              type="file"
+              accept=".csv,text/csv"
+              onChange={(event) => setSettlementFile(event.target.files?.[0] ?? null)}
+              className="w-full rounded-[10px] border border-line bg-paper px-3 py-2 text-sm font-normal text-ink-soft file:mr-3 file:rounded-[6px] file:border-0 file:bg-pine-50 file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-pine-700"
+            />
+          </label>
+          <Button
+            type="button"
+            className="shrink-0"
+            icon={<Upload size={16} />}
+            disabled={!settlementFile || settlementImporting}
+            loading={settlementImporting}
+            onClick={() => void handleImportSettlementFile()}
+          >
+            {settlementImporting ? "İçe aktarılıyor…" : "Dosyayı eşleştir"}
+          </Button>
+        </div>
+
+        <p className="text-xs leading-5 text-warn">
+          Aynı dosya SHA-256 özetiyle yalnızca bir kez içe aktarılır. Eski B2C ödemelerinde ürün işlem kimliği yoksa satır otomatik eşleştirilmez. İçe aktarma banka hesabına para geçtiğini tek başına kanıtlamaz.
+        </p>
+
+        {settlementLoading ? (
+          <LoadingState label="Mutabakat kayıtları yükleniyor…" />
+        ) : settlementBatches.length === 0 ? (
+          <p className="rounded-[12px] border border-dashed border-line px-4 py-8 text-center text-sm text-ink-muted">
+            Henüz iyzico settlement dosyası içe aktarılmadı.
+          </p>
+        ) : (
+          <div className="flex flex-col gap-4">
+            {settlementBatches.map((batch) => {
+              const expectedAmount = batch.totalMerchantPayoutAmount ?? batch.netAmount;
+              const input = bankMatchInputs[batch.id] ?? {
+                reference: batch.bankReferenceCode ?? "",
+                amount: expectedAmount === null ? "" : expectedAmount.toFixed(2),
+                currency: batch.currency,
+                date: new Date().toISOString().slice(0, 10),
+              };
+              return (
+                <div key={batch.id} className="rounded-[12px] border border-line p-4 sm:p-5">
+                  <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-start">
+                    <div className="min-w-0">
+                      <p className="break-all text-sm font-semibold text-ink">{batch.fileName}</p>
+                      <p className="mt-1 text-xs text-ink-muted">
+                        {formatSellerDate(batch.importedAtUtc)} · {batch.rowCount} işlem · {batch.currency}
+                      </p>
+                      <p className="mt-2 text-xs text-ink-muted">
+                        SHA-256: <span className="break-all font-mono">{batch.fileSha256}</span>
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+                      <span className="rounded-full bg-mist px-2.5 py-1.5 text-ink-soft">
+                        iyzico: {batch.providerReconciliationStatus}
+                      </span>
+                      <span
+                        className={`rounded-full px-2.5 py-1.5 ${
+                          batch.bankReconciliationStatus === "Matched"
+                            ? "bg-ok-soft text-ok"
+                            : "bg-warn-soft text-warn"
+                        }`}
+                      >
+                        Banka: {batch.bankReconciliationStatus}
+                      </span>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => void handleToggleSettlementDetails(batch.id)}
+                      >
+                        {expandedSettlementBatchId === batch.id ? "Satırları gizle" : "Satırları incele"}
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    <div className="rounded-[10px] bg-mist p-3">
+                      <p className="text-xs text-ink-muted">Eşleşen</p>
+                      <p className="mt-1 text-lg font-semibold text-ok">{batch.matchedCount}</p>
+                    </div>
+                    <div className="rounded-[10px] bg-mist p-3">
+                      <p className="text-xs text-ink-muted">Eşleşmeyen</p>
+                      <p className="mt-1 text-lg font-semibold text-warn">{batch.unmatchedCount}</p>
+                    </div>
+                    <div className="rounded-[10px] bg-mist p-3">
+                      <p className="text-xs text-ink-muted">Farklı kayıt</p>
+                      <p className="mt-1 text-lg font-semibold text-danger">{batch.discrepancyCount}</p>
+                    </div>
+                    <div className="rounded-[10px] bg-mist p-3">
+                      <p className="text-xs text-ink-muted">Beklenen ödeme</p>
+                      <p className="mt-1 text-lg font-semibold text-ink">
+                        {expectedAmount === null ? "—" : formatSellerCurrency(expectedAmount, batch.currency)}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 border-t border-line pt-4">
+                    <p className="mb-3 text-sm font-semibold text-ink">Banka ekstresiyle doğrula</p>
+                    {batch.bankReconciliationStatus === "Matched" ? (
+                      <p className="text-sm text-ok">
+                        Banka referansı {batch.bankStatementReference} · {batch.bankStatementAmount === null ? "—" : formatSellerCurrency(batch.bankStatementAmount, batch.bankStatementCurrency ?? batch.currency)} · {batch.bankStatementDateUtc ? formatSellerDate(batch.bankStatementDateUtc) : "—"}
+                      </p>
+                    ) : (
+                      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+                        <input
+                          value={input.reference}
+                          onChange={(event) => setBankMatchInputs((current) => ({
+                            ...current,
+                            [batch.id]: { ...input, reference: event.target.value },
+                          }))}
+                          placeholder="Banka referansı"
+                          aria-label="Banka referansı"
+                          className="min-w-0 rounded-[10px] border border-line bg-paper px-2.5 py-2 text-sm text-ink placeholder:text-ink-faint focus:border-pine-500 focus:outline-none focus:ring-4 focus:ring-pine-500/10"
+                        />
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          value={input.amount}
+                          onChange={(event) => setBankMatchInputs((current) => ({
+                            ...current,
+                            [batch.id]: { ...input, amount: event.target.value },
+                          }))}
+                          placeholder="Tutar"
+                          aria-label="Banka tutarı"
+                          className="min-w-0 rounded-[10px] border border-line bg-paper px-2.5 py-2 text-sm text-ink placeholder:text-ink-faint focus:border-pine-500 focus:outline-none focus:ring-4 focus:ring-pine-500/10"
+                        />
+                        <input
+                          value={input.currency}
+                          onChange={(event) => setBankMatchInputs((current) => ({
+                            ...current,
+                            [batch.id]: { ...input, currency: event.target.value },
+                          }))}
+                          maxLength={3}
+                          aria-label="Banka para birimi"
+                          className="min-w-0 rounded-[10px] border border-line bg-paper px-2.5 py-2 text-sm uppercase text-ink placeholder:text-ink-faint focus:border-pine-500 focus:outline-none focus:ring-4 focus:ring-pine-500/10"
+                        />
+                        <input
+                          type="date"
+                          value={input.date}
+                          onChange={(event) => setBankMatchInputs((current) => ({
+                            ...current,
+                            [batch.id]: { ...input, date: event.target.value },
+                          }))}
+                          aria-label="Banka ekstresi tarihi"
+                          className="min-w-0 rounded-[10px] border border-line bg-paper px-2.5 py-2 text-sm text-ink focus:border-pine-500 focus:outline-none focus:ring-4 focus:ring-pine-500/10"
+                        />
+                        <Button
+                          size="sm"
+                          className="lg:w-fit"
+                          block
+                          disabled={bankMatchBusyId !== null || !batch.bankReferenceCode}
+                          loading={bankMatchBusyId === batch.id}
+                          onClick={() => void handleConfirmBankMatch(batch)}
+                        >
+                          Banka eşleşmesini doğrula
+                        </Button>
+                      </div>
+                    )}
+                    {!batch.bankReferenceCode && (
+                      <p className="mt-2 text-xs text-warn">
+                        Bu dosyanın özetinde banka referansı bulunmadığı için otomatik banka eşleşmesi açılamaz.
+                      </p>
+                    )}
+                  </div>
+
+                  {expandedSettlementBatchId === batch.id && (
+                    <div className="mt-4 border-t border-line pt-4">
+                      {settlementDetailLoadingId === batch.id ? (
+                        <LoadingState label="İşlem satırları yükleniyor…" />
+                      ) : !settlementDetails[batch.id] ? (
+                        <p className="py-4 text-sm text-ink-muted">Satır detayları alınamadı.</p>
+                      ) : (
+                        <div className="overflow-x-auto">
+                          <table className="min-w-full text-left text-xs">
+                            <thead className="bg-mist uppercase tracking-wide text-ink-muted">
+                              <tr>
+                                <th className="rounded-l-[10px] px-3 py-2 font-semibold">Satır</th>
+                                <th className="px-3 py-2 font-semibold">Tür</th>
+                                <th className="px-3 py-2 font-semibold">iyzico işlem ID</th>
+                                <th className="px-3 py-2 text-right font-semibold">Ödenen</th>
+                                <th className="px-3 py-2 text-right font-semibold">Komisyon</th>
+                                <th className="px-3 py-2 text-right font-semibold">Ödeme</th>
+                                <th className="px-3 py-2 font-semibold">Eşleşme</th>
+                                <th className="rounded-r-[10px] px-3 py-2 font-semibold">Açıklama</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-line">
+                              {settlementDetails[batch.id].lines.map((line) => (
+                                <tr key={line.id}>
+                                  <td className="px-3 py-2 tabular-nums text-ink-soft">{line.rowNumber}</td>
+                                  <td className="px-3 py-2 text-ink-soft">{line.transactionType}</td>
+                                  <td className="px-3 py-2 font-mono text-ink-soft">{line.paymentTransactionId ?? "—"}</td>
+                                  <td className="px-3 py-2 text-right tabular-nums text-ink-soft">
+                                    {line.paidPrice === null ? "—" : formatSellerCurrency(line.paidPrice, line.currency)}
+                                  </td>
+                                  <td className="px-3 py-2 text-right tabular-nums text-ink-soft">
+                                    {line.iyzicoCommissionFee === null ? "—" : formatSellerCurrency(line.iyzicoCommissionFee, line.currency)}
+                                  </td>
+                                  <td className="px-3 py-2 text-right tabular-nums text-ink-soft">
+                                    {line.settlementAmount === null ? "—" : formatSellerCurrency(line.settlementAmount, line.currency)}
+                                  </td>
+                                  <td className="px-3 py-2 text-ink-soft">{line.matchStatus}</td>
+                                  <td className="max-w-xs px-3 py-2 text-ink-muted">{line.matchNote ?? "—"}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
       </div>
-    </section>
+    </Card>
 
-    {/* B2B refund management */}
-    <section className="space-y-5 border border-gray-200 bg-white p-5 sm:p-6">
-      <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
-        <div>
-          <h2 className="text-lg font-semibold text-gray-950">B2B iade yönetimi</h2>
-          <p className="mt-1 text-sm text-gray-500">
-            Yalnızca iyzico tarafından doğrulanmış B2B sipariş ödemeleri için iade oluşturun ve önceki denemeleri izleyin.
-          </p>
-        </div>
-        <span className="text-xs text-gray-500">
-          {b2bRefundManagement?.refundHistory.length ?? 0} son iade kaydı
+    {/* B2C item-level refund management */}
+    <Card
+      title="B2C ürün bazlı iade yönetimi"
+      description="Her ürün için iyzico paymentTransactionId ve kalan iade bakiyesi üzerinden işlem yapın."
+      scale="panel"
+      actions={
+        <span className="text-xs text-ink-muted">
+          {b2cRefundManagement?.refundHistory.length ?? 0} son iade kaydı
         </span>
-      </div>
+      }
+    >
+      <div className="flex flex-col gap-5 p-5 sm:p-6">
+        {b2cRefundNotice && <Banner tone="ok">{b2cRefundNotice}</Banner>}
+        {b2cRefundError && <Banner tone="danger">{b2cRefundError}</Banner>}
 
-      {b2bRefundNotice && (
-        <div role="status" className="border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
-          {b2bRefundNotice}
-        </div>
-      )}
-      {b2bRefundError && (
-        <div role="alert" className="border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {b2bRefundError}
-        </div>
-      )}
-
-      <div>
-        <h3 className="mb-3 text-sm font-semibold text-gray-900">İade edilebilir B2B ödemeleri</h3>
-        {b2bRefundLoading ? (
-          <p className="py-6 text-sm text-gray-500">İade bakiyeleri yükleniyor...</p>
-        ) : !b2bRefundManagement || b2bRefundManagement.refundablePayments.length === 0 ? (
-          <p className="border border-dashed border-gray-200 px-4 py-8 text-center text-sm text-gray-500">
-            Şu anda iade edilebilir B2B ödeme bulunmuyor.
+        {b2cRefundLoading ? (
+          <LoadingState label="B2C iade bakiyeleri yükleniyor…" />
+        ) : !b2cRefundManagement || b2cRefundManagement.refundableItems.length === 0 ? (
+          <p className="rounded-[12px] border border-dashed border-line px-4 py-8 text-center text-sm text-ink-muted">
+            Şu anda iade edilebilir B2C ürün ödemesi bulunmuyor. Eski ödemelerde ürün işlem kimliği kayıtlı değilse iade burada açılmaz.
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200 text-left text-sm">
-              <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
+            <table className="min-w-full text-left text-sm">
+              <thead className="bg-mist text-[11px] uppercase tracking-wide text-ink-muted">
                 <tr>
-                  <th className="px-3 py-3 font-semibold">B2B sipariş</th>
+                  <th className="rounded-l-[10px] px-3 py-3 font-semibold">Sipariş / Ürün</th>
                   <th className="px-3 py-3 text-right font-semibold">Ödenen</th>
-                  <th className="px-3 py-3 text-right font-semibold">İade / bekleyen</th>
+                  <th className="px-3 py-3 text-right font-semibold">İade / Bekleyen</th>
                   <th className="px-3 py-3 text-right font-semibold">Kalan</th>
-                  <th className="px-3 py-3 font-semibold">Yeni iade tutarı</th>
-                  <th className="px-3 py-3 text-right font-semibold">İşlem</th>
+                  <th className="px-3 py-3 font-semibold">İade tutarı</th>
+                  <th className="rounded-r-[10px] px-3 py-3 text-right font-semibold">İşlem</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
-                {b2bRefundManagement.refundablePayments.map((payment) => (
-                  <tr key={payment.paymentId}>
+              <tbody className="divide-y divide-line">
+                {b2cRefundManagement.refundableItems.map((item) => (
+                  <tr key={item.providerTransactionId}>
                     <td className="px-3 py-3">
-                      <p className="font-medium text-gray-900">{payment.purchaseOrderId}</p>
-                      <p className="mt-1 text-xs text-gray-400">{formatSellerDate(payment.paymentCreatedAtUtc)}</p>
+                      <p className="font-medium text-ink">{item.orderId}</p>
+                      <p className="mt-1 text-xs text-ink-muted">Ürün: {item.itemId}</p>
+                      <p className="mt-1 text-[11px] text-ink-faint">{item.providerTransactionId}</p>
                     </td>
-                    <td className="px-3 py-3 text-right tabular-nums text-gray-700">
-                      {formatSellerCurrency(payment.originalAmount, payment.currency)}
+                    <td className="px-3 py-3 text-right tabular-nums text-ink-soft">
+                      {formatSellerCurrency(item.originalPaidAmount, item.currency)}
                     </td>
-                    <td className="px-3 py-3 text-right tabular-nums text-gray-600">
-                      {formatSellerCurrency(payment.reservedOrRefundedAmount, payment.currency)}
+                    <td className="px-3 py-3 text-right tabular-nums text-ink-muted">
+                      {formatSellerCurrency(item.reservedOrRefundedAmount, item.currency)}
                     </td>
-                    <td className="px-3 py-3 text-right font-semibold tabular-nums text-gray-950">
-                      {formatSellerCurrency(payment.refundableAmount, payment.currency)}
+                    <td className="px-3 py-3 text-right font-semibold tabular-nums text-ink">
+                      {formatSellerCurrency(item.refundableAmount, item.currency)}
                     </td>
                     <td className="px-3 py-3">
                       <input
                         type="number"
                         min="0.01"
-                        max={payment.refundableAmount}
+                        max={item.refundableAmount}
                         step="0.01"
-                        value={refundAmounts[payment.purchaseOrderId] ?? payment.refundableAmount.toFixed(2)}
-                        onChange={(event) => setRefundAmounts((current) => ({
+                        value={b2cRefundAmounts[item.providerTransactionId] ?? item.refundableAmount.toFixed(2)}
+                        onChange={(event) => setB2cRefundAmounts((current) => ({
                           ...current,
-                          [payment.purchaseOrderId]: event.target.value,
+                          [item.providerTransactionId]: event.target.value,
                         }))}
-                        className="w-32 border border-gray-300 px-2 py-2 text-right tabular-nums outline-none focus:border-green-600"
-                        aria-label={`İade tutarı ${payment.purchaseOrderId}`}
+                        className="w-32 rounded-[10px] border border-line bg-paper px-2 py-2 text-right tabular-nums text-ink focus:border-pine-500 focus:outline-none focus:ring-4 focus:ring-pine-500/10"
+                        aria-label={`B2C iade tutarı ${item.orderId} ${item.itemId}`}
                       />
                     </td>
                     <td className="px-3 py-3 text-right">
-                      <button
-                        type="button"
-                        disabled={refundBusyId !== null}
-                        onClick={() => void handleCreateB2BRefund(payment)}
-                        className="border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
+                      <Button
+                        size="sm"
+                        variant="danger"
+                        disabled={b2cRefundBusyId !== null}
+                        loading={b2cRefundBusyId === item.providerTransactionId}
+                        onClick={() => void handleCreateB2CRefund(item)}
                       >
-                        {refundBusyId === payment.purchaseOrderId ? "İşleniyor..." : "İade et"}
-                      </button>
+                        Ürünü iade et
+                      </Button>
                     </td>
                   </tr>
                 ))}
@@ -1389,162 +1270,267 @@ return (
             </table>
           </div>
         )}
-      </div>
 
-      <div>
-        <h3 className="mb-3 text-sm font-semibold text-gray-900">İade geçmişi</h3>
-        {b2bRefundLoading ? (
-          <p className="py-4 text-sm text-gray-500">İade geçmişi yükleniyor...</p>
-        ) : !b2bRefundManagement || b2bRefundManagement.refundHistory.length === 0 ? (
-          <p className="py-4 text-sm text-gray-500">Henüz B2B iade denemesi bulunmuyor.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200 text-left text-sm">
-              <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
-                <tr>
-                  <th className="px-3 py-3 font-semibold">Sipariş</th>
-                  <th className="px-3 py-3 text-right font-semibold">Tutar</th>
-                  <th className="px-3 py-3 font-semibold">Durum</th>
-                  <th className="px-3 py-3 font-semibold">İşlem zamanı</th>
-                  <th className="px-3 py-3 font-semibold">iyzico referansı</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {b2bRefundManagement.refundHistory.map((refund) => {
-                  const statusStyle =
-                    refund.status === "Succeeded"
-                      ? "border-green-200 bg-green-50 text-green-700"
-                      : refund.status === "Pending"
-                        ? "border-amber-200 bg-amber-50 text-amber-700"
-                        : "border-red-200 bg-red-50 text-red-700";
-                  const statusLabel =
-                    refund.status === "Succeeded"
-                      ? "Başarılı"
-                      : refund.status === "Pending"
-                        ? "Beklemede"
-                        : refund.status === "Failed"
-                          ? "Başarısız"
-                          : refund.status;
-
-                  return (
+        <div>
+          <h3 className="mb-3 text-sm font-semibold text-ink">B2C iade geçmişi</h3>
+          {b2cRefundLoading ? (
+            <LoadingState label="İade geçmişi yükleniyor…" />
+          ) : !b2cRefundManagement || b2cRefundManagement.refundHistory.length === 0 ? (
+            <p className="py-4 text-sm text-ink-muted">Henüz B2C iade denemesi bulunmuyor.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="min-w-full text-left text-sm">
+                <thead className="bg-mist text-[11px] uppercase tracking-wide text-ink-muted">
+                  <tr>
+                    <th className="rounded-l-[10px] px-3 py-3 font-semibold">Sipariş / İşlem</th>
+                    <th className="px-3 py-3 text-right font-semibold">Tutar</th>
+                    <th className="px-3 py-3 font-semibold">Durum</th>
+                    <th className="px-3 py-3 font-semibold">iyzico referansı</th>
+                    <th className="rounded-r-[10px] px-3 py-3 font-semibold">Tarih</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {b2cRefundManagement.refundHistory.map((refund) => (
                     <tr key={refund.refundId}>
-                      <td className="px-3 py-3 font-medium text-gray-800">{refund.purchaseOrderId}</td>
-                      <td className="px-3 py-3 text-right tabular-nums text-gray-700">
+                      <td className="px-3 py-3">
+                        <p className="font-medium text-ink">{refund.orderId}</p>
+                        <p className="mt-1 text-xs text-ink-faint">{refund.providerTransactionId ?? "İşlem kimliği yok"}</p>
+                      </td>
+                      <td className="px-3 py-3 text-right tabular-nums text-ink-soft">
                         {formatSellerCurrency(refund.amount, refund.currency)}
                       </td>
-                      <td className="px-3 py-3">
-                        <span className={`inline-flex border px-2 py-1 text-xs font-semibold ${statusStyle}`}>
-                          {statusLabel}
-                        </span>
-                        {refund.errorCode && (
-                          <p className="mt-1 text-xs text-red-600">{refund.errorCode}</p>
-                        )}
-                      </td>
-                      <td className="px-3 py-3 text-gray-600">{formatSellerDate(refund.createdAtUtc)}</td>
-                      <td className="px-3 py-3 text-xs text-gray-500">{refund.providerReference ?? "—"}</td>
+                      <td className="px-3 py-3 text-ink-soft">{refund.status}</td>
+                      <td className="px-3 py-3 text-xs text-ink-muted">{refund.providerReference ?? refund.errorCode ?? "—"}</td>
+                      <td className="px-3 py-3 text-ink-muted">{formatSellerDate(refund.createdAtUtc)}</td>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
       </div>
+    </Card>
 
-      <p className="text-xs leading-5 text-amber-700">
-        Bu ekran şu anda B2B sipariş iadelerini yönetir. B2C ürün bazlı iadeler ve Pazora Pro abonelik iadeleri bu akışta etkin değildir.
-        Bekleyen iadeler bakiyeyi rezerve eder; sonuç netleşmeden aynı işlemi yeni bir anahtarla tekrar göndermeyin.
-      </p>
-    </section>
+    {/* B2B refund management */}
+    <Card
+      title="B2B iade yönetimi"
+      description="Yalnızca iyzico tarafından doğrulanmış B2B sipariş ödemeleri için iade oluşturun ve önceki denemeleri izleyin."
+      scale="panel"
+      actions={
+        <span className="text-xs text-ink-muted">
+          {b2bRefundManagement?.refundHistory.length ?? 0} son iade kaydı
+        </span>
+      }
+    >
+      <div className="flex flex-col gap-5 p-5 sm:p-6">
+        {b2bRefundNotice && <Banner tone="ok">{b2bRefundNotice}</Banner>}
+        {b2bRefundError && <Banner tone="danger">{b2bRefundError}</Banner>}
+
+        <div>
+          <h3 className="mb-3 text-sm font-semibold text-ink">İade edilebilir B2B ödemeleri</h3>
+          {b2bRefundLoading ? (
+            <LoadingState label="İade bakiyeleri yükleniyor..." />
+          ) : !b2bRefundManagement || b2bRefundManagement.refundablePayments.length === 0 ? (
+            <p className="rounded-[12px] border border-dashed border-line px-4 py-8 text-center text-sm text-ink-muted">
+              Şu anda iade edilebilir B2B ödeme bulunmuyor.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="min-w-full text-left text-sm">
+                <thead className="bg-mist text-[11px] uppercase tracking-wide text-ink-muted">
+                  <tr>
+                    <th className="rounded-l-[10px] px-3 py-3 font-semibold">B2B sipariş</th>
+                    <th className="px-3 py-3 text-right font-semibold">Ödenen</th>
+                    <th className="px-3 py-3 text-right font-semibold">İade / bekleyen</th>
+                    <th className="px-3 py-3 text-right font-semibold">Kalan</th>
+                    <th className="px-3 py-3 font-semibold">Yeni iade tutarı</th>
+                    <th className="rounded-r-[10px] px-3 py-3 text-right font-semibold">İşlem</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {b2bRefundManagement.refundablePayments.map((payment) => (
+                    <tr key={payment.paymentId}>
+                      <td className="px-3 py-3">
+                        <p className="font-medium text-ink">{payment.purchaseOrderId}</p>
+                        <p className="mt-1 text-xs text-ink-faint">{formatSellerDate(payment.paymentCreatedAtUtc)}</p>
+                      </td>
+                      <td className="px-3 py-3 text-right tabular-nums text-ink-soft">
+                        {formatSellerCurrency(payment.originalAmount, payment.currency)}
+                      </td>
+                      <td className="px-3 py-3 text-right tabular-nums text-ink-muted">
+                        {formatSellerCurrency(payment.reservedOrRefundedAmount, payment.currency)}
+                      </td>
+                      <td className="px-3 py-3 text-right font-semibold tabular-nums text-ink">
+                        {formatSellerCurrency(payment.refundableAmount, payment.currency)}
+                      </td>
+                      <td className="px-3 py-3">
+                        <input
+                          type="number"
+                          min="0.01"
+                          max={payment.refundableAmount}
+                          step="0.01"
+                          value={refundAmounts[payment.purchaseOrderId] ?? payment.refundableAmount.toFixed(2)}
+                          onChange={(event) => setRefundAmounts((current) => ({
+                            ...current,
+                            [payment.purchaseOrderId]: event.target.value,
+                          }))}
+                          className="w-32 rounded-[10px] border border-line bg-paper px-2 py-2 text-right tabular-nums text-ink focus:border-pine-500 focus:outline-none focus:ring-4 focus:ring-pine-500/10"
+                          aria-label={`İade tutarı ${payment.purchaseOrderId}`}
+                        />
+                      </td>
+                      <td className="px-3 py-3 text-right">
+                        <Button
+                          size="sm"
+                          variant="danger"
+                          disabled={refundBusyId !== null}
+                          loading={refundBusyId === payment.purchaseOrderId}
+                          onClick={() => void handleCreateB2BRefund(payment)}
+                        >
+                          İade et
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        <div>
+          <h3 className="mb-3 text-sm font-semibold text-ink">İade geçmişi</h3>
+          {b2bRefundLoading ? (
+            <LoadingState label="İade geçmişi yükleniyor..." />
+          ) : !b2bRefundManagement || b2bRefundManagement.refundHistory.length === 0 ? (
+            <p className="py-4 text-sm text-ink-muted">Henüz B2B iade denemesi bulunmuyor.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="min-w-full text-left text-sm">
+                <thead className="bg-mist text-[11px] uppercase tracking-wide text-ink-muted">
+                  <tr>
+                    <th className="rounded-l-[10px] px-3 py-3 font-semibold">Sipariş</th>
+                    <th className="px-3 py-3 text-right font-semibold">Tutar</th>
+                    <th className="px-3 py-3 font-semibold">Durum</th>
+                    <th className="px-3 py-3 font-semibold">İşlem zamanı</th>
+                    <th className="rounded-r-[10px] px-3 py-3 font-semibold">iyzico referansı</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {b2bRefundManagement.refundHistory.map((refund) => {
+                    const statusClass =
+                      refund.status === "Succeeded"
+                        ? "bg-ok-soft text-ok"
+                        : refund.status === "Pending"
+                          ? "bg-warn-soft text-warn"
+                          : "bg-danger-soft text-danger";
+                    const statusLabel =
+                      refund.status === "Succeeded"
+                        ? "Başarılı"
+                        : refund.status === "Pending"
+                          ? "Beklemede"
+                          : refund.status === "Failed"
+                            ? "Başarısız"
+                            : refund.status;
+
+                    return (
+                      <tr key={refund.refundId}>
+                        <td className="px-3 py-3 font-medium text-ink-soft">{refund.purchaseOrderId}</td>
+                        <td className="px-3 py-3 text-right tabular-nums text-ink-soft">
+                          {formatSellerCurrency(refund.amount, refund.currency)}
+                        </td>
+                        <td className="px-3 py-3">
+                          <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass}`}>
+                            {statusLabel}
+                          </span>
+                          {refund.errorCode && (
+                            <p className="mt-1 text-xs text-danger">{refund.errorCode}</p>
+                          )}
+                        </td>
+                        <td className="px-3 py-3 text-ink-muted">{formatSellerDate(refund.createdAtUtc)}</td>
+                        <td className="px-3 py-3 text-xs text-ink-muted">{refund.providerReference ?? "—"}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        <Banner tone="warn">
+          Bu ekran şu anda B2B sipariş iadelerini yönetir. B2C ürün bazlı iadeler ve Pazora Pro abonelik iadeleri bu akışta etkin değildir.
+          Bekleyen iadeler bakiyeyi rezerve eder; sonuç netleşmeden aynı işlemi yeni bir anahtarla tekrar göndermeyin.
+        </Banner>
+      </div>
+    </Card>
 
     {/* Loading */}
-    {loading && (
-      <div className="flex items-center gap-3 border border-gray-200 bg-white px-5 py-4 text-sm text-gray-500">
-        <span className="h-4 w-4 animate-spin rounded-full border-2 border-green-700 border-t-transparent" />
-        Yönetim verileri yükleniyor...
-      </div>
-    )}
+    {loading && <LoadingState label="Yönetim verileri yükleniyor..." />}
 
     {/* Error */}
     {error && (
-      <div
-        role="alert"
-        className="flex items-start gap-3 border border-red-200 bg-red-50 p-4 text-sm text-red-700"
-      >
-        <AlertCircle size={19} className="mt-0.5 shrink-0" />
-        <div>
-          <p className="font-semibold">Veriler yüklenemedi</p>
-          <p className="mt-1">{error}</p>
-        </div>
-      </div>
+      <Banner tone="danger">
+        <span className="flex items-start gap-2.5">
+          <AlertCircle size={17} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <span>
+            <span className="font-bold">Veriler yüklenemedi</span>
+            <span className="mt-1 block font-normal">{error}</span>
+          </span>
+        </span>
+      </Banner>
     )}
 
     {/* Platform metrics */}
     <AdminPlatformMetrics stats={stats} loading={loading} />
 
-  {/* Pazora Pro — Subscription Management */}
-<section className="border border-gray-200 bg-white">
-  <div className="flex flex-col justify-between gap-4 border-b border-gray-200 p-5 sm:flex-row sm:items-center sm:p-6">
-    <div className="flex items-start gap-3">
-      <div className="flex h-11 w-11 shrink-0 items-center justify-center bg-green-50 text-green-700">
-        <CreditCard size={21} />
+    {/* Pazora Pro — Subscription Management */}
+    <Card
+      title="Pazora Pro — Abonelik Yönetimi"
+      description="Mağaza planlarını, fiyatlandırmayı ve abonelik durumlarını yönetin."
+      scale="panel"
+      actions={
+        <Button
+          type="button"
+          icon={<Plus size={16} />}
+          disabled={sellerPlansLoading}
+          onClick={() => { setCreateSellerPlanError(null); setShowCreateSellerPlan(true); }}
+        >
+          Yeni Plan Oluştur
+        </Button>
+      }
+    >
+      <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-3 sm:p-6">
+        {sellerPlansLoading ? (
+          <LoadingState className="col-span-full" label="Planlar yükleniyor..." />
+        ) : sellerPlansError ? (
+          <Banner tone="danger" className="col-span-full">{sellerPlansError}</Banner>
+        ) : sellerPlans.length === 0 ? (
+          <p className="col-span-full rounded-[12px] border border-dashed border-line p-5 text-center text-sm text-ink-muted">
+            Henüz tanımlanmış bir abonelik planı bulunmuyor.
+          </p>
+        ) : (
+          sellerPlans.map((plan, index) => (
+            <SellerPlanCard
+              key={plan.id}
+              plan={plan}
+              index={index}
+              formatCurrency={formatSellerCurrency}
+              onEdit={handleEditSellerPlan}
+            />
+          ))
+        )}
       </div>
 
-      <div>
-        <h2 className="font-semibold text-gray-950">
-          Pazora Pro — Abonelik Yönetimi
-        </h2>
-        <p className="mt-1 text-sm text-gray-500">
-          Mağaza planlarını, fiyatlandırmayı ve abonelik durumlarını yönetin.
+      <div className="flex items-start gap-3 border-t border-line bg-pine-50/50 px-5 py-4 sm:px-6">
+        <Info size={17} className="mt-0.5 shrink-0 text-pine-700" aria-hidden="true" />
+        <p className="text-sm leading-6 text-ink-soft">
+          Plan bilgileri ve fiyatlar sunucudan yüklenmektedir.
+          Ücretli özellikler yalnızca sunucu tarafında doğrulanmış
+          ödeme sonrasında etkinleştirilir.
         </p>
       </div>
-    </div>
-
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="w-fit border border-green-200 bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-800">Plan yönetimi</span>
-      <button type="button" onClick={() => { setCreateSellerPlanError(null); setShowCreateSellerPlan(true); }} disabled={sellerPlansLoading} className="inline-flex items-center justify-center gap-2 rounded-xl bg-green-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50">
-        <Plus size={16} /> Yeni Plan Oluştur
-      </button>
-    </div>
-  </div>
-
-  <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-3 sm:p-6">
-    {sellerPlansLoading ? (
-      <div className="col-span-full py-10 text-center text-sm text-gray-500">
-        Planlar yükleniyor...
-      </div>
-    ) : sellerPlansError ? (
-      <div className="col-span-full border border-red-200 bg-red-50 p-5 text-center text-sm text-red-700">
-        {sellerPlansError}
-      </div>
-    ) : sellerPlans.length === 0 ? (
-      <div className="col-span-full border border-gray-200 bg-gray-50 p-5 text-center text-sm text-gray-500">
-        Henüz tanımlanmış bir abonelik planı bulunmuyor.
-      </div>
-    ) : (
-      sellerPlans.map((plan, index) => (
-        <SellerPlanCard
-          key={plan.id}
-          plan={plan}
-          index={index}
-          formatCurrency={formatSellerCurrency}
-          onEdit={handleEditSellerPlan}
-        />
-      ))
-    )}
-  </div>
-
-  <div className="border-t border-gray-100 bg-green-50/50 p-5 sm:px-6">
-    <div className="flex items-start gap-3">
-      <Info size={18} className="mt-0.5 shrink-0 text-green-700" />
-      <p className="text-sm leading-6 text-gray-600">
-        Plan bilgileri ve fiyatlar sunucudan yüklenmektedir.
-        Ücretli özellikler yalnızca sunucu tarafında doğrulanmış
-        ödeme sonrasında etkinleştirilir.
-      </p>
-    </div>
-  </div>
-</section>
+    </Card>
 
 {showCreateSellerPlan && (
   <SellerPlanCreateModal
@@ -1569,178 +1555,166 @@ return (
     onActiveChange={(isActive) => setSellerPlanForm((current) => ({ ...current, isActive }))}
   />
 )}
-<section className="mt-6 border border-gray-200 bg-white">
-  <div className="flex flex-col justify-between gap-3 border-b border-gray-200 p-5 sm:flex-row sm:items-center sm:px-6">
-    <div>
-      <h2 className="font-semibold text-gray-950">
-        Mağaza Abonelikleri
-      </h2>
-      <p className="mt-1 text-sm text-gray-500">
-        Mağaza planlarını ve abonelik durumlarını takip edin.
-      </p>
-    </div>
 
-    <span className="w-fit border border-green-200 bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-800">
-      API bağlantısı aktif
-    </span>
-  </div>
+    {/* Store subscriptions */}
+    <Card
+      title="Mağaza Abonelikleri"
+      description="Mağaza planlarını ve abonelik durumlarını takip edin."
+      scale="panel"
+      actions={
+        <span className="rounded-full bg-pine-50 px-3 py-1.5 text-xs font-semibold text-pine-700">
+          API bağlantısı aktif
+        </span>
+      }
+    >
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-180 text-left text-sm">
+          <thead className="bg-mist text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+            <tr>
+              <th className="px-6 py-4 font-semibold">Mağaza</th>
+              <th className="px-6 py-4 font-semibold">Abonelik Planı</th>
+              <th className="px-6 py-4 font-semibold">Durum</th>
+              <th className="px-6 py-4 font-semibold">Bitiş Tarihi</th>
+              <th className="px-6 py-4 font-semibold">Başlangıç Tarihi</th>
+            </tr>
+          </thead>
 
-  <div className="overflow-x-auto">
-    <table className="w-full min-w-180 text-left text-sm">
-      <thead className="bg-green-50/70 text-xs font-semibold uppercase tracking-wide text-green-900">
-        <tr>
-          <th className="px-6 py-4">Mağaza</th>
-          <th className="px-6 py-4">Abonelik Planı</th>
-          <th className="px-6 py-4">Durum</th>
-          <th className="px-6 py-4">Bitiş Tarihi</th>
-          <th className="px-6 py-4">Başlangıç Tarihi</th>
-        </tr>
-      </thead>
-
-      <tbody className="divide-y divide-gray-100">
-        {sellerPlansLoading ? (
-          <tr>
-            <td colSpan={5} className="px-6 py-12 text-center text-sm text-gray-500">
-              Abonelikler yükleniyor...
-            </td>
-          </tr>
-        ) : sellerPlansError ? (
-          <tr>
-            <td colSpan={5} className="px-6 py-12 text-center text-sm text-red-600">
-              Abonelik verileri yüklenemedi.
-            </td>
-          </tr>
-        ) : sellerSubscriptions.length === 0 ? (
-          <tr>
-            <td colSpan={5} className="px-6 py-12 text-center">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center bg-green-50 text-green-700">
-                <Store size={22} />
-              </div>
-
-              <p className="mt-4 font-medium text-gray-900">
-                Henüz mağaza aboneliği bulunmuyor
-              </p>
-
-              <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-gray-500">
-                Yeni mağaza abonelikleri oluşturulduğunda mağaza,
-                plan, durum ve tarih bilgileri burada gösterilecektir.
-              </p>
-            </td>
-          </tr>
-        ) : (
-          sellerSubscriptions.map((subscription) => {
-            const status = subscription.status.toLowerCase();
-
-            const statusStyle =
-              status === "active"
-                ? "border-green-200 bg-green-50 text-green-700"
-                : status === "pending"
-                  ? "border-amber-200 bg-amber-50 text-amber-700"
-                  : status === "failed"
-                    ? "border-red-200 bg-red-50 text-red-700"
-                    : "border-gray-200 bg-gray-50 text-gray-600";
-
-            return (
-              <tr
-                key={subscription.id}
-                className="transition-colors hover:bg-gray-50/70"
-              >
-                <td className="px-6 py-4">
-                  <div className="font-medium text-gray-900">
-                    {subscription.businessName}
-                  </div>
-                  <div className="mt-1 text-xs text-gray-400">
-                    {subscription.businessId}
-                  </div>
-                </td>
-
-                <td className="px-6 py-4">
-                  <div className="font-medium text-gray-800">
-                    {subscription.planName}
-                  </div>
-                  <div className="mt-1 text-xs text-gray-500">
-                    {formatSellerCurrency(
-                      subscription.planPrice,
-                      subscription.currency
-                    )}
-                  </div>
-                </td>
-
-                <td className="px-6 py-4">
-                  <span
-                    className={`inline-flex border px-2.5 py-1 text-xs font-semibold ${statusStyle}`}
-                  >
-                    {getSellerSubscriptionStatus(subscription.status)}
-                  </span>
-                </td>
-
-                <td className="px-6 py-4 text-gray-600">
-                  {formatSellerDate(subscription.expiresAt)}
-                </td>
-
-                <td className="px-6 py-4 text-gray-600">
-                  {formatSellerDate(subscription.startedAt)}
+          <tbody className="divide-y divide-line">
+            {sellerPlansLoading ? (
+              <tr>
+                <td colSpan={5} className="px-6 py-12 text-center text-sm text-ink-muted">
+                  Abonelikler yükleniyor...
                 </td>
               </tr>
-            );
-          })
-        )}
-      </tbody>
-    </table>
-  </div>
+            ) : sellerPlansError ? (
+              <tr>
+                <td colSpan={5} className="px-6 py-12 text-center text-sm text-danger">
+                  Abonelik verileri yüklenemedi.
+                </td>
+              </tr>
+            ) : sellerSubscriptions.length === 0 ? (
+              <tr>
+                <td colSpan={5} className="px-6 py-12 text-center">
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-[12px] bg-pine-50 text-pine-700">
+                    <Store size={22} aria-hidden="true" />
+                  </div>
 
-  <div className="flex items-center justify-between border-t border-gray-100 bg-gray-50/60 px-5 py-3 sm:px-6">
-    <p className="text-xs text-gray-500">
-      Toplam abonelik: {sellerSubscriptions.length}
-    </p>
+                  <p className="mt-4 font-semibold text-ink">
+                    Henüz mağaza aboneliği bulunmuyor
+                  </p>
 
-    <p className="text-xs text-gray-500">
-      Gerçek zamanlı API verileri
-    </p>
-  </div>
-</section>
+                  <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-ink-muted">
+                    Yeni mağaza abonelikleri oluşturulduğunda mağaza,
+                    plan, durum ve tarih bilgileri burada gösterilecektir.
+                  </p>
+                </td>
+              </tr>
+            ) : (
+              sellerSubscriptions.map((subscription) => {
+                const status = subscription.status.toLowerCase();
 
+                const statusClass =
+                  status === "active"
+                    ? "bg-ok-soft text-ok"
+                    : status === "pending"
+                      ? "bg-warn-soft text-warn"
+                      : status === "failed"
+                        ? "bg-danger-soft text-danger"
+                        : "bg-mist-deep text-ink-muted";
+
+                return (
+                  <tr
+                    key={subscription.id}
+                    className="transition-colors hover:bg-mist/60"
+                  >
+                    <td className="px-6 py-4">
+                      <div className="font-medium text-ink">
+                        {subscription.businessName}
+                      </div>
+                      <div className="mt-1 text-xs text-ink-faint">
+                        {subscription.businessId}
+                      </div>
+                    </td>
+
+                    <td className="px-6 py-4">
+                      <div className="font-medium text-ink-soft">
+                        {subscription.planName}
+                      </div>
+                      <div className="mt-1 text-xs text-ink-muted">
+                        {formatSellerCurrency(
+                          subscription.planPrice,
+                          subscription.currency
+                        )}
+                      </div>
+                    </td>
+
+                    <td className="px-6 py-4">
+                      <span
+                        className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass}`}
+                      >
+                        {getSellerSubscriptionStatus(subscription.status)}
+                      </span>
+                    </td>
+
+                    <td className="px-6 py-4 text-ink-muted">
+                      {formatSellerDate(subscription.expiresAt)}
+                    </td>
+
+                    <td className="px-6 py-4 text-ink-muted">
+                      {formatSellerDate(subscription.startedAt)}
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="flex items-center justify-between border-t border-line bg-mist/60 px-5 py-3 sm:px-6">
+        <p className="text-xs text-ink-muted">
+          Toplam abonelik: {sellerSubscriptions.length}
+        </p>
+
+        <p className="text-xs text-ink-muted">
+          Gerçek zamanlı API verileri
+        </p>
+      </div>
+    </Card>
 
     {/* Operations and inventory */}
     <section className="grid grid-cols-1 gap-5 xl:grid-cols-[1.2fr_0.8fr]">
-      <div className="min-w-0 border border-gray-200 bg-white">
-        <div className="flex items-center justify-between gap-3 border-b border-gray-200 p-5 sm:px-6">
-          <div>
-            <h2 className="font-semibold text-gray-950">
-              Operasyon özeti
-            </h2>
-            <p className="mt-1 text-sm text-gray-500">
-              Sipariş ve teslimat durumu
-            </p>
-          </div>
-          <ShoppingBag size={21} className="text-green-700" />
-        </div>
-
+      <Card
+        title="Operasyon özeti"
+        description="Sipariş ve teslimat durumu"
+        scale="panel"
+        actions={<ShoppingBag size={19} className="text-pine-700" aria-hidden="true" />}
+      >
         <div className="grid grid-cols-1 sm:grid-cols-2">
           {[
             {
               label: "İşleme alınan siparişler",
               value: dashboard?.processingOrders ?? 0,
               icon: Clock3,
-              color: "text-blue-700",
+              iconClass: "text-info",
             },
             {
               label: "Teslim edilen siparişler",
               value: dashboard?.deliveredOrders ?? 0,
               icon: CheckCircle2,
-              color: "text-green-700",
+              iconClass: "text-ok",
             },
             {
               label: "Kargoya verilen siparişler",
               value: dashboard?.shippedOrders ?? 0,
               icon: Truck,
-              color: "text-gray-600",
+              iconClass: "text-ink-muted",
             },
             {
               label: "Ödeme bekleyen siparişler",
               value: dashboard?.pendingPaymentOrders ?? 0,
               icon: CreditCard,
-              color: "text-orange-700",
+              iconClass: "text-warn",
             },
           ].map((item) => {
             const Icon = item.icon;
@@ -1748,65 +1722,58 @@ return (
             return (
               <div
                 key={item.label}
-                className="border-b border-gray-100 p-5 last:border-b-0 sm:p-6 odd:sm:border-r nth-[n+3]:sm:border-b-0"
+                className="border-b border-line p-5 last:border-b-0 sm:p-6 odd:sm:border-r nth-[n+3]:sm:border-b-0"
               >
-                <div className="flex items-center gap-2 text-sm text-gray-500">
-                  <Icon size={16} className={item.color} />
+                <div className="flex items-center gap-2 text-sm text-ink-muted">
+                  <Icon size={16} className={item.iconClass} aria-hidden="true" />
                   {item.label}
                 </div>
-                <p className="mt-4 text-2xl font-semibold tabular-nums text-gray-950">
-                  {loading ? "—" : item.value.toLocaleString("tr-TR")}
+                <p className="mt-4 text-2xl font-bold tabular-nums text-ink">
+                  {loading ? "—" : formatCount(item.value)}
                 </p>
               </div>
             );
           })}
         </div>
-      </div>
+      </Card>
 
-      <div className="min-w-0 border border-gray-200 bg-white">
-        <div className="flex items-center justify-between gap-3 border-b border-gray-200 p-5 sm:px-6">
-          <div>
-            <h2 className="font-semibold text-gray-950">
-              Stok durumu
-            </h2>
-            <p className="mt-1 text-sm text-gray-500">
-              Ürün envanteri göstergeleri
-            </p>
-          </div>
-          <Boxes size={21} className="text-green-700" />
-        </div>
-
-        <div className="space-y-6 p-5 sm:p-6">
+      <Card
+        title="Stok durumu"
+        description="Ürün envanteri göstergeleri"
+        scale="panel"
+        actions={<Boxes size={19} className="text-pine-700" aria-hidden="true" />}
+      >
+        <div className="flex flex-col gap-6 p-5 sm:p-6">
           {[
             {
               label: "Aktif ürünler",
               value: dashboard?.activeProducts ?? 0,
-              color: "bg-green-700",
-              text: "text-gray-950",
+              bar: "bg-pine-600",
+              text: "text-ink",
             },
             {
               label: "Düşük stoklu ürünler",
               value: dashboard?.lowStockProducts ?? 0,
-              color: "bg-orange-500",
-              text: "text-orange-700",
+              bar: "bg-sand-500",
+              text: "text-warn",
             },
             {
               label: "Stokta olmayan ürünler",
               value: dashboard?.outOfStockProducts ?? 0,
-              color: "bg-red-500",
-              text: "text-red-700",
+              bar: "bg-danger",
+              text: "text-danger",
             },
           ].map((item) => (
             <div key={item.label}>
               <div className="flex items-center justify-between gap-3">
-                <span className="text-sm text-gray-600">{item.label}</span>
+                <span className="text-sm text-ink-soft">{item.label}</span>
                 <span className={`font-semibold tabular-nums ${item.text}`}>
-                  {loading ? "—" : item.value.toLocaleString("tr-TR")}
+                  {loading ? "—" : formatCount(item.value)}
                 </span>
               </div>
-              <div className="mt-3 h-1.5 bg-gray-100">
+              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-mist-deep">
                 <div
-                  className={`h-full ${item.color}`}
+                  className={`h-full rounded-full ${item.bar}`}
                   style={{
                     width:
                       loading
@@ -1820,43 +1787,38 @@ return (
             </div>
           ))}
 
-          <div className="border-t border-gray-100 pt-5">
+          <div className="border-t border-line pt-5">
             <div className="flex items-start gap-3">
-              <Store size={19} className="mt-0.5 text-green-700" />
+              <Store size={18} className="mt-0.5 text-pine-700" aria-hidden="true" />
               <div>
-                <p className="text-sm font-medium text-gray-900">
+                <p className="text-sm font-medium text-ink">
                   Aktif mağazalar
                 </p>
-                <p className="mt-1 text-sm leading-5 text-gray-500">
+                <p className="mt-1 text-sm leading-5 text-ink-muted">
                   {loading
                     ? "Mağaza verileri yükleniyor..."
-                    : `${(dashboard?.activeBusinesses ?? 0).toLocaleString("tr-TR")} mağaza platformda hizmet veriyor.`}
+                    : `${formatCount(dashboard?.activeBusinesses ?? 0)} mağaza platformda hizmet veriyor.`}
                 </p>
               </div>
             </div>
           </div>
         </div>
-      </div>
+      </Card>
     </section>
 
     {/* Payment performance */}
-    <section className="border border-gray-200 bg-white">
-      <div className="flex flex-col justify-between gap-3 border-b border-gray-200 p-5 sm:flex-row sm:items-center sm:px-6">
-        <div>
-          <h2 className="font-semibold text-gray-950">
-            Ödeme performansı
-          </h2>
-          <p className="mt-1 text-sm text-gray-500">
-            Mevcut sipariş ödeme göstergeleri
-          </p>
-        </div>
-        <div className="flex items-center gap-2 text-sm font-medium text-green-700">
-          <CreditCard size={17} />
+    <Card
+      title="Ödeme performansı"
+      description="Mevcut sipariş ödeme göstergeleri"
+      scale="panel"
+      actions={
+        <span className="flex items-center gap-2 text-sm font-medium text-pine-700">
+          <CreditCard size={16} aria-hidden="true" />
           Finansal görünüm
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-3 sm:divide-x sm:divide-gray-100">
+        </span>
+      }
+    >
+      <div className="grid grid-cols-1 sm:grid-cols-3 sm:divide-x sm:divide-line">
         {[
           {
             label: "Başarılı ödemeler",
@@ -1877,249 +1839,233 @@ return (
           const Icon = item.icon;
 
           return (
-            <div key={item.label} className="border-b border-gray-100 p-5 last:border-b-0 sm:border-b-0 sm:px-6 sm:py-6">
-              <div className="flex items-center gap-2 text-sm text-gray-500">
-                <Icon size={16} className="text-green-700" />
+            <div key={item.label} className="border-b border-line p-5 last:border-b-0 sm:border-b-0 sm:px-6 sm:py-6">
+              <div className="flex items-center gap-2 text-sm text-ink-muted">
+                <Icon size={16} className="text-pine-700" aria-hidden="true" />
                 {item.label}
               </div>
-              <p className="mt-4 text-2xl font-semibold tabular-nums text-gray-950">
-                {loading ? "—" : item.value.toLocaleString("tr-TR")}
+              <p className="mt-4 text-2xl font-bold tabular-nums text-ink">
+                {loading ? "—" : formatCount(item.value)}
               </p>
             </div>
           );
         })}
       </div>
 
-      <div className="border-t border-gray-100 bg-gray-50/70 px-5 py-3 sm:px-6">
-        <p className="text-xs leading-5 text-gray-500">
+      <div className="border-t border-line bg-mist/60 px-5 py-3 sm:px-6">
+        <p className="text-xs leading-5 text-ink-muted">
           Bu göstergeler mevcut yönetim API'sinden gelir. Pazora Pro
           abonelik gelirleri ve abonelik durumları ayrı bir API ile
           yönetilecektir.
         </p>
       </div>
-    </section>
-    
-{/* Pazora Pro Payment History */}
-<section className="mt-6 border border-gray-200 bg-white">
-  <div className="flex flex-col justify-between gap-3 border-b border-gray-200 p-5 sm:flex-row sm:items-center sm:px-6">
-    <div>
-      <h2 className="font-semibold text-gray-950">
-        Pazora Pro — Ödeme Geçmişi
-      </h2>
-      <p className="mt-1 text-sm text-gray-500">
-        Mağaza aboneliklerine ait ödeme işlemlerini takip edin.
-      </p>
-    </div>
+    </Card>
 
-    <span className="w-fit border border-green-200 bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-800">
-      Abonelik ödemeleri
-    </span>
-  </div>
+    {/* Pazora Pro Payment History */}
+    <Card
+      title="Pazora Pro — Ödeme Geçmişi"
+      description="Mağaza aboneliklerine ait ödeme işlemlerini takip edin."
+      scale="panel"
+      actions={
+        <span className="rounded-full bg-pine-50 px-3 py-1.5 text-xs font-semibold text-pine-700">
+          Abonelik ödemeleri
+        </span>
+      }
+    >
+      <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-3 sm:px-6">
+        <div className="rounded-[12px] border border-line bg-mist p-4">
+          <p className="text-sm text-ink-muted">Toplam ödeme</p>
+          <p className="mt-2 text-2xl font-bold tabular-nums text-ink">
+            {sellerPlansLoading ? "—" : sellerPayments.length}
+          </p>
+        </div>
 
-  <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-3 sm:px-6">
-    <div className="border border-gray-200 p-4">
-      <p className="text-sm text-gray-500">Toplam ödeme</p>
-      <p className="mt-2 text-2xl font-semibold text-gray-950">
-        {sellerPlansLoading ? "—" : sellerPayments.length}
-      </p>
-    </div>
+        <div className="rounded-[12px] border border-line bg-mist p-4">
+          <p className="text-sm text-ink-muted">Başarılı ödemeler</p>
+          <p className="mt-2 text-2xl font-bold tabular-nums text-ok">
+            {sellerPlansLoading
+              ? "—"
+              : sellerPayments.filter(
+                  (p) => p.status.toLowerCase() === "paid"
+                ).length}
+          </p>
+        </div>
 
-    <div className="border border-gray-200 p-4">
-      <p className="text-sm text-gray-500">Başarılı ödemeler</p>
-      <p className="mt-2 text-2xl font-semibold text-green-700">
-        {sellerPlansLoading
-          ? "—"
-          : sellerPayments.filter(
-              (p) => p.status.toLowerCase() === "paid"
-            ).length}
-      </p>
-    </div>
+        <div className="rounded-[12px] border border-line bg-mist p-4">
+          <p className="text-sm text-ink-muted">Bekleyen ödemeler</p>
+          <p className="mt-2 text-2xl font-bold tabular-nums text-warn">
+            {sellerPlansLoading
+              ? "—"
+              : sellerPayments.filter(
+                  (p) => p.status.toLowerCase() === "pending"
+                ).length}
+          </p>
+        </div>
+      </div>
 
-    <div className="border border-gray-200 p-4">
-      <p className="text-sm text-gray-500">Bekleyen ödemeler</p>
-      <p className="mt-2 text-2xl font-semibold text-amber-600">
-        {sellerPlansLoading
-          ? "—"
-          : sellerPayments.filter(
-              (p) => p.status.toLowerCase() === "pending"
-            ).length}
-      </p>
-    </div>
-  </div>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-180 text-left text-sm">
+          <thead className="bg-mist text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+            <tr>
+              <th className="px-6 py-4 font-semibold">Mağaza</th>
+              <th className="px-6 py-4 font-semibold">Plan</th>
+              <th className="px-6 py-4 font-semibold">Tutar</th>
+              <th className="px-6 py-4 font-semibold">Durum</th>
+              <th className="px-6 py-4 font-semibold">Ödeme Tarihi</th>
+              <th className="px-6 py-4 font-semibold">Doğrulama Tarihi</th>
+              <th className="px-6 py-4 text-right font-semibold">İşlem</th>
+            </tr>
+          </thead>
 
-  <div className="overflow-x-auto">
-    <table className="w-full min-w-180 text-left text-sm">
-      <thead className="bg-green-50/70 text-xs font-semibold uppercase tracking-wide text-green-900">
-        <tr>
-          <th className="px-6 py-4">Mağaza</th>
-          <th className="px-6 py-4">Plan</th>
-          <th className="px-6 py-4">Tutar</th>
-          <th className="px-6 py-4">Durum</th>
-          <th className="px-6 py-4">Ödeme Tarihi</th>
-          <th className="px-6 py-4">Doğrulama Tarihi</th>
-          <th className="px-6 py-4 text-right">İşlem</th>
-        </tr>
-      </thead>
-
-      <tbody className="divide-y divide-gray-100">
-        {sellerPlansLoading ? (
-          <tr>
-            <td colSpan={7} className="px-6 py-12 text-center text-gray-500">
-              Ödeme kayıtları yükleniyor...
-            </td>
-          </tr>
-        ) : sellerPlansError ? (
-          <tr>
-            <td colSpan={7} className="px-6 py-12 text-center text-red-600">
-              Ödeme kayıtları yüklenemedi.
-            </td>
-          </tr>
-        ) : sellerPayments.length === 0 ? (
-          <tr>
-            <td colSpan={7} className="px-6 py-12 text-center">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center bg-green-50 text-green-700">
-                <CreditCard size={22} />
-              </div>
-              <p className="mt-4 font-medium text-gray-900">
-                Henüz ödeme kaydı bulunmuyor
-              </p>
-              <p className="mt-2 text-sm text-gray-500">
-                Mağaza abonelik ödemeleri burada listelenecektir.
-              </p>
-            </td>
-          </tr>
-        ) : (
-          sellerPayments.map((payment) => {
-            const status = payment.status.toLowerCase();
-
-            const statusStyle =
-              status === "paid"
-                ? "border-green-200 bg-green-50 text-green-700"
-                : status === "pending"
-                  ? "border-amber-200 bg-amber-50 text-amber-700"
-                  : status === "failed"
-                    ? "border-red-200 bg-red-50 text-red-700"
-                    : "border-gray-200 bg-gray-50 text-gray-600";
-
-            return (
-              <tr key={payment.id} className="transition-colors hover:bg-gray-50/70">
-                <td className="px-6 py-4">
-                  <p className="font-medium text-gray-900">
-                    {payment.businessName}
-                  </p>
-                  <p className="mt-1 text-xs text-gray-400">
-                    {payment.businessId}
-                  </p>
-                </td>
-
-                <td className="px-6 py-4 text-gray-700">
-                  {payment.planName}
-                </td>
-
-                <td className="px-6 py-4 font-semibold text-gray-900">
-                  {formatSellerCurrency(payment.amount, payment.currency)}
-                </td>
-
-                <td className="px-6 py-4">
-                  <span className={`inline-flex border px-2.5 py-1 text-xs font-semibold ${statusStyle}`}>
-                    {getSellerPaymentStatus(payment.status)}
-                  </span>
-                </td>
-
-                <td className="px-6 py-4 text-gray-600">
-                  {formatSellerDate(payment.createdAt)}
-                </td>
-
-                <td className="px-6 py-4 text-gray-600">
-                  {payment.verifiedAt
-                    ? formatSellerDate(payment.verifiedAt)
-                    : "—"}
-                </td>
-                <td className="px-6 py-4 text-right">
-                  <button
-                    type="button"
-                    disabled={payment.status.toLowerCase() !== "paid" || sellerPlanRefundBusyId !== null}
-                    onClick={() => void handleCreateSellerPlanRefund(payment)}
-                    className="border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    {sellerPlanRefundBusyId === payment.id ? "İşleniyor…" :
-                      payment.status.toLowerCase() === "refunded" ? "İade edildi" : "Tam iade"}
-                  </button>
+          <tbody className="divide-y divide-line">
+            {sellerPlansLoading ? (
+              <tr>
+                <td colSpan={7} className="px-6 py-12 text-center text-sm text-ink-muted">
+                  Ödeme kayıtları yükleniyor...
                 </td>
               </tr>
-            );
-          })
+            ) : sellerPlansError ? (
+              <tr>
+                <td colSpan={7} className="px-6 py-12 text-center text-sm text-danger">
+                  Ödeme kayıtları yüklenemedi.
+                </td>
+              </tr>
+            ) : sellerPayments.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="px-6 py-12 text-center">
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-[12px] bg-pine-50 text-pine-700">
+                    <CreditCard size={22} aria-hidden="true" />
+                  </div>
+                  <p className="mt-4 font-semibold text-ink">
+                    Henüz ödeme kaydı bulunmuyor
+                  </p>
+                  <p className="mt-2 text-sm text-ink-muted">
+                    Mağaza abonelik ödemeleri burada listelenecektir.
+                  </p>
+                </td>
+              </tr>
+            ) : (
+              sellerPayments.map((payment) => {
+                const status = payment.status.toLowerCase();
+
+                const statusClass =
+                  status === "paid"
+                    ? "bg-ok-soft text-ok"
+                    : status === "pending"
+                      ? "bg-warn-soft text-warn"
+                      : status === "failed"
+                        ? "bg-danger-soft text-danger"
+                        : "bg-mist-deep text-ink-muted";
+
+                return (
+                  <tr key={payment.id} className="transition-colors hover:bg-mist/60">
+                    <td className="px-6 py-4">
+                      <p className="font-medium text-ink">
+                        {payment.businessName}
+                      </p>
+                      <p className="mt-1 text-xs text-ink-faint">
+                        {payment.businessId}
+                      </p>
+                    </td>
+
+                    <td className="px-6 py-4 text-ink-soft">
+                      {payment.planName}
+                    </td>
+
+                    <td className="px-6 py-4 font-semibold text-ink">
+                      {formatSellerCurrency(payment.amount, payment.currency)}
+                    </td>
+
+                    <td className="px-6 py-4">
+                      <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass}`}>
+                        {getSellerPaymentStatus(payment.status)}
+                      </span>
+                    </td>
+
+                    <td className="px-6 py-4 text-ink-muted">
+                      {formatSellerDate(payment.createdAt)}
+                    </td>
+
+                    <td className="px-6 py-4 text-ink-muted">
+                      {payment.verifiedAt
+                        ? formatSellerDate(payment.verifiedAt)
+                        : "—"}
+                    </td>
+                    <td className="px-6 py-4 text-right">
+                      <Button
+                        size="sm"
+                        variant="danger-ghost"
+                        disabled={payment.status.toLowerCase() !== "paid" || sellerPlanRefundBusyId !== null}
+                        loading={sellerPlanRefundBusyId === payment.id}
+                        onClick={() => void handleCreateSellerPlanRefund(payment)}
+                      >
+                        {payment.status.toLowerCase() === "refunded" ? "İade edildi" : "Tam iade"}
+                      </Button>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="border-t border-line bg-mist/60 px-5 py-3 sm:px-6">
+        <p className="text-xs text-ink-muted">
+          Toplam kayıt: {sellerPayments.length} · Pazora Pro abonelik ödemeleri
+        </p>
+      </div>
+    </Card>
+
+    {/* Pazora Pro refund history */}
+    <Card
+      title="Pazora Pro iade geçmişi"
+      description="Tamamı iyzico tarafından onaylanan Pro ödeme iadeleri ve erişim iptalleri."
+      scale="panel"
+      actions={
+        <span className="text-xs text-ink-muted">{sellerPlanRefunds.length} iade kaydı</span>
+      }
+    >
+      <div className="flex flex-col gap-4 p-5 sm:p-6">
+        {sellerPlanRefundNotice && <Banner tone="ok">{sellerPlanRefundNotice}</Banner>}
+        {sellerPlanRefundError && <Banner tone="danger">{sellerPlanRefundError}</Banner>}
+        {sellerPlanRefundLoading ? (
+          <LoadingState label="Pazora Pro iade kayıtları yükleniyor…" />
+        ) : sellerPlanRefunds.length === 0 ? (
+          <p className="py-4 text-sm text-ink-muted">Henüz Pazora Pro iadesi bulunmuyor.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="min-w-full text-left text-sm">
+              <thead className="bg-mist text-[11px] uppercase tracking-wide text-ink-muted">
+                <tr>
+                  <th className="rounded-l-[10px] px-3 py-3 font-semibold">Mağaza</th>
+                  <th className="px-3 py-3 text-right font-semibold">Tutar</th>
+                  <th className="px-3 py-3 font-semibold">Durum</th>
+                  <th className="px-3 py-3 font-semibold">iyzico referansı</th>
+                  <th className="rounded-r-[10px] px-3 py-3 font-semibold">Tarih</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {sellerPlanRefunds.map((refund) => (
+                  <tr key={refund.id}>
+                    <td className="px-3 py-3">
+                      <p className="font-medium text-ink">{refund.businessName}</p>
+                      <p className="mt-1 text-xs text-ink-faint">{refund.sellerPlanPaymentId}</p>
+                    </td>
+                    <td className="px-3 py-3 text-right tabular-nums text-ink-soft">
+                      {formatSellerCurrency(refund.amount, refund.currency)}
+                    </td>
+                    <td className="px-3 py-3 text-ink-soft">{refund.status}</td>
+                    <td className="px-3 py-3 text-xs text-ink-muted">{refund.providerReference ?? refund.errorCode ?? "—"}</td>
+                    <td className="px-3 py-3 text-ink-muted">{formatSellerDate(refund.createdAtUtc)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
-      </tbody>
-    </table>
-  </div>
-
-  <div className="border-t border-gray-100 bg-gray-50/70 px-5 py-3 sm:px-6">
-    <p className="text-xs text-gray-500">
-      Toplam kayıt: {sellerPayments.length} · Pazora Pro abonelik ödemeleri
-    </p>
-  </div>
-</section>
-
-<section className="space-y-4 border border-gray-200 bg-white p-5 sm:p-6">
-  <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
-    <div>
-      <h2 className="text-lg font-semibold text-gray-950">Pazora Pro iade geçmişi</h2>
-      <p className="mt-1 text-sm text-gray-500">
-        Tamamı iyzico tarafından onaylanan Pro ödeme iadeleri ve erişim iptalleri.
-      </p>
-    </div>
-    <span className="text-xs text-gray-500">{sellerPlanRefunds.length} iade kaydı</span>
-  </div>
-  {sellerPlanRefundNotice && (
-    <div role="status" className="border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
-      {sellerPlanRefundNotice}
-    </div>
-  )}
-  {sellerPlanRefundError && (
-    <div role="alert" className="border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-      {sellerPlanRefundError}
-    </div>
-  )}
-  {sellerPlanRefundLoading ? (
-    <p className="py-5 text-sm text-gray-500">Pazora Pro iade kayıtları yükleniyor…</p>
-  ) : sellerPlanRefunds.length === 0 ? (
-    <p className="py-5 text-sm text-gray-500">Henüz Pazora Pro iadesi bulunmuyor.</p>
-  ) : (
-    <div className="overflow-x-auto">
-      <table className="min-w-full divide-y divide-gray-200 text-left text-sm">
-        <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
-          <tr>
-            <th className="px-3 py-3 font-semibold">Mağaza</th>
-            <th className="px-3 py-3 text-right font-semibold">Tutar</th>
-            <th className="px-3 py-3 font-semibold">Durum</th>
-            <th className="px-3 py-3 font-semibold">iyzico referansı</th>
-            <th className="px-3 py-3 font-semibold">Tarih</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-gray-100">
-          {sellerPlanRefunds.map((refund) => (
-            <tr key={refund.id}>
-              <td className="px-3 py-3">
-                <p className="font-medium text-gray-900">{refund.businessName}</p>
-                <p className="mt-1 text-xs text-gray-400">{refund.sellerPlanPaymentId}</p>
-              </td>
-              <td className="px-3 py-3 text-right tabular-nums text-gray-700">
-                {formatSellerCurrency(refund.amount, refund.currency)}
-              </td>
-              <td className="px-3 py-3 text-gray-700">{refund.status}</td>
-              <td className="px-3 py-3 text-xs text-gray-500">{refund.providerReference ?? refund.errorCode ?? "—"}</td>
-              <td className="px-3 py-3 text-gray-600">{formatSellerDate(refund.createdAtUtc)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )}
-</section>
-
+      </div>
+    </Card>
   </div>
 );
-
-
 }

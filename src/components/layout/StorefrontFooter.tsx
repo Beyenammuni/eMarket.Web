@@ -1,74 +1,85 @@
-
 import { Link } from "react-router-dom";
 import PazoraLogo from "../brand/PazoraLogo";
 
+const shoppingLinks = [
+  { to: "/customer/businesses", label: "Mağazaları Keşfet" },
+  { to: "/customer/smart-shopping", label: "Akıllı Alışveriş" },
+  { to: "/customer/orders", label: "Siparişlerim" },
+  { to: "/customer/subscriptions", label: "Aboneliklerim" },
+];
+
+const accountLinks = [
+  { to: "/customer/profile", label: "Profilim" },
+  { to: "/customer/health-profile", label: "Sağlık Profilim" },
+  { to: "/customer/nutrition-recipes", label: "Beslenme ve Tarifler" },
+  { to: "/customer/address", label: "Adreslerim" },
+];
+
 const StorefrontFooter = () => {
   return (
-    <footer className="pazora-storefront-footer mt-auto border-t border-gray-200 bg-white">
+    <footer className="mt-auto border-t border-line bg-paper">
       <div className="mx-auto max-w-360 px-4 sm:px-6 lg:px-8">
-
-        {/* Main Footer */}
-        <div className="grid grid-cols-1 gap-10 py-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
-
+        <div className="grid grid-cols-1 gap-10 py-12 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
           {/* Brand */}
           <div className="lg:col-span-2">
-            <PazoraLogo />
+            <PazoraLogo compact />
 
-            <p className="mt-4 max-w-md text-sm leading-7 text-gray-500">
-              Günlük hayatın tüm ihtiyaçları, tek bir yerde.
-              Market ürünlerinden ev ihtiyaçlarına ve kişisel bakıma
-              kadar farklı mağazaları Pazora'da keşfedin.
+            <p className="mt-4 max-w-md text-[13px] leading-7 text-ink-muted">
+              Günlük hayatın tüm ihtiyaçları, tek bir yerde. Market ürünlerinden ev
+              ihtiyaçlarına ve kişisel bakıma kadar farklı mağazaları Pazora'da keşfedin.
             </p>
 
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <span className="rounded-md bg-green-50 px-3 py-2 text-xs font-semibold text-green-700">
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              <span className="rounded-[10px] bg-pine-50 px-3 py-2 text-xs font-semibold text-pine-700">
                 Güvenilir alışveriş
               </span>
-              <span className="rounded-md bg-gray-100 px-3 py-2 text-xs font-medium text-gray-600">
-                Adıyaman
+              <span className="rounded-[10px] bg-mist px-3 py-2 text-xs font-medium text-ink-muted">
+                Yerel mağazalar
               </span>
             </div>
           </div>
 
           {/* Shopping */}
-          <div>
-            <h3 className="text-sm font-bold text-gray-900">
-              Alışveriş
-            </h3>
-
+          <nav aria-label="Alışveriş">
+            <h3 className="text-[13px] font-bold text-ink">Alışveriş</h3>
             <ul className="mt-5 space-y-3">
-              <li>
-                <Link
-                  to="/customer/businesses"
-                  className="text-sm text-gray-500 transition-colors hover:text-green-700"
-                >
-                  Mağazaları Keşfet
-                </Link>
-              </li>
+              {shoppingLinks.map((link) => (
+                <li key={link.to}>
+                  <Link
+                    to={link.to}
+                    className="text-[13px] text-ink-muted transition-colors hover:text-pine-700"
+                  >
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
             </ul>
-          </div>
+          </nav>
 
-          {/* Platform */}
-          <div>
-            <h3 className="text-sm font-bold text-gray-900">
-              Pazora
-            </h3>
-
-            <p className="mt-5 max-w-xs text-sm leading-6 text-gray-500">
-              Yerel mağazaları ve günlük ihtiyaçlarınızı
-              tek bir alışveriş deneyiminde buluşturuyoruz.
-            </p>
-          </div>
+          {/* Account */}
+          <nav aria-label="Hesabım">
+            <h3 className="text-[13px] font-bold text-ink">Hesabım</h3>
+            <ul className="mt-5 space-y-3">
+              {accountLinks.map((link) => (
+                <li key={link.to}>
+                  <Link
+                    to={link.to}
+                    className="text-[13px] text-ink-muted transition-colors hover:text-pine-700"
+                  >
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </div>
 
-        {/* Bottom Bar */}
-        <div className="flex flex-col gap-3 border-t border-gray-100 py-5 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs text-gray-400">
+        <div className="flex flex-col items-center justify-between gap-3 border-t border-line py-6 sm:flex-row">
+          <p className="text-xs text-ink-faint">
             © {new Date().getFullYear()} Pazora. Tüm hakları saklıdır.
           </p>
-
-          <p className="text-xs font-medium text-gray-400">
-            Günlük ihtiyaçlarınız için, tek adres.
+          <p className="text-xs text-ink-faint">
+            Pazora — yerel mağazaları ve günlük ihtiyaçlarınızı buluşturan alışveriş deneyimi.
           </p>
         </div>
       </div>

@@ -1,4 +1,8 @@
 import type { BusinessActivityLogItem } from "../../api/businesses.api";
+import Card from "../../shared/ui/Card";
+import Button from "../../shared/ui/Button";
+import { LoadingState } from "../../shared/ui/States";
+import { formatDateTime } from "../../shared/lib/format";
 
 interface StaffActivityHistoryProps {
   logs: BusinessActivityLogItem[];
@@ -27,81 +31,71 @@ export default function StaffActivityHistory({
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
 
   return (
-    <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold text-slate-900">
-            Personel İşlem Geçmişi
-          </h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Mağazanızdaki personel işlemlerini takip edin.
-          </p>
-        </div>
-        <span className="text-sm text-slate-500">Toplam {totalCount} işlem</span>
-      </div>
-
+    <Card
+      title="Personel İşlem Geçmişi"
+      description="Mağazanızdaki personel işlemlerini takip edin."
+      actions={<span className="text-sm text-ink-muted">Toplam {totalCount} işlem</span>}
+    >
       {loading ? (
-        <div className="py-8 text-center text-sm text-slate-500">
-          İşlem geçmişi yükleniyor...
-        </div>
+        <LoadingState label="İşlem geçmişi yükleniyor..." />
       ) : logs.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-200 py-8 text-center">
-          <p className="text-sm text-slate-500">
+        <div className="rounded-[12px] border border-dashed border-line py-8 text-center">
+          <p className="text-sm text-ink-muted">
             Henüz kaydedilmiş bir personel işlemi bulunmuyor.
           </p>
         </div>
       ) : (
         <>
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-line">
             {logs.map((log) => (
               <div
                 key={log.id}
-                className="flex flex-col gap-2 py-4 sm:flex-row sm:items-start sm:justify-between"
+                className="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-6"
               >
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-slate-800">
+                  <p className="text-sm font-medium text-ink">
                     {actionLabels[log.action] || log.action}
                   </p>
-                  <p className="mt-1 text-sm text-slate-600">{log.description}</p>
-                  <p className="mt-2 text-xs text-slate-400">
+                  <p className="mt-1 text-sm text-ink-soft">{log.description}</p>
+                  <p className="mt-2 text-xs text-ink-faint">
                     İşlemi yapan: {log.actorUserId.slice(0, 8)}
                     {log.targetUserId && (
                       <> · İlgili personel: {log.targetUserId.slice(0, 8)}</>
                     )}
                   </p>
                 </div>
-                <time className="shrink-0 text-xs text-slate-400">
-                  {new Date(log.createdAt).toLocaleString("tr-TR")}
+                <time className="shrink-0 text-xs text-ink-faint">
+                  {formatDateTime(log.createdAt)}
                 </time>
               </div>
             ))}
           </div>
 
-          <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-4">
-            <span className="text-sm text-slate-500">
+          <div className="mt-4 flex items-center justify-between border-t border-line px-5 pt-4 sm:px-6">
+            <span className="text-sm text-ink-muted">
               Sayfa {page} / {totalPages}
             </span>
             <div className="flex gap-2">
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="sm"
                 disabled={page <= 1 || loading}
                 onClick={() => onPageChange(page - 1)}
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Önceki
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
                 disabled={page >= totalPages || loading}
                 onClick={() => onPageChange(page + 1)}
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Sonraki
-              </button>
+              </Button>
             </div>
           </div>
         </>
       )}
-    </section>
+    </Card>
   );
 }
