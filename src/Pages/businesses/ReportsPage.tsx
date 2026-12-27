@@ -273,6 +273,15 @@ export default function ReportsPage() {
         );
       }
 
+      if (orderAnalytics) {
+        summaryData.push(
+          ["Toplam Sipariş", orderAnalytics.totalOrders],
+          ["İptal Edilen Sipariş", orderAnalytics.cancelledOrders],
+          ["İptal Oranı (%)", orderAnalytics.cancellationRate],
+          ["Ortalama Ürün / Sipariş", orderAnalytics.averageProductsPerOrder]
+        );
+      }
+
       if (performanceReport) {
         summaryData.push(
           [],
@@ -304,6 +313,19 @@ export default function ReportsPage() {
         ];
 
         XLSX.utils.book_append_sheet(workbook, dailySalesSheet, "Günlük Satışlar");
+      }
+
+      if (orderAnalytics) {
+        const orderRows: (string | number)[][] = [
+          ["Sipariş Durum Dağılımı", "Sipariş Sayısı"],
+          ...orderAnalytics.ordersByStatus.map(item => [item.status, item.count]),
+          [],
+          ["En Çok Sipariş Edilen Ürün", "Toplam Adet", "Sipariş Sayısı"],
+          ...orderAnalytics.topProducts.map(item => [item.productName, item.totalQuantity, item.ordersCount]),
+        ];
+        const orderSheet = XLSX.utils.aoa_to_sheet(orderRows);
+        orderSheet["!cols"] = [{ wch: 34 }, { wch: 18 }, { wch: 18 }];
+        XLSX.utils.book_append_sheet(workbook, orderSheet, "Sipariş Analizi");
       }
 
       XLSX.writeFile(workbook, `Pazora-Rapor-${fromDate}-${toDate}.xlsx`);
@@ -354,6 +376,15 @@ export default function ReportsPage() {
           ["Satici Net Geliri", formatCurrency(advancedReport.sellerNetAmount)],
           ["Odenen Siparisler", formatNumber(advancedReport.paidOrdersCount)],
           ["Basarili Odeme Kayitlari", formatNumber(advancedReport.successfulPaymentsCount)]
+        );
+      }
+
+      if (orderAnalytics) {
+        summaryRows.push(
+          ["Toplam Siparis", formatNumber(orderAnalytics.totalOrders)],
+          ["Iptal Edilen Siparis", formatNumber(orderAnalytics.cancelledOrders)],
+          ["Iptal Orani", orderAnalytics.cancellationRate.toLocaleString("tr-TR", { maximumFractionDigits: 2 }) + "%"],
+          ["Ortalama Urun / Siparis", orderAnalytics.averageProductsPerOrder.toLocaleString("tr-TR", { maximumFractionDigits: 2 })]
         );
       }
 
@@ -448,7 +479,8 @@ export default function ReportsPage() {
   }
 
   // ------------------------------------------------
-  // Main UI  // ------------------------------------------------
+  // Main UI
+  // ------------------------------------------------
 
   return (
     <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-7 pb-10">
