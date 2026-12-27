@@ -261,7 +261,7 @@ export interface ProductOptionGroup {
   minSelections: number;
   maxSelections: number;
   displayOrder: number;
-  isActive: boolean;
+  isActive?: boolean;
   options: ProductOption[];
 }
 export interface AddProductVariantRequest {
