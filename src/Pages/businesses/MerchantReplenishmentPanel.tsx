@@ -177,6 +177,24 @@ export default function MerchantReplenishmentPanel({ businessId }: { businessId:
               <div><h3 className="font-semibold text-[#173C2B]">{product.productName}</h3><p className="mt-1 text-xs text-[#82958A]">{product.branchName} · {product.daysWithSales}/{product.observedDays} gün satış gözlemi</p></div>
               <div className="flex flex-wrap gap-2 text-xs"><span className="bg-[#F0F5F1] px-3 py-1.5 text-[#365443]">Uygun stok: {number(product.eligibleOnHandUnits)}</span><span className="bg-[#F0F5F1] px-3 py-1.5 text-[#365443]">Yoldaki stok: {number(product.acceptedInboundUnits)}</span></div>
             </div>
+            <div className="border-b border-[#EDF2EE] bg-[#F8FAF8] px-4 py-3 text-xs text-[#52675A]">
+              {product.forecastValidation.canCreatePurchaseOrder ? (
+                <span className="font-semibold text-[#28734A]">
+                  Historical baseline check passed · {product.forecastValidation.evaluationWindows} windows · Moving-average WAPE {number(product.forecastValidation.movingAverageDailyWapePercent ?? 0)}%
+                </span>
+              ) : (
+                <span className="font-semibold text-[#A96B22]">
+                  Purchase-order creation locked · {product.forecastValidation.status === "BaselineOutperformedMovingAverage"
+                    ? "A naive baseline performed better than the moving average."
+                    : product.forecastValidation.status === "InsufficientEvaluationWindows"
+                      ? "At least two chronological evaluation windows are required."
+                      : "Historical sales metrics are not sufficient yet."}
+                </span>
+              )}
+              <span className="mt-1 block text-[11px] font-normal text-[#82958A]">
+                This is an in-store historical comparison, not a guarantee of future accuracy or a correction for stockout-censored demand.
+              </span>
+            </div>
             {product.supplierScenarios.length > 0 ? <div className="grid gap-3 p-4 xl:grid-cols-2">
               {product.supplierScenarios.map(scenario => {
                 const calc = scenario.calculation;
@@ -191,7 +209,7 @@ export default function MerchantReplenishmentPanel({ businessId }: { businessId:
                     <div><p className="text-[#82958A]">Tedarikçi kapasitesi</p><p className="mt-1 font-semibold text-[#365443]">{number(calc.supplierAvailableUnits)}</p></div>
                   </div>
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#EDF2EE] pt-3"><span className="text-xs text-[#718579]">Önerilen sipariş miktarı</span><strong className="flex items-center gap-1 text-lg text-[#176B45]"><ArrowDownToLine size={17}/>{number(calc.suggestedOrderUnits)} adet</strong></div>
-                  {calc.suggestedOrderUnits > 0 && calc.supplierCanFulfilSuggestion && product.daysWithSales >= 6 && (
+                  {calc.suggestedOrderUnits > 0 && calc.supplierCanFulfilSuggestion && product.daysWithSales >= 6 && product.forecastValidation.canCreatePurchaseOrder && (
                     <label className="mt-3 flex cursor-pointer items-center gap-2 border-t border-[#EDF2EE] pt-3 text-xs font-semibold text-[#24583C]">
                       <input
                         type="checkbox"
