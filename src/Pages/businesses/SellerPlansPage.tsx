@@ -416,8 +416,16 @@ export default function SellerPlansPage() {
                 </div>
               ))}
             </div>
+            <div className="mb-7 border-t border-[#EDF2EE] pt-4">
+              <p className="mb-3 text-sm font-semibold text-[#244A36]">Plan kullanım limitleri</p>
+              <ul className="space-y-2 text-sm text-[#52675A]">
+                <li className="flex justify-between gap-3"><span>Şube</span><strong>{freePlan.usageLimits.maxBranches}</strong></li>
+                <li className="flex justify-between gap-3"><span>Personel üyesi</span><strong>{freePlan.usageLimits.maxStaffMembers}</strong></li>
+                <li className="flex justify-between gap-3"><span>Aktif katalog ürünü</span><strong>{freePlan.usageLimits.maxProducts}</strong></li>
+              </ul>
+            </div>
             <button
-              onClick={() => void handleActivateFreePlan(freePlan)}
+              onClick={() => void handleActivateFreePlan(freePlan)
               disabled={!selectedBusinessId || activating || hasActiveSubscription}
               className="mt-auto w-full border border-[#D8E5DC] px-4 py-3 text-sm font-semibold text-[#24583C] hover:bg-[#F3F8F4] disabled:cursor-not-allowed disabled:opacity-50"
             >
@@ -500,8 +508,16 @@ export default function SellerPlansPage() {
                   </p>
                 )}
               </div>
+              <div className="mb-7 border-t border-[#EDF2EE] pt-4">
+                <p className="mb-3 text-sm font-semibold text-[#244A36]">Plan kullanım limitleri</p>
+                <ul className="space-y-2 text-sm text-[#52675A]">
+                  <li className="flex justify-between gap-3"><span>Şube</span><strong>{plan.usageLimits.maxBranches}</strong></li>
+                  <li className="flex justify-between gap-3"><span>Personel üyesi</span><strong>{plan.usageLimits.maxStaffMembers}</strong></li>
+                  <li className="flex justify-between gap-3"><span>Aktif katalog ürünü</span><strong>{plan.usageLimits.maxProducts.toLocaleString("tr-TR")}</strong></li>
+                </ul>
+              </div>
               <button
-                onClick={() => void handleStartPaidPlan(plan)}
+                onClick={() => void handleStartPaidPlan(plan)
                 disabled={!selectedBusinessId || activating || isCurrent(plan) || features.length === 0}
                 className="mt-auto flex w-full items-center justify-center gap-2 bg-[#115E59] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#134E4A] disabled:cursor-not-allowed disabled:opacity-50"
               >
