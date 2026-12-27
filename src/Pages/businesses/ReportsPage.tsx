@@ -11,6 +11,9 @@ import {
   CreditCard,
   Download,
   FileSpreadsheet,
+  ClipboardList,
+  Percent,
+  Layers,
 } from "lucide-react";
 import * as XLSX from "xlsx";
 import { jsPDF } from "jspdf";
@@ -41,8 +44,10 @@ import {
 import {
   getAdvancedSalesReport,
   getStorePerformanceReport,
+  getAdvancedOrderAnalytics,
   type AdvancedSalesReport,
   type StorePerformanceReport,
+  type AdvancedOrderAnalyticsReport,
 } from "../../api/reports.api";
 
 // --------------------------------------------------
@@ -102,6 +107,7 @@ export default function ReportsPage() {
 
   const [advancedReport, setAdvancedReport] = useState<AdvancedSalesReport | null>(null);
   const [performanceReport, setPerformanceReport] = useState<StorePerformanceReport | null>(null);
+  const [orderAnalytics, setOrderAnalytics] = useState<AdvancedOrderAnalyticsReport | null>(null);
 
   const [fromDate, setFromDate] = useState(defaultDates.from);
   const [toDate, setToDate] = useState(defaultDates.to);
@@ -170,6 +176,7 @@ export default function ReportsPage() {
 
         setAdvancedReport(null);
         setPerformanceReport(null);
+        setOrderAnalytics(null);
 
         const planFeatures = await getSellerPlanFeatures(businessId);
         if (cancelled) return;
@@ -185,12 +192,16 @@ export default function ReportsPage() {
           planFeatures.reports.storePerformance
             ? getStorePerformanceReport(businessId, fromUtc, toUtc)
             : Promise.resolve(null),
+          planFeatures.orders.advancedAnalytics
+            ? getAdvancedOrderAnalytics(businessId, fromUtc, toUtc)
+            : Promise.resolve(null),
         ]);
 
         if (cancelled) return;
 
         setAdvancedReport(advanced);
         setPerformanceReport(performance);
+        setOrderAnalytics(orders);
       } catch {
         if (!cancelled) {
           setError("Raporlar yüklenirken bir hata oluştu. Lütfen tekrar deneyin.");
@@ -215,10 +226,10 @@ export default function ReportsPage() {
 
   const hasAdvancedSales = features?.reports.advancedSales === true;
   const hasStorePerformance = features?.reports.storePerformance === true;
-  const hasAnyReport = hasAdvancedSales || hasStorePerformance;
+  const hasOrderAnalytics = features?.orders.advancedAnalytics === true;
+  const hasAnyReport = hasAdvancedSales || hasStorePerformance || hasOrderAnalytics;
 
   const selectedBusiness = businesses.find((business) => business.id === businessId);
-
   const chartData = useMemo(
     () =>
       (advancedReport?.dailySales ?? []).map((item) => ({
@@ -437,8 +448,7 @@ export default function ReportsPage() {
   }
 
   // ------------------------------------------------
-  // Main UI
-  // ------------------------------------------------
+  // Main UI  // ------------------------------------------------
 
   return (
     <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-7 pb-10">
@@ -458,7 +468,7 @@ export default function ReportsPage() {
             <Button
               icon={<Download size={17} />}
               onClick={handleExportPdf}
-              disabled={loading || (!advancedReport && !performanceReport)}
+              disabled={loading || (!advancedReport && !performanceReport && !orderAnalytics)}
             >
               PDF Olarak İndir
             </Button>
@@ -466,7 +476,7 @@ export default function ReportsPage() {
               variant="secondary"
               icon={<FileSpreadsheet size={17} />}
               onClick={handleExportExcel}
-              disabled={loading || (!advancedReport && !performanceReport)}
+              disabled={loading || (!advancedReport && !performanceReport && !orderAnalytics)}
             >
               Excel Olarak İndir
             </Button>
@@ -523,7 +533,7 @@ export default function ReportsPage() {
             <div>
               <h3 className="font-bold text-ink">Gelişmiş Raporlar PRO Planında</h3>
               <p className="mt-1 text-sm leading-6 text-ink-muted">
-                Gelişmiş satış ve mağaza performansı raporlarına erişmek için
+                Gelişmiş satış, sipariş ve mağaza performansı analizlerine erişmek için
                 mağazanızın abonelik planını yükseltebilirsiniz.
               </p>
             </div>
@@ -635,6 +645,66 @@ export default function ReportsPage() {
         </>
       )}
 
+      {/* Advanced order analytics */}
+      {!loading && hasOrderAnalytics && orderAnalytics && (
+        <section className="flex flex-col gap-4">
+          <div>
+            <h2 className="text-lg font-bold tracking-tight text-ink">Gelişmiş Sipariş Analizi</h2>
+            <p className="mt-1 text-sm text-ink-muted">
+              Sipariş davranışı, iptal oranı ve en çok sipariş edilen ürünler · {selectedBusiness?.name ?? ""}
+            </p>
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <StatCard label="Toplam Sipariş" value={formatNumber(orderAnalytics.totalOrders)} hint="Seçilen tarih aralığındaki siparişler" icon={ClipboardList} />
+            <StatCard label="İptal Edilen" value={formatNumber(orderAnalytics.cancelledOrders)} hint="İptal durumundaki siparişler" icon={ShoppingBag} tone="warn" />
+            <StatCard label="İptal Oranı" value={orderAnalytics.cancellationRate.toLocaleString("tr-TR", { maximumFractionDigits: 2 }) + "%"} hint="İptal / toplam sipariş" icon={Percent} tone="danger" />
+            <StatCard label="Sipariş Başına Ürün" value={orderAnalytics.averageProductsPerOrder.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} hint="Sipariş başına ortalama ürün adedi" icon={Layers} tone="info" />
+          </div>
+          <div className="grid gap-5 xl:grid-cols-2">
+            <Card title="Sipariş Durum Dağılımı" description="Seçilen dönemdeki siparişlerin mevcut durumları">
+              {orderAnalytics.ordersByStatus.length ? (
+                <div className="flex flex-col gap-4 p-5">
+                  {orderAnalytics.ordersByStatus.map((item) => {
+                    const percentage = orderAnalytics.totalOrders > 0 ? (item.count / orderAnalytics.totalOrders) * 100 : 0;
+                    const statusLabels: Record<string, string> = { PendingPayment: "Ödeme bekliyor", Paid: "Ödendi", Processing: "Hazırlanıyor", Shipped: "Kargoda", Delivered: "Teslim edildi", Cancelled: "İptal edildi" };
+                    return (
+                      <div key={item.status} className="flex flex-col gap-2">
+                        <div className="flex items-center justify-between gap-3 text-sm">
+                          <span className="font-medium text-ink-soft">{statusLabels[item.status] ?? item.status}</span>
+                          <span className="font-semibold tabular-nums text-ink">{formatNumber(item.count)} <span className="font-normal text-ink-muted">({percentage.toLocaleString("tr-TR", { maximumFractionDigits: 1 })}%)</span></span>
+                        </div>
+                        <div className="h-2 overflow-hidden rounded-full bg-pine-50" role="progressbar" aria-label={statusLabels[item.status] ?? item.status} aria-valuenow={Math.round(percentage)} aria-valuemin={0} aria-valuemax={100}>
+                          <div className="h-full rounded-full bg-pine-600 transition-all" style={{ width: String(Math.min(100, percentage)) + "%" }} />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : <EmptyState title="Bu dönemde sipariş bulunmuyor." className="py-8" />}
+            </Card>
+            <Card title="En Çok Sipariş Edilen Ürünler" description="Sipariş kalemlerindeki toplam adet ve sipariş sayısı">
+              {orderAnalytics.topProducts.length ? (
+                <div className="divide-y divide-line">
+                  {orderAnalytics.topProducts.map((item, index) => {
+                    const maxQuantity = Math.max(...orderAnalytics.topProducts.map((product) => product.totalQuantity), 1);
+                    const percentage = (item.totalQuantity / maxQuantity) * 100;
+                    return (
+                      <div key={index} className="flex flex-col gap-2 px-5 py-4">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex min-w-0 items-center gap-3"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-pine-50 text-xs font-bold text-pine-700">{index + 1}</span><span className="truncate text-sm font-semibold text-ink-soft">{item.productName}</span></div>
+                          <div className="shrink-0 text-right"><p className="text-sm font-bold text-ink">{formatNumber(item.totalQuantity)} adet</p><p className="text-xs text-ink-muted">{formatNumber(item.ordersCount)} sipariş</p></div>
+                        </div>
+                        <div className="ml-11 h-1.5 overflow-hidden rounded-full bg-pine-50"><div className="h-full rounded-full bg-sand-500" style={{ width: String(percentage) + "%" }} /></div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : <EmptyState title="Ürün sipariş verisi bulunmuyor." className="py-8" />}
+            </Card>
+          </div>
+        </section>
+      )}
+
       {/* Store performance */}
       {!loading && hasStorePerformance && performanceReport && (
         <section className="flex flex-col gap-4">
@@ -703,7 +773,8 @@ export default function ReportsPage() {
       {!loading &&
         features &&
         ((hasAdvancedSales && !advancedReport) ||
-          (hasStorePerformance && !performanceReport)) &&
+          (hasStorePerformance && !performanceReport) ||
+          (hasOrderAnalytics && !orderAnalytics)) &&
         !error && (
           <EmptyState
             icon={<ChartNoAxesCombined size={24} aria-hidden="true" />}
