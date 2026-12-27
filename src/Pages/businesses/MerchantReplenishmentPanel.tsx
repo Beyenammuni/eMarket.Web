@@ -94,8 +94,12 @@ export default function MerchantReplenishmentPanel({ businessId }: { businessId:
       });
       setOrderMessage(response.message);
       setSelectedOrders({});
-      const refreshed = await getMerchantReplenishmentPlan(businessId, branchId, serviceLevel, lookbackDays);
-      setResult(refreshed);
+      try {
+        const refreshed = await getMerchantReplenishmentPlan(businessId, branchId, serviceLevel, lookbackDays);
+        setResult(refreshed);
+      } catch {
+        setError("Siparişler oluşturuldu ancak plan yenilenemedi. Sipariş geçmişinden durumlarını kontrol edin.");
+      }
     } catch (e) {
       const status = (e as { response?: { status?: number } })?.response?.status;
       setError(status === 402
