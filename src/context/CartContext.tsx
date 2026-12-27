@@ -32,6 +32,7 @@ updateQuantity: (
   variantId?: string | null
 ) => Promise<void>;
 clearCart: () => Promise<void>;
+  refreshCart: () => Promise<Cart>;
   totalItems: number;
   totalPrice: number;
 }
