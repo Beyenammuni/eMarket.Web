@@ -20,6 +20,7 @@ import InventoryPage from "../Pages/inventory/InventoryPage";
 import SurplusOpportunitiesPage from "../Pages/inventory/SurplusOpportunitiesPage";
 import PromotionsPage from "../Pages/promotions/PromotionsPage";
 import StaffPage from "../Pages/staff/StaffPage";
+import SellerSubscriptionsPage from "../Pages/subscriptions/SellerSubscriptionsPage";
 import ReportsPage from "../Pages/businesses/ReportsPage";
 import SellerPlansPage from "../Pages/businesses/SellerPlansPage";
 import SellerBillingPage from "../Pages/businesses/SellerBillingPage";
@@ -145,6 +146,7 @@ export default function AppRoutes() {
               <Route path="/reports" element={<ReportsPage />} />
               <Route path="/seller-ai" element={<MerchantAiPage />} />
               <Route path="/staff" element={<StaffPage />} />
+              <Route path="/subscriptions" element={<SellerSubscriptionsPage />} />
               <Route path="/seller-plans" element={<SellerPlansPage />} />
               <Route path="/seller-billing" element={<SellerBillingPage />} />
             </Route>

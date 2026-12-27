@@ -19,6 +19,7 @@ import StatCard from "../../shared/ui/StatCard";
 import Modal from "../../shared/ui/Modal";
 import { Input, Select } from "../../shared/ui/Input";
 import { Banner, Skeleton } from "../../shared/ui/States";
+import { getUserId } from "../../api/auth.storage";
 import {
   getMyBusinesses,
   getBusinessMembers,
@@ -28,6 +29,9 @@ import {
   removeBusinessMember,
   getSellerPlanFeatures,
   getBusinessActivityLogs,
+  getBusinessMemberPermissions,
+  setBusinessMemberPermission,
+  type BusinessMemberPermission,
   type BusinessActivityLogItem,
   type BusinessMember,
   type AvailableBusinessMember,
@@ -93,6 +97,10 @@ export default function StaffPage() {
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedUserId, setSelectedUserId] = useState("");
   const [selectedRole, setSelectedRole] = useState(7);
+  const [permissionMember, setPermissionMember] = useState<BusinessMember | null>(null);
+  const [permissionRows, setPermissionRows] = useState<BusinessMemberPermission[]>([]);
+  const [permissionLoading, setPermissionLoading] = useState(false);
+  const [permissionSaving, setPermissionSaving] = useState<string | null>(null);
 
   const [activityLogs, setActivityLogs] = useState<BusinessActivityLogItem[]>([]);
   const [activityLoading, setActivityLoading] = useState(false);
@@ -271,6 +279,88 @@ export default function StaffPage() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const openPermissions = async (member: BusinessMember) => {
+    setPermissionMember(member);
+    setPermissionRows([]);
+    setPermissionLoading(true);
+    setError("");
+
+    try {
+      const rows = await getBusinessMemberPermissions(businessId, member.userId);
+      setPermissionRows(rows);
+    } catch (err) {
+      setError(getErrorMessage(err));
+      setPermissionMember(null);
+    } finally {
+      setPermissionLoading(false);
+    }
+  };
+
+  const handlePermissionChange = async (permission: string, value: string) => {
+    if (!permissionMember) return;
+    const isGranted = value === "inherit" ? null : value === "allow";
+    setPermissionSaving(permission);
+    setError("");
+
+    try {
+      await setBusinessMemberPermission(
+        businessId,
+        permissionMember.userId,
+        permission,
+        isGranted
+      );
+      setPermissionRows((current) =>
+        current.map((row) =>
+          row.permission === permission ? { ...row, isGranted } : row
+        )
+      );
+      setNotice("Personel yetkisi güncellendi.");
+      void loadActivityLogs(businessId, 1);
+    } catch (err) {
+      setError(getErrorMessage(err));
+      try {
+        const rows = await getBusinessMemberPermissions(businessId, permissionMember.userId);
+        setPermissionRows(rows);
+      } catch {
+        // Keep the last known permission values if the refresh also fails.
+      }
+    } finally {
+      setPermissionSaving(null);
+    }
+  };
+
+  const permissionLabels: Record<string, string> = {
+    "Products.View": "Ürünleri görüntüleme",
+    "Products.Create": "Ürün oluşturma",
+    "Products.Update": "Ürün düzenleme",
+    "Products.Delete": "Ürün silme",
+    "Products.Deactivate": "Ürünleri pasifleştirme",
+    "Products.Activate": "Ürünleri etkinleştirme",
+    "Products.ManageStock": "Stok yönetimi",
+    "Categories.View": "Kategorileri görüntüleme",
+    "Categories.Create": "Kategori oluşturma",
+    "Categories.Update": "Kategori düzenleme",
+    "Categories.Delete": "Kategori silme",
+    "Categories.Activate": "Kategorileri etkinleştirme",
+    "Categories.Deactivate": "Kategorileri pasifleştirme",
+    "Orders.View": "Siparişleri görüntüleme",
+    "Orders.Manage": "Siparişleri yönetme",
+    "Orders.Cancel": "Sipariş iptal etme",
+    "Orders.Deliver": "Teslimat işlemleri",
+    "Cart.View": "Sepeti görüntüleme",
+    "Cart.Manage": "Sepeti yönetme",
+    "Payments.View": "Ödemeleri görüntüleme",
+    "Payments.Manage": "Ödeme işlemlerini yönetme",
+    "Subscriptions.View": "Abonelikleri görüntüleme",
+    "Subscriptions.Create": "Abonelik oluşturma",
+    "Subscriptions.Update": "Abonelik düzenleme",
+    "Subscriptions.Skip": "Teslimatı erteleme",
+    "Subscriptions.Cancel": "Abonelik iptali",
+    "Subscriptions.GenerateOrder": "Abonelik siparişi oluşturma",
+    "Branches.View": "Şubeleri görüntüleme",
+    "Branches.Manage": "Şubeleri yönetme",
   };
 
   const filteredMembers = members.filter((member) => {
@@ -459,6 +549,11 @@ export default function StaffPage() {
               saving={saving}
               onRoleChange={(userId, role) => void handleRoleChange(userId, role)}
               onRemove={(userId) => void handleRemoveMember(userId)}
+              canManagePermissions={advancedStaff && members.some((item) => item.role === "Owner" && item.userId === getUserId())}
+              onManagePermissions={(userId) => {
+                const member = members.find((item) => item.userId === userId);
+                if (member) void openPermissions(member);
+              }}
             />
           </div>
         )}
@@ -479,6 +574,71 @@ export default function StaffPage() {
           </Button>
         </div>
       </Card>
+
+      <Modal
+        open={permissionMember !== null}
+        onClose={() => {
+          if (permissionSaving) return;
+          setPermissionMember(null);
+          setPermissionRows([]);
+        }}
+        title="Personel Yetkileri"
+        description={permissionMember ? `${roleLabels[permissionMember.role] ?? permissionMember.role} · ${permissionMember.userId}` : ""}
+        size="xl"
+        footer={
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setPermissionMember(null);
+              setPermissionRows([]);
+            }}
+            disabled={permissionSaving !== null}
+          >
+            Kapat
+          </Button>
+        }
+      >
+        {permissionLoading ? (
+          <div className="space-y-3">
+            {[1, 2, 3, 4, 5].map((item) => <Skeleton key={item} className="h-12 rounded-xl" />)}
+          </div>
+        ) : (
+          <div className="space-y-5">
+            <div className="rounded-xl border border-pine-200 bg-pine-50/60 p-4 text-sm text-ink-soft">
+              <strong>Varsayılan</strong> seçeneği rolün standart yetkisini kullanır. İzin ver veya reddet seçimi yalnızca bu personel için özel kural oluşturur.
+            </div>
+            {Object.entries(
+              permissionRows.reduce<Record<string, BusinessMemberPermission[]>>((groups, row) => {
+                const category = row.permission.split(".")[0];
+                (groups[category] ??= []).push(row);
+                return groups;
+              }, {})
+            ).map(([category, rows]) => (
+              <section key={category}>
+                <h3 className="mb-2 text-sm font-bold text-ink">{category === "Products" ? "Ürünler" : category === "Categories" ? "Kategoriler" : category === "Orders" ? "Siparişler" : category === "Payments" ? "Ödemeler" : category === "Subscriptions" ? "Abonelikler" : category === "Branches" ? "Şubeler" : category === "Cart" ? "Sepet" : category}</h3>
+                <div className="divide-y divide-line rounded-xl border border-line">
+                  {rows.map((row) => (
+                    <div key={row.permission} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                      <span className="text-sm font-medium text-ink-soft">{permissionLabels[row.permission] ?? row.permission}</span>
+                      <select
+                        value={row.isGranted === null ? "inherit" : row.isGranted ? "allow" : "deny"}
+                        disabled={permissionSaving !== null}
+                        onChange={(event) => void handlePermissionChange(row.permission, event.target.value)}
+                        className="w-full rounded-[10px] border border-line bg-paper px-3 py-2 text-sm text-ink outline-none focus:border-pine-500 disabled:opacity-50 sm:w-44"
+                        aria-label={permissionLabels[row.permission] ?? row.permission}
+                      >
+                        <option value="inherit">Varsayılan rol</option>
+                        <option value="allow">İzin ver</option>
+                        <option value="deny">Reddet</option>
+                      </select>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        )}
+      </Modal>
 
       <Modal
         open={showAddModal}

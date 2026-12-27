@@ -1,4 +1,4 @@
-import { Crown, Trash2, Users } from "lucide-react";
+import { Crown, Trash2, Users, ShieldCheck } from "lucide-react";
 import type { BusinessMember } from "../../api/businesses.api";
 import { formatDate } from "../../shared/lib/format";
 
@@ -9,6 +9,8 @@ interface StaffMembersTableProps {
   saving: boolean;
   onRoleChange: (userId: string, role: number) => void;
   onRemove: (userId: string) => void;
+  canManagePermissions: boolean;
+  onManagePermissions: (userId: string) => void;
 }
 
 export default function StaffMembersTable({
@@ -18,6 +20,8 @@ export default function StaffMembersTable({
   saving,
   onRoleChange,
   onRemove,
+  canManagePermissions,
+  onManagePermissions,
 }: StaffMembersTableProps) {
   return (
     <div className="overflow-x-auto">
@@ -90,6 +94,18 @@ export default function StaffMembersTable({
                           </option>
                         ))}
                       </select>
+                      {canManagePermissions && (
+                        <button
+                          type="button"
+                          onClick={() => onManagePermissions(member.userId)}
+                          disabled={saving}
+                          title="Yetkileri yönet"
+                          aria-label={`Yetkileri yönet: ${member.userId}`}
+                          className="rounded-[10px] p-2 text-ink-faint transition-colors hover:bg-pine-50 hover:text-pine-700 disabled:opacity-50"
+                        >
+                          <ShieldCheck size={17} aria-hidden="true" />
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => onRemove(member.userId)}
