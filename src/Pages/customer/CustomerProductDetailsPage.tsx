@@ -19,6 +19,7 @@ export default function CustomerProductDetailsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [variantId, setVariantId] = useState("");
+  const [selectedOptionIds, setSelectedOptionIds] = useState<string[]>([]);
   const [quantity, setQuantity] = useState(1);
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState(false);
@@ -59,6 +60,21 @@ export default function CustomerProductDetailsPage() {
   const basePrice = selectedVariant?.price ?? product?.price ?? 0;
   const promotion = selectedVariant?.promotion ?? product?.promotion ?? null;
   const price = promotion?.discountedPrice ?? basePrice;
+  const selectedOptions = (product?.optionGroups ?? [])
+    .flatMap(group => group.options.filter(option => selectedOptionIds.includes(option.id)).map(option => ({
+      groupId: group.id,
+      groupName: group.name,
+      optionId: option.id,
+      optionName: option.name,
+      additionalPrice: option.additionalPrice,
+    })));
+  const optionsAdditionalPrice = selectedOptions.reduce((sum, option) => sum + option.additionalPrice, 0);
+  const finalPrice = price + optionsAdditionalPrice;
+  const optionGroupsValid = (product?.optionGroups ?? []).filter(group => group.isActive !== false).every(group => {
+    const count = group.options.filter(option => option.isActive && selectedOptionIds.includes(option.id)).length;
+    return count >= (group.isRequired ? Math.max(1, group.minSelections) : group.minSelections)
+      && count <= group.maxSelections;
+  });
   const hasOtherStoreItems = Boolean(product && items.some(item => item.businessId !== product.businessId));
 
   async function handleAdd() {
@@ -71,14 +87,20 @@ export default function CustomerProductDetailsPage() {
     setError("");
     setAdded(false);
     try {
-      await addProductToCart(product.id, quantity, selectedVariant?.id ?? null);
+      if (!optionGroupsValid) {
+        setError("Lütfen her ürün seçeneği grubu için gerekli seçimleri yapın.");
+        setAdding(false);
+        return;
+      }
+      await addProductToCart(product.id, quantity, selectedVariant?.id ?? null, selectedOptionIds);
       addToCart({
         productId: product.id,
         variantId: selectedVariant?.id ?? null,
         businessId: product.businessId,
         name: selectedVariant ? `${product.name} - ${selectedVariant.name}` : product.name,
-        price,
+        price: finalPrice,
         imageUrl: product.imageUrl,
+        selectedOptions,
         quantity,
         stockQuantity: stock,
       });
@@ -146,7 +168,7 @@ export default function CustomerProductDetailsPage() {
 
           <div className="mt-6 border-y border-line py-5">
             <div className="flex flex-wrap items-baseline gap-3">
-              <span className="text-3xl font-extrabold text-ink">{money(price)}</span>
+              <span className="text-3xl font-extrabold text-ink">{money(finalPrice)}</span>
               {promotion && <span className="text-base text-ink-faint line-through">{money(basePrice)}</span>}
             </div>
             {promotion?.promotionName && <p className="mt-1 text-xs font-medium text-pine-700">{promotion.promotionName}</p>}
@@ -158,6 +180,45 @@ export default function CustomerProductDetailsPage() {
               <select id="product-variant" value={selectedVariant?.id ?? ""} onChange={e => {setVariantId(e.target.value);setQuantity(1);setAdded(false);}} className="h-12 w-full rounded-xl border border-line bg-paper px-3 text-sm text-ink focus:border-pine-500 focus:outline-none">
                 {activeVariants.map(v => <option key={v.id} value={v.id} disabled={v.stockQuantity <= 0}>{v.name}{v.stockQuantity <= 0 ? " — Tükendi" : ` — ${money(v.price)}`}</option>)}
               </select>
+            </div>
+          )}
+
+          {product.optionGroups?.some(group => group.isActive !== false && group.options.some(option => option.isActive)) && (
+            <div className="mt-5 rounded-xl border border-line p-4">
+              <h2 className="text-sm font-bold text-ink">Ürün seçenekleri</h2>
+              <div className="mt-3 space-y-4">
+                {product.optionGroups.filter(group => group.isActive !== false && group.options.some(option => option.isActive)).map(group => (
+                  <div key={group.id}>
+                    <h3 className="text-sm font-semibold text-ink">{group.name}{group.isRequired ? " · Zorunlu" : ""}</h3>
+                    <p className="mt-1 text-xs text-ink-muted">En az {group.minSelections}, en fazla {group.maxSelections} seçim</p>
+                    <div className="mt-2 space-y-2">
+                      {group.options.filter(option => option.isActive).map(option => {
+                        const checked = selectedOptionIds.includes(option.id);
+                        const singleChoice = group.maxSelections === 1;
+                        return (
+                          <label key={option.id} className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-line px-3 py-2 text-sm">
+                            <span className="flex items-center gap-2">
+                              <input
+                                type={singleChoice ? "radio" : "checkbox"}
+                                name={`option-group-${group.id}`}
+                                checked={checked}
+                                onChange={event => setSelectedOptionIds(current => {
+                                  if (singleChoice) return event.target.checked ? [...current.filter(id => !group.options.some(item => item.id === id)), option.id] : current.filter(id => id !== option.id);
+                                  if (event.target.checked && current.filter(id => group.options.some(item => item.id === id)).length >= group.maxSelections) return current;
+                                  return event.target.checked ? [...current, option.id] : current.filter(id => id !== option.id);
+                                })}
+                                className="accent-green-700"
+                              />
+                              {option.name}
+                            </span>
+                            <span className="font-medium">{option.additionalPrice > 0 ? `+${money(option.additionalPrice)}` : "Dahil"}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
 
@@ -183,23 +244,7 @@ export default function CustomerProductDetailsPage() {
         </div>
       </section>
 
-      {product.optionGroups?.length > 0 && (
-        <section className="rounded-2xl border border-line bg-paper p-6">
-          <h2 className="text-lg font-bold text-ink">Ürün seçenekleri</h2>
-          <p className="mt-1 text-xs text-ink-muted">Bu mağazanın tanımladığı seçenekler.</p>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            {product.optionGroups.map(group => (
-              <div key={group.id} className="rounded-xl border border-line p-4">
-                <h3 className="font-semibold text-ink">{group.name}{group.isRequired ? " · Zorunlu" : ""}</h3>
-                <p className="mt-1 text-xs text-ink-muted">En az {group.minSelections}, en fazla {group.maxSelections} seçim</p>
-                <ul className="mt-3 space-y-2 text-sm text-ink-soft">
-                  {group.options.filter(option => option.isActive).map(option => <li key={option.id} className="flex justify-between gap-3"><span>{option.name}</span><span className="font-medium">{option.additionalPrice > 0 ? `+${money(option.additionalPrice)}` : "Dahil"}</span></li>)}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
+
 
       {nutrition && (
         <section className="rounded-2xl border border-line bg-paper p-6">

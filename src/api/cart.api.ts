@@ -11,6 +11,7 @@ export interface CartItem {
   businessId: string;
   name: string;
   imageUrl: string | null;
+  selectedOptions: { groupId: string; groupName: string; optionId: string; optionName: string; additionalPrice: number }[];
 }
 export interface Cart {
   id: string;
@@ -27,13 +28,15 @@ export async function getCart(): Promise<Cart> {
 export async function addToCart(
   productId: string,
   quantity: number = 1,
-  variantId?: string | null
+  variantId?: string | null,
+  selectedOptionIds: string[] = []
 ): Promise<void> {
-  try {console.log("Sending to API:", { productId, quantity, variantId });
+  try {console.log("Sending to API:", { productId, quantity, variantId, selectedOptionIds });
       await apiClient.post("/api/cart/items", {
       productId,
       quantity,
       ...(variantId ? { variantId } : {}),
+      selectedOptionIds,
     });
   } catch (error: any) {
     console.error(

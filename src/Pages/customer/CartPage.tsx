@@ -132,6 +132,16 @@ export default function CartPage() {
                             <p className="mt-1.5 text-xs text-ink-muted tabular-nums">
                               Stokta {item.stockQuantity} adet
                             </p>
+                            {item.selectedOptions && item.selectedOptions.length > 0 && (
+                              <ul className="mt-2 space-y-1 text-xs text-ink-muted">
+                                {item.selectedOptions.map(option => (
+                                  <li key={option.optionId}>
+                                    {option.groupName}: {option.optionName}
+                                    {option.additionalPrice > 0 ? ` (+${formatMoney(option.additionalPrice)})` : ""}
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
                           </div>
 
                           <button

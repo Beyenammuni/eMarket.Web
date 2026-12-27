@@ -14,6 +14,7 @@ export interface CartItem {
   imageUrl?: string | null;
   quantity: number;
   stockQuantity: number;
+  selectedOptions?: { groupId: string; groupName: string; optionId: string; optionName: string; additionalPrice: number }[];
 }
 import { useAuth } from "../auth/AuthContext";
 
@@ -87,6 +88,7 @@ if (!isAuthenticated) {
             item.stockQuantity
           ),
           stockQuantity: item.stockQuantity,
+          selectedOptions: item.selectedOptions ?? [],
         }));
         const businessIds = [
   ...new Set(loadedItems.map((item) => item.businessId)),
