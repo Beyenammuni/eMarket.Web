@@ -760,7 +760,7 @@ return (
             <ShieldCheck size={16} aria-hidden="true" />
             Yetkili Yönetici
           </span>
-          <Button variant="secondary" icon={<CreditCard size={16} />} asChild?={undefined}>
+          <Button variant="secondary" icon={<CreditCard size={16} />}>
             <Link to="/admin/marketplace-approvals">Marketplace onay mutabakatı</Link>
           </Button>
         </>

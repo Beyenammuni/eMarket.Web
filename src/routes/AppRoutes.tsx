@@ -75,7 +75,6 @@ function SellerRoute() {
     return <Navigate to="/customer" replace />;
   }
 
-  return <Outlet />;
   if (
     role !== "Seller" &&
     role !== "StoreManager" &&
@@ -85,7 +84,7 @@ function SellerRoute() {
     return <Navigate to="/login" replace />;
   }
 
-  return children;
+  return <Outlet />;
 }
 
 export default function AppRoutes() {

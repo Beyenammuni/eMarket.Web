@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Eye, EyeOff, LockKeyhole, Mail, ShoppingBag, Store } from "lucide-react";
 import { login as loginApi } from "../../api/auth.api";
 import { useAuth } from "../../auth/AuthContext";
-import { saveActiveRole, saveUserId } from "../../api/auth.storage";
+import { type ActiveRole, saveActiveRole, saveUserId } from "../../api/auth.storage";
 import AuthLayout from "../../layouts/AuthLayout";
 import Button from "../../shared/ui/Button";
 import { Input } from "../../shared/ui/Input";
@@ -29,34 +29,58 @@ export default function LoginPage() {
 
     try {
       const response = await loginApi({ email, password });
-      const roles = getRolesFromToken(response.accessToken);
+      const tokenRoles = getRolesFromToken(response.accessToken);
+      const allowedRoles: ActiveRole[] = [
+        "Admin",
+        "SuperAdmin",
+        "Seller",
+        "Customer",
+        "DeliveryDriver",
+        "StoreManager",
+      ];
+      const roles: ActiveRole[] = response.roles?.length
+        ? response.roles.filter((role): role is ActiveRole =>
+            allowedRoles.includes(role as ActiveRole),
+          )
+        : tokenRoles;
 
-      let selectedRole: ReturnType<typeof getRolesFromToken>[number];
+      let selectedRole: ActiveRole;
 
-      if (roles.includes("Admin")) {
-        selectedRole = "Admin";
-      } else if (roles.includes("SuperAdmin")) {
+      if (roles.includes("SuperAdmin")) {
         selectedRole = "SuperAdmin";
-      } else {
-        selectedRole = loginAs === "seller" ? "Seller" : "Customer";
+      } else if (roles.includes("Admin")) {
+        selectedRole = "Admin";
+      } else if (loginAs === "seller") {
+        const sellerRole = roles.includes("Seller")
+          ? "Seller"
+          : roles.includes("StoreManager")
+            ? "StoreManager"
+            : null;
 
-        if (!roles.includes(selectedRole)) {
+        if (!sellerRole) {
           setError(
-            loginAs === "seller"
-              ? "Bu hesabın satıcı yetkisi bulunmuyor."
-              : "Bu hesabın müşteri yetkisi bulunmuyor.",
+            "Bu hesapta satıcı yetkisi bulunmuyor. Mağaza onayı tamamlandıktan sonra tekrar giriş yapabilirsiniz.",
           );
           return;
         }
+
+        selectedRole = sellerRole;
+      } else {
+        if (!roles.includes("Customer")) {
+          setError("Bu hesabın müşteri yetkisi bulunmuyor.");
+          return;
+        }
+
+        selectedRole = "Customer";
       }
 
       saveUserId(response.userId);
       saveActiveRole(selectedRole);
-      login(response.accessToken, selectedRole);
+      login(response.accessToken, selectedRole, roles);
 
       if (selectedRole === "Admin" || selectedRole === "SuperAdmin") {
         navigate("/admin", { replace: true });
-      } else if (selectedRole === "Seller") {
+      } else if (selectedRole === "Seller" || selectedRole === "StoreManager") {
         navigate("/dashboard", { replace: true });
       } else {
         navigate(
@@ -65,65 +89,12 @@ export default function LoginPage() {
             : "/customer/businesses",
           { replace: true },
         );
-async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-  event.preventDefault();
-  setError("");
-  setIsLoading(true);
-
-  try {
-    const response = await loginApi({ email, password });
-    const tokenRoles = getRolesFromToken(response.accessToken);
-    const roles = response.roles?.length
-      ? response.roles.filter((role): role is ActiveRole =>
-          ["Admin", "SuperAdmin", "Seller", "Customer", "DeliveryDriver", "StoreManager"].includes(role)
-        )
-      : tokenRoles;
-
-    let selectedRole: ActiveRole;
-
-    if (roles.includes("SuperAdmin")) {
-      selectedRole = "SuperAdmin";
-    } else if (roles.includes("Admin")) {
-      selectedRole = "Admin";
-    } else if (loginAs === "seller") {
-      selectedRole = roles.includes("Seller")
-        ? "Seller"
-        : roles.includes("StoreManager")
-          ? "StoreManager"
-          : "Seller";
-
-      if (!roles.includes(selectedRole)) {
-        setError("Bu hesapta satıcı yetkisi bulunmuyor. Mağaza onayı tamamlandıktan sonra tekrar giriş yapabilirsiniz.");
-        return;
-      }
-    } else {
-      selectedRole = "Customer";
-
-      if (!roles.includes(selectedRole)) {
-        setError("Bu hesabın müşteri yetkisi bulunmuyor.");
-        return;
       }
     } catch {
       setError("E-posta veya şifre hatalı. Lütfen tekrar deneyin.");
     } finally {
       setIsLoading(false);
     }
-
-    saveUserId(response.userId);
-    saveActiveRole(selectedRole);
-    login(response.accessToken, selectedRole, roles);
-
-    if (selectedRole === "Admin" || selectedRole === "SuperAdmin") {
-      navigate("/admin", { replace: true });
-    } else if (selectedRole === "Seller" || selectedRole === "StoreManager") {
-      navigate("/dashboard", { replace: true });
-    } else {
-      navigate(searchParams.get("next") === "/seller/register" ? "/seller/register" : "/customer/businesses", { replace: true });
-    }
-  } catch {
-    setError("E-posta veya şifre hatalı. Lütfen tekrar deneyin.");
-  } finally {
-    setIsLoading(false);
   }
 
   return (

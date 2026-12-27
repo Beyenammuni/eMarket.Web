@@ -571,7 +571,7 @@ export default function InventoryPage() {
           containerClassName="max-w-md"
         />
 
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-7">
           <Select
             label="Ürün"
             value={lotProductId}
@@ -603,58 +603,27 @@ export default function InventoryPage() {
             onChange={(event) => setLotExpiryDate(event.target.value)}
           />
           <Input
+            label="Birim alış maliyeti (isteğe bağlı)"
+            type="number"
+            min="0"
+            step="0.01"
+            value={lotUnitCost}
+            onChange={(event) => setLotUnitCost(event.target.value)}
+          />
+          <Input
+            label="Maliyet para birimi"
+            value={lotCostCurrency}
+            onChange={(event) => setLotCostCurrency(event.target.value.toUpperCase())}
+            maxLength={3}
+            placeholder="TRY"
+          />
+          <Input
             label="Depolama koşulu"
             value={storageCondition}
             onChange={(event) => setStorageCondition(event.target.value)}
             maxLength={500}
             placeholder="Soğuk zincir..."
           />
-        <label className="block max-w-md">
-          <span className="mb-1 block text-xs font-medium text-gray-600">Şube</span>
-          <select value={selectedBranchId} onChange={(event) => setSelectedBranchId(event.target.value)}
-            className="h-11 w-full border border-gray-200 bg-white px-3 text-sm">
-            {branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}{branch.isMain ? " (Ana şube)" : ""} — {branch.city}</option>)}
-          </select>
-        </label>
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-7">
-          <label className="xl:col-span-1">
-            <span className="mb-1 block text-xs font-medium text-gray-600">Ürün</span>
-            <select value={lotProductId} onChange={(event) => setLotProductId(event.target.value)}
-              className="h-11 w-full border border-gray-200 bg-white px-3 text-sm">
-              <option value="">Ürün seçin</option>
-              {products.map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}
-            </select>
-          </label>
-          <label>
-            <span className="mb-1 block text-xs font-medium text-gray-600">Parti kodu</span>
-            <input value={lotCode} onChange={(event) => setLotCode(event.target.value)} maxLength={100}
-              className="h-11 w-full border border-gray-200 px-3 text-sm" placeholder="LOT-2026-001" />
-          </label>
-          <label>
-            <span className="mb-1 block text-xs font-medium text-gray-600">Miktar</span>
-            <input type="number" min="1" step="1" value={lotQuantity} onChange={(event) => setLotQuantity(event.target.value)}
-              className="h-11 w-full border border-gray-200 px-3 text-sm" />
-          </label>
-          <label>
-            <span className="mb-1 block text-xs font-medium text-gray-600">Son kullanma tarihi</span>
-            <input type="date" value={lotExpiryDate} onChange={(event) => setLotExpiryDate(event.target.value)}
-              className="h-11 w-full border border-gray-200 px-3 text-sm" />
-          </label>
-          <label>
-            <span className="mb-1 block text-xs font-medium text-gray-600">Birim alış maliyeti (isteğe bağlı)</span>
-            <input type="number" min="0" step="0.01" value={lotUnitCost} onChange={(event) => setLotUnitCost(event.target.value)}
-              className="h-11 w-full border border-gray-200 px-3 text-sm" placeholder="25.00" />
-          </label>
-          <label>
-            <span className="mb-1 block text-xs font-medium text-gray-600">Maliyet para birimi</span>
-            <input value={lotCostCurrency} onChange={(event) => setLotCostCurrency(event.target.value.toUpperCase())} maxLength={3}
-              className="h-11 w-full border border-gray-200 px-3 text-sm" placeholder="TRY" />
-          </label>
-          <label>
-            <span className="mb-1 block text-xs font-medium text-gray-600">Depolama koşulu</span>
-            <input value={storageCondition} onChange={(event) => setStorageCondition(event.target.value)} maxLength={500}
-              className="h-11 w-full border border-gray-200 px-3 text-sm" placeholder="Soğuk zincir..." />
-          </label>
         </div>
 
         <Button
@@ -752,7 +721,6 @@ export default function InventoryPage() {
         </div>
       </Card>
 
-      <Card scale="panel" className="gap-4 p-5 sm:p-6">
       <section className="space-y-4 border border-amber-200 bg-white p-5 sm:p-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
@@ -876,7 +844,7 @@ export default function InventoryPage() {
             </div>
           ))}
         </div>
-      </Card>
+      </section>
 
       {notice && (
         <Banner
