@@ -203,7 +203,10 @@ export default function MerchantReplenishmentPanel({ businessId }: { businessId:
                             delete next[key];
                             return next;
                           }
-                          return { ...current, [key]: { productId: product.productId, supplyOfferId: scenario.supplyOfferId } };
+                          const next = Object.fromEntries(
+                            Object.entries(current).filter(([, value]) => value.productId !== product.productId),
+                          );
+                          return { ...next, [key]: { productId: product.productId, supplyOfferId: scenario.supplyOfferId } };
                         })}
                       />
                       Bu öneriyi siparişe dönüştür
