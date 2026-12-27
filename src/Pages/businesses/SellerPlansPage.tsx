@@ -76,6 +76,11 @@ const money = (amount: number, currency: string) =>
     maximumFractionDigits: 2,
   }).format(amount || 0);
 
+const usageLimitsFor = (plan: SellerPlan) =>
+  plan.usageLimits ?? (plan.price === 0
+    ? { maxBranches: 1, maxStaffMembers: 3, maxProducts: 50 }
+    : { maxBranches: 10, maxStaffMembers: 25, maxProducts: 5000 });
+
 export default function SellerPlansPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [businesses, setBusinesses] = useState<Business[]>([]);
@@ -419,9 +424,9 @@ export default function SellerPlansPage() {
             <div className="mb-7 border-t border-[#EDF2EE] pt-4">
               <p className="mb-3 text-sm font-semibold text-[#244A36]">Plan kullanım limitleri</p>
               <ul className="space-y-2 text-sm text-[#52675A]">
-                <li className="flex justify-between gap-3"><span>Şube</span><strong>{freePlan.usageLimits.maxBranches}</strong></li>
-                <li className="flex justify-between gap-3"><span>Personel üyesi</span><strong>{freePlan.usageLimits.maxStaffMembers}</strong></li>
-                <li className="flex justify-between gap-3"><span>Aktif katalog ürünü</span><strong>{freePlan.usageLimits.maxProducts}</strong></li>
+                <li className="flex justify-between gap-3"><span>Şube</span><strong>{usageLimitsFor(freePlan).maxBranches}</strong></li>
+                <li className="flex justify-between gap-3"><span>Personel üyesi</span><strong>{usageLimitsFor(freePlan).maxStaffMembers}</strong></li>
+                <li className="flex justify-between gap-3"><span>Aktif katalog ürünü</span><strong>{usageLimitsFor(freePlan).maxProducts}</strong></li>
               </ul>
             </div>
             <button
@@ -444,6 +449,7 @@ export default function SellerPlansPage() {
 
         {paidPlans.map((plan) => {
           const features = plan.features ?? [];
+          const usageLimits = usageLimitsFor(plan);
           const isAnnual = plan.durationDays >= 360;
 
           return (
@@ -511,9 +517,9 @@ export default function SellerPlansPage() {
               <div className="mb-7 border-t border-[#EDF2EE] pt-4">
                 <p className="mb-3 text-sm font-semibold text-[#244A36]">Plan kullanım limitleri</p>
                 <ul className="space-y-2 text-sm text-[#52675A]">
-                  <li className="flex justify-between gap-3"><span>Şube</span><strong>{plan.usageLimits.maxBranches}</strong></li>
-                  <li className="flex justify-between gap-3"><span>Personel üyesi</span><strong>{plan.usageLimits.maxStaffMembers}</strong></li>
-                  <li className="flex justify-between gap-3"><span>Aktif katalog ürünü</span><strong>{plan.usageLimits.maxProducts.toLocaleString("tr-TR")}</strong></li>
+                  <li className="flex justify-between gap-3"><span>Şube</span><strong>{usageLimits.maxBranches}</strong></li>
+                  <li className="flex justify-between gap-3"><span>Personel üyesi</span><strong>{usageLimits.maxStaffMembers}</strong></li>
+                  <li className="flex justify-between gap-3"><span>Aktif katalog ürünü</span><strong>{usageLimits.maxProducts.toLocaleString("tr-TR")}</strong></li>
                 </ul>
               </div>
               <button
