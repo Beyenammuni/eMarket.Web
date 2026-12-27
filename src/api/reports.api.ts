@@ -56,3 +56,22 @@ export async function getStorePerformanceReport(
 
   return response.data;
 }
+
+export interface OrderStatusAnalyticsItem { status: string; count: number; }
+export interface TopOrderedProductItem { productName: string; totalQuantity: number; ordersCount: number; }
+export interface AdvancedOrderAnalyticsReport {
+  totalOrders: number;
+  cancelledOrders: number;
+  cancellationRate: number;
+  averageProductsPerOrder: number;
+  ordersByStatus: OrderStatusAnalyticsItem[];
+  topProducts: TopOrderedProductItem[];
+}
+
+export async function getAdvancedOrderAnalytics(businessId: string, fromUtc: string, toUtc: string): Promise<AdvancedOrderAnalyticsReport> {
+  const response = await apiClient.get<AdvancedOrderAnalyticsReport>(
+    "/api/seller/orders/advanced-analytics",
+    { params: { businessId, fromUtc, toUtc } }
+  );
+  return response.data;
+}
