@@ -127,7 +127,7 @@ export default function CartDrawer({
                         </button>
                       </div>
 
-                      {item.selectedOptions?.length > 0 && (
+                      {item.selectedOptions && item.selectedOptions.length > 0 && (
                         <ul className="mt-2 space-y-1 text-xs text-gray-500">
                           {item.selectedOptions.map(option => (
                             <li key={option.optionId}>{option.groupName}: {option.optionName}{option.additionalPrice > 0 ? ` (+${option.additionalPrice.toLocaleString("tr-TR")} ₺)` : ""}</li>
