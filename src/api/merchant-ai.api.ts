@@ -1,5 +1,22 @@
 import { apiClient } from "./client";
 
+export interface MerchantDataQualityDiagnostic {
+  code: string;
+  severity: 0 | 1 | 2;
+  message: string;
+  affectedRecords: number;
+}
+
+export interface MerchantSalesDataQualityReport {
+  fromUtc: string;
+  toUtc: string;
+  calendarDays: number;
+  daysWithSalesRows: number;
+  daysWithoutSalesRows: number;
+  isValid: boolean;
+  diagnostics: MerchantDataQualityDiagnostic[];
+}
+
 export interface MerchantAiInsights {
   salesSummary: {
     paidOrdersCount: number;
@@ -24,6 +41,20 @@ export interface MerchantAiInsights {
     dataCoverage: string;
     accuracyMeasured: boolean;
   };
+  productDemandForecasts: Array<{
+    productId: string;
+    productName: string;
+    method: string;
+    forecastWindowStartUtc: string;
+    forecastWindowEndUtc: string;
+    averageDailyUnits: number;
+    estimatedUnits: number;
+    historicalDaysWithSales: number;
+    sampleDays: number;
+    dataCoverage: string;
+    accuracyMeasured: boolean;
+  }>;
+  dataQuality: MerchantSalesDataQualityReport;
   operationalInsights: {
     scope: string;
     method: string;
@@ -96,6 +127,85 @@ export async function askMerchantAiQuestion(
   const response = await apiClient.post<MerchantAiChatResponse>(
     "/api/seller/ai/chat",
     { businessId, branchId, fromUtc, toUtc, question }
+  );
+  return response.data;
+}
+
+
+export interface MerchantDemandBacktestProduct {
+  productId: string;
+  productName: string;
+  evaluationWindows: number;
+  forecastUnits: number;
+  actualUnits: number;
+  meanAbsoluteError: number;
+  wapePercent: number | null;
+  naiveBaselineUnits: number;
+  naiveBaselineMae: number;
+  naiveBaselineWapePercent: number | null;
+  dailyMeanAbsoluteError: number;
+  dailyWapePercent: number | null;
+  naiveBaselineDailyMeanAbsoluteError: number;
+  naiveBaselineDailyWapePercent: number | null;
+  seasonalNaiveBaselineUnits: number | null;
+  seasonalNaiveBaselineMae: number | null;
+  seasonalNaiveBaselineWapePercent: number | null;
+  seasonalNaiveDailyMeanAbsoluteError: number | null;
+  seasonalNaiveDailyWapePercent: number | null;
+  predictionInterval80Evaluations: number;
+  predictionInterval80CoveragePercent: number | null;
+  predictionInterval80AverageWidthUnits: number | null;
+}
+
+export interface MerchantDemandBacktestReport {
+  fromUtc: string;
+  toUtc: string;
+  trainingDays: number;
+  horizonDays: number;
+  stepDays: number;
+  evaluationWindows: number;
+  productsEvaluated: number;
+  productWindowEvaluations: number;
+  forecastUnits: number;
+  actualUnits: number;
+  meanAbsoluteError: number;
+  wapePercent: number | null;
+  naiveBaselineUnits: number;
+  naiveBaselineWapePercent: number | null;
+  products: MerchantDemandBacktestProduct[];
+  dataLimitations: string;
+  stockoutCensoringEvaluated: boolean;
+  dailyMeanAbsoluteError: number;
+  dailyWapePercent: number | null;
+  naiveBaselineDailyMeanAbsoluteError: number;
+  naiveBaselineDailyWapePercent: number | null;
+  seasonalNaiveBaselineAvailable: boolean;
+  seasonalNaiveBaselineUnits: number | null;
+  seasonalNaiveBaselineMae: number | null;
+  seasonalNaiveBaselineWapePercent: number | null;
+  seasonalNaiveDailyMeanAbsoluteError: number | null;
+  seasonalNaiveDailyWapePercent: number | null;
+  predictionIntervalMethod: string;
+  predictionInterval80Evaluations: number;
+  predictionInterval80CoveragePercent: number | null;
+  predictionInterval80AverageWidthUnits: number | null;
+}
+
+export interface MerchantDemandBacktestResponse {
+  accuracyMeasured: boolean;
+  scope: string;
+  report: MerchantDemandBacktestReport;
+}
+
+export async function getMerchantDemandBacktest(
+  businessId: string,
+  fromUtc?: string,
+  toUtc?: string,
+  branchId?: string
+): Promise<MerchantDemandBacktestResponse> {
+  const response = await apiClient.get<MerchantDemandBacktestResponse>(
+    "/api/seller/ai/demand-backtest",
+    { params: { businessId, branchId, fromUtc, toUtc } }
   );
   return response.data;
 }

@@ -16,6 +16,7 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   role: string | null;
   login: (token: string, activeRole?: ActiveRole) => void;
+login: (token: string, activeRole?: ActiveRole, assignedRoles?: ActiveRole[]) => void;
   logout: () => void;
 }
 
@@ -35,6 +36,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const roles = getRolesFromToken(token);
     const selectedRole =
       activeRole && roles.includes(activeRole) ? activeRole : roles[0] ?? null;
+function login(
+  token: string,
+  activeRole?: ActiveRole,
+  assignedRoles?: ActiveRole[]
+) {
+  saveAccessToken(token);
+
+  const roles = assignedRoles?.length
+    ? assignedRoles
+    : getRolesFromToken(token);
 
     if (selectedRole) {
       saveActiveRole(selectedRole);

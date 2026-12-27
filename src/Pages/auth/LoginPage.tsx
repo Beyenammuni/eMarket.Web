@@ -65,12 +65,65 @@ export default function LoginPage() {
             : "/customer/businesses",
           { replace: true },
         );
+async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  event.preventDefault();
+  setError("");
+  setIsLoading(true);
+
+  try {
+    const response = await loginApi({ email, password });
+    const tokenRoles = getRolesFromToken(response.accessToken);
+    const roles = response.roles?.length
+      ? response.roles.filter((role): role is ActiveRole =>
+          ["Admin", "SuperAdmin", "Seller", "Customer", "DeliveryDriver", "StoreManager"].includes(role)
+        )
+      : tokenRoles;
+
+    let selectedRole: ActiveRole;
+
+    if (roles.includes("SuperAdmin")) {
+      selectedRole = "SuperAdmin";
+    } else if (roles.includes("Admin")) {
+      selectedRole = "Admin";
+    } else if (loginAs === "seller") {
+      selectedRole = roles.includes("Seller")
+        ? "Seller"
+        : roles.includes("StoreManager")
+          ? "StoreManager"
+          : "Seller";
+
+      if (!roles.includes(selectedRole)) {
+        setError("Bu hesapta satıcı yetkisi bulunmuyor. Mağaza onayı tamamlandıktan sonra tekrar giriş yapabilirsiniz.");
+        return;
+      }
+    } else {
+      selectedRole = "Customer";
+
+      if (!roles.includes(selectedRole)) {
+        setError("Bu hesabın müşteri yetkisi bulunmuyor.");
+        return;
       }
     } catch {
       setError("E-posta veya şifre hatalı. Lütfen tekrar deneyin.");
     } finally {
       setIsLoading(false);
     }
+
+    saveUserId(response.userId);
+    saveActiveRole(selectedRole);
+    login(response.accessToken, selectedRole, roles);
+
+    if (selectedRole === "Admin" || selectedRole === "SuperAdmin") {
+      navigate("/admin", { replace: true });
+    } else if (selectedRole === "Seller" || selectedRole === "StoreManager") {
+      navigate("/dashboard", { replace: true });
+    } else {
+      navigate(searchParams.get("next") === "/seller/register" ? "/seller/register" : "/customer/businesses", { replace: true });
+    }
+  } catch {
+    setError("E-posta veya şifre hatalı. Lütfen tekrar deneyin.");
+  } finally {
+    setIsLoading(false);
   }
 
   return (

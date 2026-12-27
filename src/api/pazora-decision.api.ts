@@ -135,6 +135,8 @@ export interface PazoraInventoryLot {
   reservedQuantity: number;
   availableQuantity: number;
   storageCondition: string | null;
+  unitCost: number | null;
+  costCurrency: string | null;
   storageVerifiedAtUtc: string | null;
   isBlocked: boolean;
   blockReason: string | null;
@@ -179,6 +181,8 @@ export async function receivePazoraInventoryLot(request: {
   expiryDate: string | null;
   storageCondition: string | null;
   variantId: string | null;
+  unitCost?: number | null;
+  costCurrency?: string | null;
 }): Promise<void> {
   await apiClient.post("/api/seller/inventory/lots", request);
 }
@@ -222,4 +226,49 @@ export async function createPazoraProducerOffer(request: {
   leadTimeDays: number;
 }): Promise<void> {
   await apiClient.post("/api/seller/producers/offers", request);
+}
+
+
+export interface PazoraExpiryWasteOpportunity {
+  lotId: string;
+  productId: string;
+  productName: string;
+  lotCode: string;
+  expiryDate: string;
+  daysUntilExpiry: number;
+  availableUnits: number;
+  dailySalesRate: number;
+  expectedDemandBeforeExpiry: number | null;
+  atRiskUnits: number;
+  status: "Expired" | "StorageReviewRequired" | "AtRisk" | string;
+  unitCost: number | null;
+  costCurrency: string | null;
+  currentUnitPrice: number;
+  currentCurrency: string;
+  minimumSellingPrice: number | null;
+  maximumSafeDiscountPercent: number | null;
+  atRiskCostExposure: number | null;
+  markdownEligible: boolean;
+  markdownReason: string;
+}
+
+export interface PazoraExpiryWasteOpportunityResponse {
+  variantLotsExcluded: number;
+  opportunities: PazoraExpiryWasteOpportunity[];
+}
+
+export async function getPazoraExpiryWasteOpportunities(
+  businessId: string,
+  branchId: string,
+  minimumMarginPercent = 10,
+  maximumExpiryHorizonDays = 30
+): Promise<PazoraExpiryWasteOpportunityResponse> {
+  const { data } = await apiClient.get<PazoraExpiryWasteOpportunityResponse>(
+    "/api/seller/inventory/expiry-waste-opportunities",
+    {
+      params: { businessId, branchId, minimumMarginPercent, maximumExpiryHorizonDays },
+      headers: { "X-Business-Id": businessId },
+    }
+  );
+  return data;
 }

@@ -76,6 +76,16 @@ function SellerRoute() {
   }
 
   return <Outlet />;
+  if (
+    role !== "Seller" &&
+    role !== "StoreManager" &&
+    role !== "Admin" &&
+    role !== "SuperAdmin"
+  ) {
+    return <Navigate to="/login" replace />;
+  }
+
+  return children;
 }
 
 export default function AppRoutes() {
