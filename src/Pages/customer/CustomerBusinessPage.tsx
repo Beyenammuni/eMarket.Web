@@ -194,6 +194,7 @@ export default function CustomerBusinessPage() {
           sortBy,
           sortDescending,
           true,
+          onlyAvailable,
         );
 
         if (cancelled) return;
@@ -213,7 +214,7 @@ export default function CustomerBusinessPage() {
 
     void loadCatalogPage();
     return () => { cancelled = true; };
-  }, [businessId, catalogPage, productSearch, productSort]);
+  }, [businessId, catalogPage, productSearch, productSort, onlyAvailable]);
 
   function selectSavedAddress(address: UserAddress) {
     setSelectedAddressId(address.id);
