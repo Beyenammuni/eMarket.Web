@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
 import { Check, Loader2, ShieldCheck, Store, ArrowRight } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import SellerSubscriptionHistory from "./SellerSubscriptionHistory";
 import { getMyBusinesses, type Business } from "../../api/businesses.api";
 import {
@@ -30,6 +29,38 @@ const featureLabels: Record<string, string> = {
   "AI.MerchantAssistant": "Yapay zekâ destekli işletme asistanı",
   "AI.DemandForecasting": "Pazora AI talep tahmini ve akıllı tedarik önerileri",
 };
+
+const featureGroups = [
+  {
+    title: "AI & decision intelligence",
+    codes: ["AI.MerchantAssistant", "AI.DemandForecasting"],
+  },
+  {
+    title: "Sales, analytics & reporting",
+    codes: [
+      "Dashboard.AdvancedAnalytics",
+      "Dashboard.TopProducts",
+      "Dashboard.ExtendedPeriod",
+      "Reports.AdvancedSales",
+      "Reports.StorePerformance",
+      "Orders.AdvancedAnalytics",
+    ],
+  },
+  {
+    title: "Store operations & growth",
+    codes: [
+      "Products.AdvancedManagement",
+      "Inventory.AdvancedManagement",
+      "Staff.AdvancedManagement",
+      "Branches.Management",
+      "Subscriptions.Management",
+    ],
+  },
+  {
+    title: "Procurement",
+    codes: ["Procurement.AdvancedAnalytics"],
+  },
+];
 
 const dateLabel = (value: string) => {
   const date = new Date(value);
@@ -439,12 +470,27 @@ export default function SellerPlansPage() {
               <div className="my-7 space-y-3">
                 <p className="text-sm font-semibold text-[#244A36]">Dahil olan özellikler</p>
                 {features.length > 0 ? (
-                  features.map((code) => (
-                    <div key={code} className="flex items-start gap-3 text-sm text-[#52675A]">
-                      <Check size={17} className="mt-0.5 shrink-0 text-[#27805A]" />
-                      <span>{featureLabels[code] ?? code}</span>
-                    </div>
-                  ))
+                  <div className="space-y-4">
+                    {featureGroups.map((group) => {
+                      const included = group.codes.filter((code) => features.includes(code));
+                      if (included.length === 0) return null;
+                      return (
+                        <div key={group.title}>
+                          <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-[#82958A]">
+                            {group.title}
+                          </h3>
+                          <ul className="space-y-2">
+                            {included.map((code) => (
+                              <li key={code} className="flex items-start gap-3 text-sm text-[#52675A]">
+                                <Check size={17} className="mt-0.5 shrink-0 text-[#27805A]" />
+                                <span>{featureLabels[code] ?? code}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      );
+                    })}
+                  </div>
                 ) : (
                   <p className="text-sm text-[#82958A]">
                     Bu plan için özellikler henüz tanımlanmamış. Lütfen daha sonra tekrar kontrol edin.
