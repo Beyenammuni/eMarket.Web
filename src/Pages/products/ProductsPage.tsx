@@ -494,8 +494,8 @@ export default function ProductsPage() {
                 currency: 3,
                 sku: form.sku.trim(),
                 categoryId: form.categoryId.trim(),
-                imageUrl: form.imageUrls.split(/\\r?\\n/).map(url => url.trim()).filter(Boolean)[0] ?? "",
-                imageUrls: form.imageUrls.split(/\\r?\\n/).map(url => url.trim()).filter(Boolean),
+                imageUrl: form.imageUrls.split(/\r?\n/).map(url => url.trim()).filter(Boolean)[0] ?? "",
+                imageUrls: form.imageUrls.split(/\r?\n/).map(url => url.trim()).filter(Boolean),
               });
 
               setForm(emptyForm);
@@ -548,8 +548,8 @@ export default function ProductsPage() {
                 price,
                 sku,
                 categoryId,
-                imageUrl: String(formData.get("imageUrls") ?? "").split(/\\r?\\n/).map(url => url.trim()).filter(Boolean)[0] ?? "",
-                imageUrls: String(formData.get("imageUrls") ?? "").split(/\\r?\\n/).map(url => url.trim()).filter(Boolean),
+                imageUrl: String(formData.get("imageUrls") ?? "").split(/\r?\n/).map(url => url.trim()).filter(Boolean)[0] ?? "",
+                imageUrls: String(formData.get("imageUrls") ?? "").split(/\r?\n/).map(url => url.trim()).filter(Boolean),
                 currency: 3,
               });
 
