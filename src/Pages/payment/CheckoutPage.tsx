@@ -179,7 +179,7 @@ export default function CheckoutPage() {
     return () => {
       active = false;
     };
-  }, [refreshCart]);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -203,7 +203,7 @@ export default function CheckoutPage() {
       });
 
     return () => { active = false; };
-  }, []);
+  }, [refreshCart]);
 
   function setField(key: keyof CheckoutState, value: string) {
     setForm((current) => ({ ...current, [key]: value }));
