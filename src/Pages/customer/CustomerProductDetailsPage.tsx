@@ -70,7 +70,7 @@ export default function CustomerProductDetailsPage() {
     })));
   const optionsAdditionalPrice = selectedOptions.reduce((sum, option) => sum + option.additionalPrice, 0);
   const finalPrice = price + optionsAdditionalPrice;
-  const optionGroupsValid = (product?.optionGroups ?? []).every(group => {
+  const optionGroupsValid = (product?.optionGroups ?? []).filter(group => group.isActive).every(group => {
     const count = group.options.filter(option => option.isActive && selectedOptionIds.includes(option.id)).length;
     return count >= (group.isRequired ? Math.max(1, group.minSelections) : group.minSelections)
       && count <= group.maxSelections;
@@ -210,7 +210,7 @@ export default function CustomerProductDetailsPage() {
           <h2 className="text-lg font-bold text-ink">Ürün seçenekleri</h2>
           <p className="mt-1 text-xs text-ink-muted">Bu mağazanın tanımladığı seçenekler.</p>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            {product.optionGroups.filter(group => group.options.some(option => option.isActive)).map(group => (
+            {product.optionGroups.filter(group => group.isActive && group.options.some(option => option.isActive)).map(group => (
               <div key={group.id} className="rounded-xl border border-line p-4">
                 <h3 className="font-semibold text-ink">{group.name}{group.isRequired ? " · Zorunlu" : ""}</h3>
                 <p className="mt-1 text-xs text-ink-muted">En az {group.minSelections}, en fazla {group.maxSelections} seçim</p>
