@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import {
   getCart,
   removeFromCart as removeCartItemApi,
@@ -192,10 +192,10 @@ if (businessIds.length > 1) {
     )
   );
 }
-  async function clearCart() {
+  const clearCart = useCallback(async () => {
     await clearCartApi();
     setItems([]);
-  }
+  }, []);
 
 
   const totalItems = items.reduce(
