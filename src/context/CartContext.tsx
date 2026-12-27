@@ -14,7 +14,7 @@ export interface CartItem {
   imageUrl?: string | null;
   quantity: number;
   stockQuantity: number;
-  selectedOptions: { groupId: string; groupName: string; optionId: string; optionName: string; additionalPrice: number }[];
+  selectedOptions?: { groupId: string; groupName: string; optionId: string; optionName: string; additionalPrice: number }[];
 }
 import { useAuth } from "../auth/AuthContext";
 
