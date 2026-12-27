@@ -17,7 +17,6 @@ import {
 
 import L from "leaflet";
 import { useCart } from "../../context/CartContext";
-import { getCart } from "../../api/cart.api";
 import {
   createOrder,
   createOrderPayment,
@@ -130,7 +129,7 @@ const ORDER_ERROR_MESSAGES: Record<string, string> = {
 
 export default function CheckoutPage() {
   const navigate = useNavigate();
-  const { items, totalItems, totalPrice } = useCart();
+  const { items, totalItems, totalPrice, refreshCart } = useCart();
 
   const [addresses, setAddresses] = useState<UserAddress[]>([]);
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
@@ -151,6 +150,7 @@ export default function CheckoutPage() {
   const [pendingPaymentOrderId, setPendingPaymentOrderId] = useState<string | null>(null);
   const [shippingFee, setShippingFee] = useState(0);
   const [loadingShipping, setLoadingShipping] = useState(true);
+  const [shippingEstimateFailed, setShippingEstimateFailed] = useState(false);
 
   const grandTotal = useMemo(() => totalPrice + shippingFee, [totalPrice, shippingFee]);
 
@@ -179,21 +179,22 @@ export default function CheckoutPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [refreshCart]);
 
   useEffect(() => {
     let active = true;
 
-    getCart()
+    refreshCart()
       .then(cart => {
         if (active) setShippingFee(cart.shippingFee ?? 0);
       })
       .catch(caught => {
         console.error("Load shipping estimate error:", caught);
         if (active) {
+          setShippingEstimateFailed(true);
           setError(getApiErrorMessage(
             caught,
-            "Kargo ücreti hesaplanamadı. Lütfen sepetinizi yenileyin."
+            "Sepetiniz ve kargo ücreti yenilenemedi. Lütfen sayfayı yenileyin."
           ));
         }
       })
@@ -742,7 +743,7 @@ export default function CheckoutPage() {
               block
               className="mt-6"
               loading={orderLoading}
-              disabled={loadingAddresses || creatingAddress || loadingShipping}
+              disabled={loadingAddresses || creatingAddress || loadingShipping || shippingEstimateFailed}
               onClick={() => void handleCreateOrder()}
             >
               {orderLoading ? "Sipariş Oluşturuluyor..." : "Siparişi Tamamla"}
