@@ -192,7 +192,9 @@ export default function MerchantReplenishmentPanel({ businessId }: { businessId:
                     ? "A naive baseline performed better than the moving average."
                     : (product.forecastValidation?.status ?? "NoBacktestSales") === "InsufficientEvaluationWindows"
                       ? "At least two chronological evaluation windows are required."
-                      : "Historical sales metrics are not sufficient yet."}
+                      : (product.forecastValidation?.status ?? "NoBacktestSales") === "OutsideBacktestScope"
+                        ? "This product is outside the current top-100 backtest scope."
+                        : "Historical sales metrics are not sufficient yet."}
                 </span>
               )}
               <span className="mt-1 block text-[11px] font-normal text-[#82958A]">
