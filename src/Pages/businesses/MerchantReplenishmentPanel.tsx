@@ -178,13 +178,13 @@ export default function MerchantReplenishmentPanel({ businessId }: { businessId:
               <div className="flex flex-wrap gap-2 text-xs"><span className="bg-[#F0F5F1] px-3 py-1.5 text-[#365443]">Uygun stok: {number(product.eligibleOnHandUnits)}</span><span className="bg-[#F0F5F1] px-3 py-1.5 text-[#365443]">Yoldaki stok: {number(product.acceptedInboundUnits)}</span></div>
             </div>
             <div className="border-b border-[#EDF2EE] bg-[#F8FAF8] px-4 py-3 text-xs text-[#52675A]">
-              {product.forecastValidation.canCreatePurchaseOrder ? (
+              {product.forecastValidation?.canCreatePurchaseOrder === true ? (
                 <span className="font-semibold text-[#28734A]">
-                  Historical baseline check passed · {product.forecastValidation.evaluationWindows} windows · Moving-average WAPE {number(product.forecastValidation.movingAverageDailyWapePercent ?? 0)}%
+                  Historical baseline check passed · {product.forecastValidation?.evaluationWindows ?? 0} windows · Moving-average WAPE {number(product.forecastValidation?.movingAverageDailyWapePercent ?? 0)}%
                 </span>
               ) : (
                 <span className="font-semibold text-[#A96B22]">
-                  Purchase-order creation locked · {product.forecastValidation.status === "BaselineOutperformedMovingAverage"
+                  Purchase-order creation locked · {(product.forecastValidation?.status ?? "NoBacktestSales") === "BaselineOutperformedMovingAverage"
                     ? "A naive baseline performed better than the moving average."
                     : product.forecastValidation.status === "InsufficientEvaluationWindows"
                       ? "At least two chronological evaluation windows are required."
