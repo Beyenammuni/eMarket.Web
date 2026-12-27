@@ -232,6 +232,10 @@ export default function AppRoutes() {
               element={<B2BProcurementPage />}
             />
             <Route
+              path="/supplier"
+              element={<SupplierPortalPage />}
+            />
+            <Route
               path="/surplus-opportunities"
               element={<SurplusOpportunitiesPage />}
             />
