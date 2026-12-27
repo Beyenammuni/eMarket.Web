@@ -101,7 +101,7 @@ export default function CustomerProductDetailsPage() {
         return;
       }
       await addProductToCart(product.id, quantity, selectedVariant?.id ?? null, selectedOptionIds);
-      addToCart({
+      await addToCart({
         productId: product.id,
         variantId: selectedVariant?.id ?? null,
         businessId: product.businessId,

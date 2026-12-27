@@ -4,8 +4,12 @@ import {
   removeFromCart as removeCartItemApi,
   updateCartItem as updateCartItemApi,
   clearCartApi,
+  type CartItem as ApiCartItem,
 } from "../api/cart.api";
+import { useAuth } from "../auth/AuthContext";
+
 export interface CartItem {
+  cartItemId?: string;
   productId: string;
   variantId?: string | null;
   businessId: string;
@@ -14,212 +18,117 @@ export interface CartItem {
   imageUrl?: string | null;
   quantity: number;
   stockQuantity: number;
-  selectedOptions?: { groupId: string; groupName: string; optionId: string; optionName: string; additionalPrice: number }[];
+  selectedOptions?: {
+    groupId: string;
+    groupName: string;
+    optionId: string;
+    optionName: string;
+    additionalPrice: number;
+  }[];
 }
-import { useAuth } from "../auth/AuthContext";
 
 interface CartContextValue {
   items: CartItem[];
-  addToCart: (item: CartItem) => void;removeFromCart: (
-  productId: string,
-  variantId?: string | null
-) => Promise<void>;
-
-updateQuantity: (
-  productId: string,
-  quantity: number,
-  variantId?: string | null
-) => Promise<void>;
-clearCart: () => Promise<void>;
+  addToCart: (item: CartItem) => Promise<void>;
+  removeFromCart: (cartItemId: string) => Promise<void>;
+  updateQuantity: (cartItemId: string, quantity: number) => Promise<void>;
+  clearCart: () => Promise<void>;
   totalItems: number;
   totalPrice: number;
 }
 
-const CartContext = createContext<CartContextValue | undefined>(
-  undefined
-);
+const CartContext = createContext<CartContextValue | undefined>(undefined);
 
-export function CartProvider({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+function mapApiItems(apiItems: ApiCartItem[]): CartItem[] {
+  return apiItems
+    .filter(item => item.productStatus === "Active" && item.stockQuantity > 0)
+    .map(item => ({
+      cartItemId: item.cartItemId,
+      productId: item.productId,
+      businessId: item.businessId,
+      variantId: item.variantId ?? null,
+      name: item.name,
+      price: item.unitPrice,
+      imageUrl: item.imageUrl,
+      quantity: Math.min(item.quantity, item.stockQuantity),
+      stockQuantity: item.stockQuantity,
+      selectedOptions: item.selectedOptions ?? [],
+    }));
+}
+
+export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const { isAuthenticated } = useAuth();
 
-useEffect(() => {
-  let cancelled = false;
-if (!isAuthenticated) {
-  setItems([]);
-  return;
-}
-  async function loadCart() {
-    try {
-      const cart = await getCart();
-      console.log(
-  "CART FROM BACKEND:",
-  cart.items.map((item) => ({
-    productId: item.productId,
-    name: item.name,
-    businessId: item.businessId,
-    status: item.productStatus,
-    stock: item.stockQuantity,
-  }))
-);
-
-
-      if (cancelled) return;
-
-      const loadedItems: CartItem[] = cart.items
-        .filter(
-          (item) =>
-            item.productStatus === "Active" &&
-            item.stockQuantity > 0
-        )
-        .map((item) => ({
-          productId: item.productId,
-          businessId: item.businessId,
-          variantId: item.variantId ?? null,
-          name: item.name,
-          price: item.unitPrice,
-          imageUrl: item.imageUrl,
-          quantity: Math.min(
-            item.quantity,
-            item.stockQuantity
-          ),
-          stockQuantity: item.stockQuantity,
-          selectedOptions: item.selectedOptions ?? [],
-        }));
-        const businessIds = [
-  ...new Set(loadedItems.map((item) => item.businessId)),
-];
-
-if (businessIds.length > 1) {
-  console.warn(
-    "Cart contains products from multiple businesses:",
-    businessIds
-  );
-}
-      setItems(loadedItems);
-    } catch (error) {
-      console.error("LOAD CART ERROR:", error);
-    }
+  async function refreshCart() {
+    const cart = await getCart();
+    setItems(mapApiItems(cart.items));
   }
 
-  loadCart();
-
-  return () => {
-    cancelled = true;
-  };
-}, [isAuthenticated]);
- function addToCart(item: CartItem) {
-  setItems((currentItems) => {
-    const existingItem = currentItems.find(
-      (x) =>
-        x.productId === item.productId &&
-        (x.variantId ?? null) === (item.variantId ?? null)
-    );
-
-    if (existingItem) {
-      return currentItems.map((x) =>
-        x.productId === item.productId &&
-        (x.variantId ?? null) === (item.variantId ?? null)
-          ? {
-              ...x,
-              quantity: Math.min(
-                x.quantity + item.quantity,
-                x.stockQuantity
-              ),
-            }
-          : x
-      );
+  useEffect(() => {
+    let cancelled = false;
+    if (!isAuthenticated) {
+      setItems([]);
+      return;
     }
 
-    return [...currentItems, item];
-  });
-}
+    async function loadCart() {
+      try {
+        const cart = await getCart();
+        if (!cancelled) setItems(mapApiItems(cart.items));
+      } catch (error) {
+        console.error("LOAD CART ERROR:", error);
+      }
+    }
 
- 
- async function removeFromCart(
-  productId: string,
-  variantId?: string | null
-) {
-  await removeCartItemApi(productId, variantId);
+    void loadCart();
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated]);
 
-  setItems((currentItems) =>
-    currentItems.filter(
-      (item) =>
-        !(
-          item.productId === productId &&
-          (item.variantId ?? null) === (variantId ?? null)
-        )
-    )
-  );
-}
+  async function addToCart(_item: CartItem) {
+    // The API has already persisted the selection. Reload to obtain its authoritative
+    // CartItemId, price (including promotions), and option snapshot.
+    await refreshCart();
+  }
 
-  async function updateQuantity(
-  productId: string,
-  quantity: number,
-  variantId?: string | null
-) {
-  const item = items.find(
-    (x) =>
-      x.productId === productId &&
-      (x.variantId ?? null) === (variantId ?? null)
-  );
+  async function removeFromCart(cartItemId: string) {
+    await removeCartItemApi(cartItemId);
+    setItems(current => current.filter(item => item.cartItemId !== cartItemId));
+  }
 
-  if (!item) return;
+  async function updateQuantity(cartItemId: string, quantity: number) {
+    const item = items.find(x => x.cartItemId === cartItemId);
+    if (!item) return;
 
-  const newQuantity = Math.max(
-    1,
-    Math.min(quantity, item.stockQuantity)
-  );
+    const newQuantity = Math.max(1, Math.min(quantity, item.stockQuantity));
+    if (newQuantity === item.quantity) return;
 
-  if (newQuantity === item.quantity) return;
+    await updateCartItemApi(cartItemId, newQuantity);
+    setItems(current => current.map(x =>
+      x.cartItemId === cartItemId ? { ...x, quantity: newQuantity } : x
+    ));
+  }
 
-  await updateCartItemApi(
-    productId,
-    newQuantity,
-    variantId
-  );
-
-  setItems((currentItems) =>
-    currentItems.map((x) =>
-      x.productId === productId &&
-      (x.variantId ?? null) === (variantId ?? null)
-        ? { ...x, quantity: newQuantity }
-        : x
-    )
-  );
-}
   async function clearCart() {
     await clearCartApi();
     setItems([]);
   }
 
-
-  const totalItems = items.reduce(
-    (sum, item) => sum + item.quantity,
-    0
-  );
-
-  const totalPrice = items.reduce(
-    (sum, item) => sum + item.price * item.quantity,
-    0
-  );
+  const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
+  const totalPrice = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
   return (
-    <CartContext.Provider
-      value={{
-        items,
-        addToCart,
-        removeFromCart,
-        updateQuantity,
-        clearCart,
-        totalItems,
-        totalPrice,
-      }}
-    >
+    <CartContext.Provider value={{
+      items,
+      addToCart,
+      removeFromCart,
+      updateQuantity,
+      clearCart,
+      totalItems,
+      totalPrice,
+    }}>
       {children}
     </CartContext.Provider>
   );
@@ -227,12 +136,6 @@ if (businessIds.length > 1) {
 
 export function useCart() {
   const context = useContext(CartContext);
-
-  if (!context) {
-    throw new Error(
-      "useCart must be used inside CartProvider"
-    );
-  }
-
+  if (!context) throw new Error("useCart must be used inside CartProvider");
   return context;
 }
