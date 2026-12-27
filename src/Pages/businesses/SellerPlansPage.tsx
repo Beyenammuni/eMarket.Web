@@ -269,7 +269,7 @@ export default function SellerPlansPage() {
     setSuccess("");
 
     try {
-      const returnUrl = `${window.location.origin}/dashboard?payment=return`;
+      const returnUrl = `${window.location.origin}/seller-plans`;
       const result = await startSellerPlanSubscription(
         selectedBusinessId,
         plan.id,
