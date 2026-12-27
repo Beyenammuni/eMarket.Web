@@ -80,6 +80,11 @@ export interface SellerPlan {
   isActive: boolean;
   updatedAt: string;
   features: string[];
+  usageLimits: {
+    maxBranches: number;
+    maxStaffMembers: number;
+    maxProducts: number;
+  };
 }
 export async function getSellerPlans(
   activeOnly = false
