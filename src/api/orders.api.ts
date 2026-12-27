@@ -191,6 +191,10 @@ export async function getMyOrders(): Promise<Order[]> {
   const response = await apiClient.get<Order[]>("/api/orders/");
   return response.data;
 }
+
+export async function cancelMyOrder(orderId: string): Promise<void> {
+  await apiClient.patch(`/api/orders/customer/${orderId}/cancel`, {});
+}
 export interface OrderPaymentStatusResponse {
   orderId: string;
   paymentStatus: string;

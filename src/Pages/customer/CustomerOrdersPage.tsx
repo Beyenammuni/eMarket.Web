@@ -12,6 +12,7 @@ import {
   XCircle,
   CreditCard,
   CircleHelp,
+  Ban,
   ArrowRight,
 } from "lucide-react";
 import { useNavigate, } from "react-router-dom";
@@ -19,6 +20,7 @@ import { motion } from "motion/react";
 import {
   getMyOrders,
   createOrderPayment,
+  cancelMyOrder,
   type Order,
 } from "../../api/orders.api";
 
@@ -143,6 +145,7 @@ export default function CustomerOrdersPage() {
   const [payingOrderId, setPayingOrderId] = useState<string | null>(
   null
 );
+  const [cancellingOrderId, setCancellingOrderId] = useState<string | null>(null);
   async function loadOrders(isRefresh = false) {
     try {
       if (isRefresh) {
@@ -170,6 +173,22 @@ export default function CustomerOrdersPage() {
       setRefreshing(false);
     }
   }
+async function handleCancelOrder(orderId: string) {
+  const confirmed = window.confirm("Bu siparişi iptal etmek istediğinizden emin misiniz?");
+  if (!confirmed) return;
+
+  try {
+    setCancellingOrderId(orderId);
+    await cancelMyOrder(orderId);
+    await loadOrders(true);
+  } catch (cancelError) {
+    console.error("Cancel customer order error:", cancelError);
+    alert("Sipariş iptal edilemedi. Ödeme işlemi başlamış veya sipariş hazırlanmaya geçmiş olabilir.");
+  } finally {
+    setCancellingOrderId(null);
+  }
+}
+
 async function handlePayOrder(orderId: string) {
   try {
     setPayingOrderId(orderId);
@@ -556,6 +575,7 @@ return (
 
                 <div className="flex flex-col justify-center gap-3 sm:items-end">
                   {isPendingPayment ? (
+                    <>
                     <button
                       type="button"
                       onClick={() => void handlePayOrder(order.id)}
@@ -567,6 +587,16 @@ return (
                         ? "Ödeme sayfası açılıyor..."
                         : "Ödemeyi Tamamla"}
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleCancelOrder(order.id)}
+                      disabled={cancellingOrderId === order.id || payingOrderId === order.id}
+                      className="inline-flex min-h-11 w-full items-center justify-center gap-2 border border-red-200 px-4 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+                    >
+                      <Ban size={15} />
+                      {cancellingOrderId === order.id ? "İptal ediliyor..." : "Siparişi iptal et"}
+                    </button>
+                    </>
                   ) : (
                     <div className="flex items-center gap-2 text-xs font-medium text-gray-500">
                       <StatusIcon size={15} />
