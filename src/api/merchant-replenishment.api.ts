@@ -37,7 +37,7 @@ export interface MerchantProductReplenishment {
   acceptedInboundUnits: number;
   supplierScenarios: MerchantSupplierReplenishmentScenario[];
   warnings: string[];
-  forecastValidation: {
+  forecastValidation?: {
     evaluationWindows: number;
     movingAverageDailyWapePercent: number | null;
     naiveDailyWapePercent: number | null;
