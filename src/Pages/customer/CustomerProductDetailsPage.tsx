@@ -4,6 +4,13 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { getPublicProduct, type ProductDetails } from "../../api/products.api";
 import { addToCart as addProductToCart } from "../../api/cart.api";
 import { useCart } from "../../context/CartContext";
+import {
+  createProductReview,
+  getProductReviews,
+  getReviewableOrders,
+  type ProductReviewsResponse,
+  type ReviewableOrder,
+} from "../../api/productReviews.api";
 import Button from "../../shared/ui/Button";
 import { Banner, LoadingState } from "../../shared/ui/States";
 
@@ -24,6 +31,15 @@ export default function CustomerProductDetailsPage() {
   const [quantity, setQuantity] = useState(1);
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState(false);
+  const [reviews, setReviews] = useState<ProductReviewsResponse | null>(null);
+  const [reviewableOrders, setReviewableOrders] = useState<ReviewableOrder[]>([]);
+  const [reviewOrderId, setReviewOrderId] = useState("");
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewTitle, setReviewTitle] = useState("");
+  const [reviewComment, setReviewComment] = useState("");
+  const [reviewSubmitting, setReviewSubmitting] = useState(false);
+  const [reviewError, setReviewError] = useState("");
+  const [reviewSuccess, setReviewSuccess] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -50,6 +66,26 @@ export default function CustomerProductDetailsPage() {
       }
     }
     void load();
+    return () => { cancelled = true; };
+  }, [productId]);
+
+  useEffect(() => {
+    if (!productId) return;
+    let cancelled = false;
+
+    void getProductReviews(productId)
+      .then(result => { if (!cancelled) setReviews(result); })
+      .catch(() => { if (!cancelled) setReviews(null); });
+
+    void getReviewableOrders(productId)
+      .then(result => {
+        if (cancelled) return;
+        setReviewableOrders(result);
+        const available = result.find(order => !order.alreadyReviewed);
+        setReviewOrderId(available?.orderId ?? "");
+      })
+      .catch(() => { if (!cancelled) setReviewableOrders([]); });
+
     return () => { cancelled = true; };
   }, [productId]);
 
@@ -84,6 +120,43 @@ export default function CustomerProductDetailsPage() {
       && count <= group.maxSelections;
   });
   const hasOtherStoreItems = Boolean(product && items.some(item => item.businessId !== product.businessId));
+
+  async function handleSubmitReview() {
+    if (!product || !reviewOrderId) {
+      setReviewError("Yorum göndermek için teslim edilmiş siparişinizi seçin.");
+      return;
+    }
+    if (reviewComment.trim().length < 10) {
+      setReviewError("Yorumunuz en az 10 karakter olmalıdır.");
+      return;
+    }
+
+    setReviewSubmitting(true);
+    setReviewError("");
+    setReviewSuccess("");
+    try {
+      await createProductReview(product.id, {
+        orderId: reviewOrderId,
+        rating: reviewRating,
+        title: reviewTitle.trim() || undefined,
+        comment: reviewComment.trim(),
+      });
+      setReviewTitle("");
+      setReviewComment("");
+      setReviewSuccess("Değerlendirmeniz yayınlandı. Katkınız için teşekkür ederiz.");
+      const [updatedReviews, updatedOrders] = await Promise.all([
+        getProductReviews(product.id),
+        getReviewableOrders(product.id),
+      ]);
+      setReviews(updatedReviews);
+      setReviewableOrders(updatedOrders);
+      setReviewOrderId(updatedOrders.find(order => !order.alreadyReviewed)?.orderId ?? "");
+    } catch {
+      setReviewError("Değerlendirme gönderilemedi. Siparişinizin teslim edildiğini kontrol edip tekrar deneyin.");
+    } finally {
+      setReviewSubmitting(false);
+    }
+  }
 
   async function handleAdd() {
     if (!product || stock <= 0 || quantity < 1 || quantity > stock) return;
@@ -297,6 +370,81 @@ export default function CustomerProductDetailsPage() {
           <p className="mt-3 text-xs text-ink-faint">Alerjen bilgileri ürün kaydında sağlanan bilgilere dayanır.</p>
         </section>
       )}
+
+      <section className="rounded-2xl border border-line bg-paper p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-bold text-ink">Müşteri değerlendirmeleri</h2>
+            <p className="mt-1 text-xs text-ink-muted">Yalnızca teslim edilmiş siparişlerin sahipleri değerlendirme yazabilir.</p>
+          </div>
+          <div className="text-right">
+            <p className="text-2xl font-extrabold text-ink">{reviews?.averageRating.toFixed(1) ?? "—"} / 5</p>
+            <p className="text-xs text-ink-muted">{reviews?.ratingCount ?? 0} değerlendirme</p>
+          </div>
+        </div>
+
+        {reviews && reviews.items.length > 0 ? (
+          <div className="mt-5 divide-y divide-line">
+            {reviews.items.map(review => (
+              <article key={review.id} className="py-4 first:pt-0 last:pb-0">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1 text-amber-500" aria-label={`${review.rating} / 5 yıldız`}>
+                    {Array.from({ length: 5 }, (_, index) => (
+                      <span key={index} className={index < review.rating ? "text-amber-500" : "text-line-strong"}>★</span>
+                    ))}
+                  </div>
+                  <span className="text-xs text-ink-faint">{new Date(review.createdAt).toLocaleDateString("tr-TR")}</span>
+                </div>
+                {review.title && <h3 className="mt-2 text-sm font-semibold text-ink">{review.title}</h3>}
+                <p className="mt-1 whitespace-pre-line text-sm leading-6 text-ink-soft">{review.comment}</p>
+                {review.verifiedPurchase && <span className="mt-3 inline-flex rounded-full bg-pine-50 px-2.5 py-1 text-[11px] font-semibold text-pine-700">Doğrulanmış satın alma</span>}
+              </article>
+            ))}
+          </div>
+        ) : (
+          <p className="mt-5 rounded-xl bg-mist/60 p-4 text-sm text-ink-muted">Henüz değerlendirme yok. Bu ürünü teslim alan ilk müşterilerden biri olun.</p>
+        )}
+
+        {reviewableOrders.some(order => !order.alreadyReviewed) && (
+          <div className="mt-6 border-t border-line pt-5">
+            <h3 className="text-base font-bold text-ink">Ürünü değerlendirin</h3>
+            <p className="mt-1 text-xs text-ink-muted">Yorumunuz, ürünü gerçekten teslim almış olmanız doğrulanarak yayınlanır.</p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <label className="text-sm font-medium text-ink">
+                Teslim edilen sipariş
+                <select value={reviewOrderId} onChange={event => setReviewOrderId(event.target.value)} className="mt-1.5 h-11 w-full rounded-xl border border-line bg-paper px-3 text-sm">
+                  {reviewableOrders.filter(order => !order.alreadyReviewed).map(order => (
+                    <option key={order.orderId} value={order.orderId}>Sipariş · {order.orderId.slice(0, 8).toUpperCase()} · {new Date(order.orderDate).toLocaleDateString("tr-TR")}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-sm font-medium text-ink">
+                Puanınız
+                <select value={reviewRating} onChange={event => setReviewRating(Number(event.target.value))} className="mt-1.5 h-11 w-full rounded-xl border border-line bg-paper px-3 text-sm">
+                  <option value={5}>5 — Çok iyi</option>
+                  <option value={4}>4 — İyi</option>
+                  <option value={3}>3 — Orta</option>
+                  <option value={2}>2 — Kötü</option>
+                  <option value={1}>1 — Çok kötü</option>
+                </select>
+              </label>
+            </div>
+            <label className="mt-3 block text-sm font-medium text-ink">
+              Başlık (isteğe bağlı)
+              <input value={reviewTitle} onChange={event => setReviewTitle(event.target.value)} maxLength={120} className="mt-1.5 h-11 w-full rounded-xl border border-line bg-paper px-3 text-sm" placeholder="Kısa bir başlık" />
+            </label>
+            <label className="mt-3 block text-sm font-medium text-ink">
+              Yorumunuz
+              <textarea value={reviewComment} onChange={event => setReviewComment(event.target.value)} minLength={10} maxLength={2000} rows={4} className="mt-1.5 w-full rounded-xl border border-line bg-paper p-3 text-sm" placeholder="Ürün deneyiminizi paylaşın (en az 10 karakter)" />
+            </label>
+            {reviewError && <div className="mt-3"><Banner tone="danger">{reviewError}</Banner></div>}
+            {reviewSuccess && <div className="mt-3"><Banner tone="ok">{reviewSuccess}</Banner></div>}
+            <Button className="mt-4" loading={reviewSubmitting} disabled={reviewSubmitting || !reviewOrderId || reviewComment.trim().length < 10} onClick={() => void handleSubmitReview()}>
+              Değerlendirmeyi gönder
+            </Button>
+          </div>
+        )}
+      </section>
     </main>
   );
 }
