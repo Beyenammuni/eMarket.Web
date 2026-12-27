@@ -33,6 +33,7 @@ import MarketplaceApprovalsPage from "../Pages/admin/MarketplaceApprovalsPage";
 import CustomerHomePage from "../Pages/customer/CustomerHomePage";
 import CustomerBusinessesPage from "../Pages/customer/CustomerBusinessesPage";
 import CustomerBusinessPage from "../Pages/customer/CustomerBusinessPage";
+import CustomerProductDetailsPage from "../Pages/customer/CustomerProductDetailsPage";
 import CustomerOrdersPage from "../Pages/customer/CustomerOrdersPage";
 import CustomerSubscriptionsPage from "../Pages/customer/CustomerSubscriptionsPage";
 import CartPage from "../Pages/customer/CartPage";
@@ -116,6 +117,7 @@ export default function AppRoutes() {
               <Route path="/customer" element={<CustomerHomePage />} />
               <Route path="/customer/businesses" element={<CustomerBusinessesPage />} />
               <Route path="/customer/businesses/:businessId" element={<CustomerBusinessPage />} />
+              <Route path="/customer/businesses/:businessId/products/:productId" element={<CustomerProductDetailsPage />} />
               <Route path="/customer/smart-shopping" element={<SmartShoppingPage />} />
               <Route path="/customer/nutrition-ai" element={<NutritionAiPage />} />
               <Route path="/customer/cart" element={<CartPage />} />

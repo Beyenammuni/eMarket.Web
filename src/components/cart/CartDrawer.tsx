@@ -86,7 +86,7 @@ export default function CartDrawer({
             <div>
               {items.map((item) => (
                 <div
-                  key={item.productId}
+                  key={`${item.productId}-${item.variantId ?? "default"}`}
                   className="border-b border-gray-100 px-6 py-5"
                 >
                   <div className="flex gap-4">
@@ -118,7 +118,7 @@ export default function CartDrawer({
                         <button
                           type="button"
                           onClick={() =>
-                            removeFromCart(item.productId)
+                            removeFromCart(item.productId, item.variantId)
                           }
                           className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-gray-400 transition hover:bg-red-50 hover:text-red-500"
                           aria-label="Ürünü kaldır"
@@ -143,7 +143,8 @@ export default function CartDrawer({
                             onClick={() =>
                               updateQuantity(
                                 item.productId,
-                                item.quantity - 1
+                                item.quantity - 1,
+                                item.variantId
                               )
                             }
                             className="flex h-9 w-9 cursor-pointer items-center justify-center text-gray-500 transition hover:bg-gray-50 hover:text-green-600"
@@ -160,7 +161,8 @@ export default function CartDrawer({
                             onClick={() =>
                               updateQuantity(
                                 item.productId,
-                                item.quantity + 1
+                                item.quantity + 1,
+                                item.variantId
                               )
                             }
                             disabled={
