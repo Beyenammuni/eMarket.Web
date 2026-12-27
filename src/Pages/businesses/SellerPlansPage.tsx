@@ -75,7 +75,12 @@ export default function SellerPlansPage() {
         );
         setBusinesses(activeBusinesses);
         setPlans(planData);
-        setSelectedBusinessId(activeBusinesses[0]?.id ?? "");
+        const callbackBusinessId = searchParams.get("businessId");
+        setSelectedBusinessId(
+          activeBusinesses.find((business) => business.id === callbackBusinessId)?.id ??
+          activeBusinesses[0]?.id ??
+          "",
+        );
       } catch {
         if (active) setError("Abonelik bilgileri yüklenemedi. Lütfen tekrar deneyin.");
       } finally {
@@ -129,6 +134,7 @@ export default function SellerPlansPage() {
       setSearchParams((current) => {
         current.delete("status");
         current.delete("paymentId");
+        current.delete("businessId");
         return current;
       }, { replace: true });
       return;
@@ -158,6 +164,7 @@ export default function SellerPlansPage() {
           setSearchParams((current) => {
             current.delete("status");
             current.delete("paymentId");
+            current.delete("businessId");
             return current;
           }, { replace: true });
         }
