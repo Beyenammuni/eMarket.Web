@@ -54,7 +54,28 @@ export function saveUserId(userId: string): void {
 }
 
 export function getUserId(): string | null {
-  return localStorage.getItem(USER_ID_KEY);
+  const storedUserId = localStorage.getItem(USER_ID_KEY);
+  if (storedUserId) return storedUserId;
+
+  const token = getAccessToken();
+  const payload = token?.split(".")[1];
+  if (!payload) return null;
+
+  try {
+    const normalized = payload.replace(/-/g, "+").replace(/_/g, "/");
+    const claims = JSON.parse(
+      atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "="))
+    ) as Record<string, unknown>;
+
+    const userId =
+      claims.sub ??
+      claims.nameid ??
+      claims["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"];
+
+    return typeof userId === "string" && userId.length > 0 ? userId : null;
+  } catch {
+    return null;
+  }
 }
 
 export function removeUserId(): void {

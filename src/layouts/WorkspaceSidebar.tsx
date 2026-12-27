@@ -59,6 +59,7 @@ const SELLER_SECTIONS: MenuSection[] = [
       { to: "/reports", label: "Raporlar", description: "Satış ve performans", icon: ChartNoAxesCombined },
       { to: "/seller-ai", label: "Yapay zekâ asistanı", description: "İşletme içgörüleri · PRO", icon: BrainCircuit },
       { to: "/staff", label: "Ekip ve yetkiler", description: "Personel yönetimi", icon: Users },
+      { to: "/subscriptions", label: "Müşteri abonelikleri", description: "Düzenli teslimat yönetimi", icon: Repeat },
     ],
   },
   {

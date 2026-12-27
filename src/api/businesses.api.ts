@@ -316,3 +316,30 @@ export async function getBusinessActivityLogs(
   return response.data;
 }
 
+
+export interface BusinessMemberPermission {
+  permission: string;
+  isGranted: boolean | null;
+}
+
+export async function getBusinessMemberPermissions(
+  businessId: string,
+  userId: string
+): Promise<BusinessMemberPermission[]> {
+  const response = await apiClient.get<BusinessMemberPermission[]>(
+    `/api/businesses/${businessId}/members/${userId}/permissions`
+  );
+  return response.data;
+}
+
+export async function setBusinessMemberPermission(
+  businessId: string,
+  userId: string,
+  permission: string,
+  isGranted: boolean | null
+): Promise<void> {
+  await apiClient.put(
+    `/api/businesses/${businessId}/members/${userId}/permissions`,
+    { permission, isGranted }
+  );
+}
