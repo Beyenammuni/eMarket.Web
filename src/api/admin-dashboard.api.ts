@@ -80,7 +80,7 @@ export interface SellerPlan {
   isActive: boolean;
   updatedAt: string;
   features: string[];
-  usageLimits: {
+  usageLimits?: {
     maxBranches: number;
     maxStaffMembers: number;
     maxProducts: number;
