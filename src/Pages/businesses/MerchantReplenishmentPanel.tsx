@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, ArrowDownToLine, CheckCircle2, Clock3, RefreshCw, ShieldCheck, Truck } from "lucide-react";
+import { AlertTriangle, ArrowDownToLine, CheckCircle2, Clock3, Loader2, RefreshCw, ShieldCheck, ShoppingCart, Truck } from "lucide-react";
 import { getPazoraSellerBranches, type PazoraSellerBranch } from "../../api/pazora-decision.api";
-import { getMerchantReplenishmentPlan, type MerchantReplenishmentResponse } from "../../api/merchant-replenishment.api";
+import {
+  createPurchaseOrdersFromReplenishment,
+  getMerchantReplenishmentPlan,
+  type MerchantReplenishmentResponse,
+} from "../../api/merchant-replenishment.api";
 
 const number = (value: number) => new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2 }).format(value || 0);
 const money = (value: number, currency: string) => new Intl.NumberFormat("tr-TR", {
@@ -17,6 +21,9 @@ export default function MerchantReplenishmentPanel({ businessId }: { businessId:
   const [loadingBranches, setLoadingBranches] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [selectedOrders, setSelectedOrders] = useState<Record<string, { productId: string; supplyOfferId: string }>>({});
+  const [creatingOrders, setCreatingOrders] = useState(false);
+  const [orderMessage, setOrderMessage] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -24,6 +31,8 @@ export default function MerchantReplenishmentPanel({ businessId }: { businessId:
     setBranches([]);
     setBranchId("");
     setResult(null);
+    setSelectedOrders({});
+    setOrderMessage("");
     setError("");
     getPazoraSellerBranches(businessId)
       .then(items => {
@@ -47,6 +56,8 @@ export default function MerchantReplenishmentPanel({ businessId }: { businessId:
     setLoading(true);
     setError("");
     setResult(null);
+    setSelectedOrders({});
+    setOrderMessage("");
     getMerchantReplenishmentPlan(businessId, branchId, serviceLevel, lookbackDays)
       .then(data => { if (active) setResult(data); })
       .catch((e) => {
@@ -65,6 +76,39 @@ export default function MerchantReplenishmentPanel({ businessId }: { businessId:
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [businessId, branchId, serviceLevel, lookbackDays]);
+
+  async function handleCreatePurchaseOrders() {
+    if (!businessId || !branchId || creatingOrders) return;
+    const selected = Object.values(selectedOrders);
+    if (selected.length === 0) return;
+    setCreatingOrders(true);
+    setError("");
+    setOrderMessage("");
+    try {
+      const response = await createPurchaseOrdersFromReplenishment({
+        businessId,
+        branchId,
+        serviceLevelPercent: serviceLevel,
+        lookbackDays,
+        selectedOrders: selected,
+      });
+      setOrderMessage(response.message);
+      setSelectedOrders({});
+      const refreshed = await getMerchantReplenishmentPlan(businessId, branchId, serviceLevel, lookbackDays);
+      setResult(refreshed);
+    } catch (e) {
+      const status = (e as { response?: { status?: number } })?.response?.status;
+      setError(status === 402
+        ? "Bu işlem Pazora Pro talep planlama özelliği gerektirir."
+        : status === 403
+          ? "Bu mağaza için stok yönetimi yetkiniz bulunmuyor."
+          : status === 409
+            ? "Stok, tedarikçi kapasitesi veya teklif koşulları değişti. Planı yenileyip tekrar seçin."
+            : "Satın alma siparişleri oluşturulamadı. Lütfen planı yenileyip tekrar deneyin.");
+    } finally {
+      setCreatingOrders(false);
+    }
+  }
 
   const products = result?.plan.products ?? [];
   const totals = useMemo(() => products.reduce((acc, product) => {
@@ -102,8 +146,8 @@ export default function MerchantReplenishmentPanel({ businessId }: { businessId:
       </div>
       <div className="flex flex-wrap items-center gap-2 border-y border-[#EDF2EE] py-3 text-xs text-[#718579]">
         <ShieldCheck size={15} className="text-[#27805A]"/>
-        <span>Yalnızca öneri üretir.</span><span className="text-[#C2CEC5]">·</span>
-        <span>Satın alma siparişi oluşturmaz.</span><span className="text-[#C2CEC5]">·</span>
+        <span>Öneriler satıcı onayı gerektirir.</span><span className="text-[#C2CEC5]">·</span>
+        <span>Onayınız olmadan sipariş gönderilmez.</span><span className="text-[#C2CEC5]">·</span>
         <span>Stok miktarını değiştirmez.</span>
       </div>
       {loadingBranches && <div className="flex min-h-28 items-center justify-center gap-2 text-sm text-[#82958A]"><RefreshCw size={16} className="animate-spin"/> Şubeler yükleniyor…</div>}
@@ -116,6 +160,16 @@ export default function MerchantReplenishmentPanel({ businessId }: { businessId:
           <div className="border border-[#E7EEE8] bg-[#F8FAF8] p-4"><p className="text-xs text-[#82958A]">Sipariş önerisi olan senaryo</p><p className="mt-2 text-2xl font-semibold text-[#176B45]">{number(totals.suggestions)}</p></div>
           <div className="border border-[#E7EEE8] bg-[#F8FAF8] p-4"><p className="text-xs text-[#82958A]">Kapasite yetersizliği</p><p className="mt-2 text-2xl font-semibold text-[#A96B22]">{number(totals.capacityShortfalls)}</p></div>
         </div>
+        {orderMessage && <div role="status" className="border border-[#B9DCD5] bg-[#E6F4F1] p-4 text-sm text-[#115E59]">{orderMessage}</div>}
+        {Object.keys(selectedOrders).length > 0 && (
+          <div className="flex flex-col gap-3 border border-[#B9DCD5] bg-[#F2F8F4] p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div><p className="text-sm font-semibold text-[#173C2B]">{Object.keys(selectedOrders).length} tedarikçi siparişi seçildi</p><p className="mt-1 text-xs text-[#718579]">Devam ettiğinizde önerilen miktarlarla tedarikçilere sipariş gönderilecek.</p></div>
+            <button type="button" onClick={() => void handleCreatePurchaseOrders()} disabled={creatingOrders} className="inline-flex items-center justify-center gap-2 bg-[#115E59] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">
+              {creatingOrders ? <Loader2 size={16} className="animate-spin"/> : <ShoppingCart size={16}/>}
+              {creatingOrders ? "Siparişler oluşturuluyor…" : "Seçilen siparişleri oluştur"}
+            </button>
+          </div>
+        )}
         {products.length === 0 && <p className="py-8 text-center text-sm text-[#82958A]">Seçilen şube ve dönem için analiz edilebilecek ürün verisi bulunamadı.</p>}
         <div className="space-y-4">
           {products.map(product => <article key={product.productId} className="border border-[#E7EEE8]">
@@ -126,7 +180,7 @@ export default function MerchantReplenishmentPanel({ businessId }: { businessId:
             {product.supplierScenarios.length > 0 ? <div className="grid gap-3 p-4 xl:grid-cols-2">
               {product.supplierScenarios.map(scenario => {
                 const calc = scenario.calculation;
-                return <div key={scenario.supplierBusinessId} className="border border-[#EDF2EE] p-4">
+                return <div key={scenario.supplyOfferId} className="border border-[#EDF2EE] p-4">
                   <div className="flex items-start justify-between gap-3"><div><p className="text-sm font-semibold text-[#365443]">Tedarikçi · {scenario.supplierBusinessId.slice(0, 8)}</p><p className="mt-1 text-xs text-[#82958A]">{scenario.isLocal ? "Yerel tedarikçi" : "Diğer tedarikçi"} · {money(scenario.unitPrice, scenario.currency)}/birim</p></div><span className={"inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold " + (calc.supplierCanFulfilSuggestion ? "bg-[#EDF6EF] text-[#28734A]" : "bg-[#FFF5E8] text-[#A96B22]")}>{calc.supplierCanFulfilSuggestion ? <CheckCircle2 size={13}/> : <AlertTriangle size={13}/>}{calc.supplierCanFulfilSuggestion ? "Kapasite yeterli" : "Kapasite yetersiz"}</span></div>
                   <div className="mt-4 grid grid-cols-2 gap-3 text-xs sm:grid-cols-3">
                     <div><p className="text-[#82958A]">Teslim süresi</p><p className="mt-1 font-semibold text-[#365443]">{calc.leadTimeDays} gün</p></div>
@@ -137,6 +191,24 @@ export default function MerchantReplenishmentPanel({ businessId }: { businessId:
                     <div><p className="text-[#82958A]">Tedarikçi kapasitesi</p><p className="mt-1 font-semibold text-[#365443]">{number(calc.supplierAvailableUnits)}</p></div>
                   </div>
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#EDF2EE] pt-3"><span className="text-xs text-[#718579]">Önerilen sipariş miktarı</span><strong className="flex items-center gap-1 text-lg text-[#176B45]"><ArrowDownToLine size={17}/>{number(calc.suggestedOrderUnits)} adet</strong></div>
+                  {calc.suggestedOrderUnits > 0 && calc.supplierCanFulfilSuggestion && product.daysWithSales >= 6 && (
+                    <label className="mt-3 flex cursor-pointer items-center gap-2 border-t border-[#EDF2EE] pt-3 text-xs font-semibold text-[#24583C]">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(selectedOrders[product.productId + ':' + scenario.supplyOfferId])}
+                        onChange={(event) => setSelectedOrders(current => {
+                          const key = product.productId + ':' + scenario.supplyOfferId;
+                          if (!event.target.checked) {
+                            const next = { ...current };
+                            delete next[key];
+                            return next;
+                          }
+                          return { ...current, [key]: { productId: product.productId, supplyOfferId: scenario.supplyOfferId } };
+                        })}
+                      />
+                      Bu öneriyi siparişe dönüştür
+                    </label>
+                  )}
                   {calc.supplierCapacityShortfallUnits > 0 && <p className="mt-2 text-xs text-[#A96B22]">Kapasite açığı: {number(calc.supplierCapacityShortfallUnits)} adet</p>}
                   {(calc.minimumOrderQuantity || calc.orderMultipleUnits) && <p className="mt-2 text-[11px] text-[#82958A]">MOQ: {calc.minimumOrderQuantity ?? "—"} · Sipariş katı: {calc.orderMultipleUnits ?? "—"}</p>}
                 </div>;
