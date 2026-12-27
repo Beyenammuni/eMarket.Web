@@ -11,7 +11,7 @@ export interface ProductCreateFormValues {
   price: string;
   sku: string;
   categoryId: string;
-  imageUrl: string;
+  imageUrls: string;
 }
 
 interface ProductCreateFormProps {
@@ -82,12 +82,12 @@ export default function ProductCreateForm({
             </option>
           ))}
         </Select>
-        <Input
-          label="Görsel URL"
-          type="url"
-          value={value.imageUrl}
-          onChange={(event) => onChange("imageUrl", event.target.value)}
-          placeholder="https://..."
+        <Textarea
+          label="Ürün görselleri (her satıra bir URL, en fazla 10)"
+          rows={4}
+          value={value.imageUrls}
+          onChange={(event) => onChange("imageUrls", event.target.value)}
+          placeholder={"https://example.com/product-main.jpg\nhttps://example.com/product-side.jpg"}
           containerClassName="sm:col-span-2"
         />
         <Textarea

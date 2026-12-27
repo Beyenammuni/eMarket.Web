@@ -47,7 +47,7 @@ const emptyForm = {
   price: "",
   sku: "",
   categoryId: "",
-  imageUrl: "",
+  imageUrls: "",
 };
 
 export default function ProductsPage() {
@@ -494,7 +494,8 @@ export default function ProductsPage() {
                 currency: 3,
                 sku: form.sku.trim(),
                 categoryId: form.categoryId.trim(),
-                imageUrl: form.imageUrl.trim(),
+                imageUrl: form.imageUrls.split(/\r?\n/).map(url => url.trim()).filter(Boolean)[0] ?? "",
+                imageUrls: form.imageUrls.split(/\r?\n/).map(url => url.trim()).filter(Boolean),
               });
 
               setForm(emptyForm);
@@ -547,7 +548,8 @@ export default function ProductsPage() {
                 price,
                 sku,
                 categoryId,
-                imageUrl: String(formData.get("imageUrl") ?? "").trim(),
+                imageUrl: String(formData.get("imageUrls") ?? "").split(/\r?\n/).map(url => url.trim()).filter(Boolean)[0] ?? "",
+                imageUrls: String(formData.get("imageUrls") ?? "").split(/\r?\n/).map(url => url.trim()).filter(Boolean),
                 currency: 3,
               });
 

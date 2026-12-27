@@ -20,6 +20,7 @@ export interface Product {
   price: number;
   currency?: number | string;
   imageUrl: string | null;
+  images?: ProductImage[];
   stockQuantity: number;
   status: string;
   variants?: ProductVariant[];
@@ -69,6 +70,7 @@ export interface CreateProductRequest {
   sku: string;
   categoryId: string;
   imageUrl: string;
+  imageUrls?: string[];
 }
 
 export async function createProduct(
@@ -96,6 +98,7 @@ export interface UpdateProductRequest {
   categoryId: string;
   imageUrl: string;
   currency: 3;
+  imageUrls?: string[];
 }
 
 export async function updateProduct(
@@ -113,6 +116,14 @@ export async function updateProduct(
   );
 
   return response.data;
+}
+
+export interface ProductImage {
+  id: string;
+  imageUrl: string;
+  altText: string;
+  displayOrder: number;
+  isPrimary: boolean;
 }
 
 export interface ProductDetails extends Product {

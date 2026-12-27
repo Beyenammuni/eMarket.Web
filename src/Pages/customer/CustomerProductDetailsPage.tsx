@@ -19,6 +19,7 @@ export default function CustomerProductDetailsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [variantId, setVariantId] = useState("");
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [selectedOptionIds, setSelectedOptionIds] = useState<string[]>([]);
   const [quantity, setQuantity] = useState(1);
   const [adding, setAdding] = useState(false);
@@ -38,6 +39,7 @@ export default function CustomerProductDetailsPage() {
         const result = await getPublicProduct(productId);
         if (!cancelled) {
           setProduct(result);
+          setActiveImageIndex(0);
           const firstAvailable = (result.variants ?? []).find(v => v.isActive && v.stockQuantity > 0);
           setVariantId(firstAvailable?.id ?? "");
         }
@@ -50,6 +52,12 @@ export default function CustomerProductDetailsPage() {
     void load();
     return () => { cancelled = true; };
   }, [productId]);
+
+  const galleryImages = product?.images?.length
+    ? [...product.images].sort((a, b) => a.displayOrder - b.displayOrder)
+    : product?.imageUrl
+      ? [{ id: "legacy-main-image", imageUrl: product.imageUrl, altText: product.name, displayOrder: 0, isPrimary: true }]
+      : [];
 
   const activeVariants = useMemo(
     () => (product?.variants ?? []).filter(v => v.isActive),
@@ -148,11 +156,33 @@ export default function CustomerProductDetailsPage() {
       {added && <Banner tone="ok"><span className="inline-flex items-center gap-2"><CheckCircle2 size={16}/> Ürün sepetinize eklendi.</span></Banner>}
 
       <section className="grid gap-8 rounded-2xl border border-line bg-paper p-4 shadow-soft sm:p-6 lg:grid-cols-2 lg:p-8">
-        <div className="flex min-h-80 items-center justify-center overflow-hidden rounded-xl bg-mist/60 p-6 sm:min-h-[480px]">
-          {product.imageUrl ? (
-            <img src={product.imageUrl} alt={product.name} className="max-h-[460px] w-full object-contain" />
-          ) : (
-            <Package size={72} className="text-ink-faint" strokeWidth={1.2}/>
+        <div className="space-y-3">
+          <div className="flex min-h-80 items-center justify-center overflow-hidden rounded-xl bg-mist/60 p-6 sm:min-h-[480px]">
+            {galleryImages.length > 0 ? (
+              <img
+                src={galleryImages[Math.min(activeImageIndex, galleryImages.length - 1)].imageUrl}
+                alt={galleryImages[Math.min(activeImageIndex, galleryImages.length - 1)].altText || product.name}
+                className="max-h-[460px] w-full object-contain"
+              />
+            ) : (
+              <Package size={72} className="text-ink-faint" strokeWidth={1.2}/>
+            )}
+          </div>
+          {galleryImages.length > 1 && (
+            <div className="flex flex-wrap gap-2" aria-label="Ürün görselleri">
+              {galleryImages.map((image, index) => (
+                <button
+                  key={image.id || image.imageUrl}
+                  type="button"
+                  onClick={() => setActiveImageIndex(index)}
+                  aria-label={`Ürün görseli ${index + 1}`}
+                  aria-pressed={activeImageIndex === index}
+                  className={`h-20 w-20 overflow-hidden rounded-lg border-2 bg-paper transition ${activeImageIndex === index ? "border-pine-600 ring-2 ring-pine-100" : "border-line hover:border-pine-300"}`}
+                >
+                  <img src={image.imageUrl} alt={image.altText || product.name} className="h-full w-full object-cover" />
+                </button>
+              ))}
+            </div>
           )}
         </div>
 

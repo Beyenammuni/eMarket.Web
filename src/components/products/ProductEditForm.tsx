@@ -71,12 +71,12 @@ export default function ProductEditForm({
             </option>
           ))}
         </Select>
-        <Input
-          label="Görsel URL"
-          name="imageUrl"
-          type="url"
-          defaultValue={product.imageUrl ?? ""}
-          placeholder="https://..."
+        <Textarea
+          label="Ürün görselleri (her satıra bir URL, en fazla 10)"
+          name="imageUrls"
+          rows={4}
+          defaultValue={(product.images?.length ? [...product.images].sort((a, b) => a.displayOrder - b.displayOrder).map(image => image.imageUrl) : [product.imageUrl ?? ""]).filter(Boolean).join("\n")}
+          placeholder={"https://example.com/product-main.jpg\nhttps://example.com/product-side.jpg"}
           containerClassName="sm:col-span-2"
         />
         <Textarea
