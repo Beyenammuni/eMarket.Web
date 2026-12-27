@@ -1,5 +1,6 @@
 import { Crown, Trash2, Users } from "lucide-react";
 import type { BusinessMember } from "../../api/businesses.api";
+import { formatDate } from "../../shared/lib/format";
 
 interface StaffMembersTableProps {
   members: BusinessMember[];
@@ -20,8 +21,8 @@ export default function StaffMembersTable({
 }: StaffMembersTableProps) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[700px] text-left">
-        <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+      <table className="w-full min-w-175 text-left text-sm">
+        <thead className="bg-mist text-[11px] uppercase tracking-wide text-ink-muted">
           <tr>
             <th className="px-5 py-4 font-semibold">Personel</th>
             <th className="px-5 py-4 font-semibold">Rol</th>
@@ -30,43 +31,43 @@ export default function StaffMembersTable({
             <th className="px-5 py-4 text-right font-semibold">İşlemler</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">
+        <tbody className="divide-y divide-line">
           {members.map((member) => (
-            <tr key={member.userId} className="transition-colors hover:bg-slate-50/70">
+            <tr key={member.userId} className="transition-colors hover:bg-mist/60">
               <td className="px-5 py-4">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 font-bold text-emerald-800">
-                    {member.role === "Owner" ? <Crown size={18} /> : <Users size={18} />}
-                  </div>
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-pine-50 text-pine-700">
+                    {member.role === "Owner" ? <Crown size={18} aria-hidden="true" /> : <Users size={18} aria-hidden="true" />}
+                  </span>
                   <div className="min-w-0">
-                    <p className="font-semibold text-slate-800">
+                    <p className="font-semibold text-ink">
                       {member.role === "Owner" ? "Mağaza Sahibi" : "Personel"}
                     </p>
-                    <p className="mt-0.5 max-w-[240px] truncate text-xs text-slate-400">
+                    <p className="mt-0.5 max-w-60 truncate text-xs text-ink-faint">
                       {member.userId}
                     </p>
                   </div>
                 </div>
               </td>
               <td className="px-5 py-4">
-                <span className="text-sm font-medium text-slate-700">
+                <span className="text-sm font-medium text-ink-soft">
                   {roleLabels[member.role] || member.role}
                 </span>
               </td>
               <td className="px-5 py-4">
                 <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
                   member.isActive
-                    ? "bg-emerald-50 text-emerald-700"
-                    : "bg-slate-100 text-slate-500"
+                    ? "bg-ok-soft text-ok"
+                    : "bg-mist-deep text-ink-muted"
                 }`}>
                   <span className={`h-1.5 w-1.5 rounded-full ${
-                    member.isActive ? "bg-emerald-600" : "bg-slate-400"
+                    member.isActive ? "bg-ok" : "bg-ink-faint"
                   }`} />
                   {member.isActive ? "Aktif" : "Pasif"}
                 </span>
               </td>
-              <td className="px-5 py-4 text-sm text-slate-500">
-                {new Date(member.joinedAt).toLocaleDateString("tr-TR")}
+              <td className="px-5 py-4 text-sm text-ink-muted">
+                {formatDate(member.joinedAt)}
               </td>
               <td className="px-5 py-4">
                 <div className="flex items-center justify-end gap-2">
@@ -80,7 +81,7 @@ export default function StaffMembersTable({
                         }
                         disabled={saving}
                         onChange={(event) => onRoleChange(member.userId, Number(event.target.value))}
-                        className="max-w-40 rounded-xl border border-slate-200 bg-white px-2 py-2 text-xs outline-none focus:border-emerald-600 disabled:opacity-50"
+                        className="max-w-40 rounded-[10px] border border-line bg-paper px-2 py-2 text-xs outline-none focus:border-pine-500 disabled:opacity-50"
                         aria-label={`Personel rolü ${member.userId}`}
                       >
                         {roleOptions.map((option) => (
@@ -95,9 +96,9 @@ export default function StaffMembersTable({
                         disabled={saving}
                         title="Personeli kaldır"
                         aria-label="Personeli kaldır"
-                        className="rounded-xl p-2 text-slate-400 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+                        className="rounded-[10px] p-2 text-ink-faint transition-colors hover:bg-danger-soft hover:text-danger disabled:opacity-50"
                       >
-                        <Trash2 size={17} />
+                        <Trash2 size={17} aria-hidden="true" />
                       </button>
                     </>
                   )}

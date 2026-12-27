@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from "react";
 import {
   CalendarDays,
@@ -7,7 +6,6 @@ import {
   ShoppingBag,
   Package,
   TrendingUp,
-  RefreshCw,
   Store,
   LockKeyhole,
   CreditCard,
@@ -27,6 +25,14 @@ import {
   Tooltip,
 } from "recharts";
 
+import PageHeader from "../../shared/ui/PageHeader";
+import Card from "../../shared/ui/Card";
+import Button from "../../shared/ui/Button";
+import StatCard from "../../shared/ui/StatCard";
+import { Input, Select } from "../../shared/ui/Input";
+import { Banner, EmptyState, LoadingState } from "../../shared/ui/States";
+import { formatMoney, formatMoneyCompact, formatCount } from "../../shared/lib/format";
+
 import {
   getMyBusinesses,
   getSellerPlanFeatures,
@@ -43,21 +49,13 @@ import {
 // Helpers
 // --------------------------------------------------
 
-const formatCurrency = (value: number) =>
-  new Intl.NumberFormat("tr-TR", {
-    style: "currency",
-    currency: "TRY",
-    maximumFractionDigits: 2,
-  }).format(value ?? 0);
-
-const formatNumber = (value: number) =>
-  new Intl.NumberFormat("tr-TR").format(value ?? 0);
+const formatCurrency = (value: number) => formatMoney(value);
+const formatNumber = (value: number) => formatCount(value);
 
 const getDateString = (date: Date) => {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
-
   return `${year}-${month}-${day}`;
 };
 
@@ -86,97 +84,6 @@ const getDefaultDates = () => {
 };
 
 // --------------------------------------------------
-// Reusable UI Components
-// --------------------------------------------------
-
-interface StatCardProps {
-  title: string;
-  value: string;
-  description: string;
-  icon: React.ElementType;
-  iconClassName?: string;
-}
-
-function StatCard({
-  title,
-  value,
-  description,
-  icon: Icon,
-  iconClassName = "bg-emerald-50 text-emerald-700",
-}: StatCardProps) {
-  return (
-    <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition hover:shadow-md">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-sm font-medium text-gray-500">
-            {title}
-          </p>
-
-          <h3 className="mt-3 text-2xl font-bold tracking-tight text-gray-900">
-            {value}
-          </h3>
-
-          <p className="mt-2 text-xs text-gray-500">
-            {description}
-          </p>
-        </div>
-
-        <div
-          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${iconClassName}`}
-        >
-          <Icon size={21} />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function SectionTitle({
-  title,
-  description,
-}: {
-  title: string;
-  description: string;
-}) {
-  return (
-    <div>
-      <h2 className="text-lg font-bold text-gray-900">
-        {title}
-      </h2>
-
-      <p className="mt-1 text-sm text-gray-500">
-        {description}
-      </p>
-    </div>
-  );
-}
-
-
-function EmptyState({
-  title,
-  description,
-}: {
-  title: string;
-  description: string;
-}) {
-  return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-14 text-center">
-      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400">
-        <ChartNoAxesCombined size={26} />
-      </div>
-
-      <h3 className="mt-4 font-semibold text-gray-900">
-        {title}
-      </h3>
-
-      <p className="mt-2 max-w-md text-sm text-gray-500">
-        {description}
-      </p>
-    </div>
-  );
-}
-
-// --------------------------------------------------
 // Reports Page
 // --------------------------------------------------
 
@@ -193,11 +100,8 @@ export default function ReportsPage() {
     Awaited<ReturnType<typeof getSellerPlanFeatures>> | null
   >(null);
 
-  const [advancedReport, setAdvancedReport] =
-    useState<AdvancedSalesReport | null>(null);
-
-  const [performanceReport, setPerformanceReport] =
-    useState<StorePerformanceReport | null>(null);
+  const [advancedReport, setAdvancedReport] = useState<AdvancedSalesReport | null>(null);
+  const [performanceReport, setPerformanceReport] = useState<StorePerformanceReport | null>(null);
 
   const [fromDate, setFromDate] = useState(defaultDates.from);
   const [toDate, setToDate] = useState(defaultDates.to);
@@ -216,18 +120,14 @@ export default function ReportsPage() {
     const loadBusinesses = async () => {
       try {
         setBusinessLoading(true);
-
         const result = await getMyBusinesses();
-
         if (cancelled) return;
 
         const activeBusinesses = result.filter(
-          (business) =>
-            business.status.toLowerCase() === "active"
+          (business) => business.status.toLowerCase() === "active"
         );
 
         setBusinesses(activeBusinesses);
-
         if (activeBusinesses.length > 0) {
           setBusinessId(activeBusinesses[0].id);
         }
@@ -272,7 +172,6 @@ export default function ReportsPage() {
         setPerformanceReport(null);
 
         const planFeatures = await getSellerPlanFeatures(businessId);
-
         if (cancelled) return;
 
         setFeatures(planFeatures);
@@ -283,7 +182,6 @@ export default function ReportsPage() {
           planFeatures.reports.advancedSales
             ? getAdvancedSalesReport(businessId, fromUtc, toUtc)
             : Promise.resolve(null),
-
           planFeatures.reports.storePerformance
             ? getStorePerformanceReport(businessId, fromUtc, toUtc)
             : Promise.resolve(null),
@@ -295,9 +193,7 @@ export default function ReportsPage() {
         setPerformanceReport(performance);
       } catch {
         if (!cancelled) {
-          setError(
-            "Raporlar yüklenirken bir hata oluştu. Lütfen tekrar deneyin."
-          );
+          setError("Raporlar yüklenirken bir hata oluştu. Lütfen tekrar deneyin.");
         }
       } finally {
         if (!cancelled) {
@@ -317,18 +213,11 @@ export default function ReportsPage() {
   // Derived data
   // ------------------------------------------------
 
-  const hasAdvancedSales =
-    features?.reports.advancedSales === true;
+  const hasAdvancedSales = features?.reports.advancedSales === true;
+  const hasStorePerformance = features?.reports.storePerformance === true;
+  const hasAnyReport = hasAdvancedSales || hasStorePerformance;
 
-  const hasStorePerformance =
-    features?.reports.storePerformance === true;
-
-  const hasAnyReport =
-    hasAdvancedSales || hasStorePerformance;
-
-  const selectedBusiness = businesses.find(
-    (business) => business.id === businessId
-  );
+  const selectedBusiness = businesses.find((business) => business.id === businessId);
 
   const chartData = useMemo(
     () =>
@@ -342,129 +231,204 @@ export default function ReportsPage() {
       })),
     [advancedReport]
   );
-   const handleExportExcel = () => {
-  try {
-    const workbook = XLSX.utils.book_new();
 
-    const summaryData: (string | number)[][] = [
-      ["PAZORA - MAĞAZA RAPORU"],
-      ["Mağaza", selectedBusiness?.name ?? "-"],
-      ["Başlangıç Tarihi", fromDate],
-      ["Bitiş Tarihi", toDate],
-      [],
-      ["Finansal Performans", "Değer"],
-    ];
+  const handleExportExcel = () => {
+    try {
+      const workbook = XLSX.utils.book_new();
 
-    if (advancedReport) {
-      summaryData.push(
-        ["Toplam Satış", advancedReport.totalSales],
-        ["Platform Komisyonu", advancedReport.platformCommission],
-        ["Satıcı Net Geliri", advancedReport.sellerNetAmount],
-        ["Ödenen Siparişler", advancedReport.paidOrdersCount],
-        ["Başarılı Ödeme Kayıtları", advancedReport.successfulPaymentsCount]
-      );
-    } else if (performanceReport) {
-      summaryData.push(
-        ["Toplam Satış", performanceReport.totalSales],
-        ["Platform Komisyonu", performanceReport.platformCommission],
-        ["Satıcı Net Geliri", performanceReport.sellerNetAmount],
-        ["Ödenen Siparişler", performanceReport.paidOrdersCount]
-      );
-    }
-
-    if (performanceReport) {
-      summaryData.push(
+      const summaryData: (string | number)[][] = [
+        ["PAZORA - MAĞAZA RAPORU"],
+        ["Mağaza", selectedBusiness?.name ?? "-"],
+        ["Başlangıç Tarihi", fromDate],
+        ["Bitiş Tarihi", toDate],
         [],
-        ["Mağaza Performansı", "Değer"],
-        ["Ortalama Sipariş Tutarı", performanceReport.averageOrderValue],
-        ["Satılan Ürün Adedi", performanceReport.totalProductsSold]
-      );
-    }
-
-    const summarySheet = XLSX.utils.aoa_to_sheet(summaryData);
-    summarySheet["!cols"] = [
-      { wch: 32 },
-      { wch: 22 },
-    ];
-
-    XLSX.utils.book_append_sheet(
-      workbook,
-      summarySheet,
-      "Finansal Özet"
-    );
-
-    if (advancedReport?.dailySales?.length) {
-      const dailySalesData = advancedReport.dailySales.map((item) => ({
-        Tarih: new Date(item.date).toLocaleDateString("tr-TR", {
-          timeZone: "UTC",
-        }),
-        "Toplam Satış": item.totalSales,
-        "Platform Komisyonu": item.platformCommission,
-        "Satıcı Net Geliri": item.sellerNetAmount,
-        "Sipariş Sayısı": item.ordersCount,
-      }));
-
-      const dailySalesSheet = XLSX.utils.json_to_sheet(dailySalesData);
-
-      dailySalesSheet["!cols"] = [
-        { wch: 16 },
-        { wch: 20 },
-        { wch: 22 },
-        { wch: 20 },
-        { wch: 16 },
+        ["Finansal Performans", "Değer"],
       ];
 
-      XLSX.utils.book_append_sheet(
-        workbook,
-        dailySalesSheet,
-        "Günlük Satışlar"
-      );
-    }
+      if (advancedReport) {
+        summaryData.push(
+          ["Toplam Satış", advancedReport.totalSales],
+          ["Platform Komisyonu", advancedReport.platformCommission],
+          ["Satıcı Net Geliri", advancedReport.sellerNetAmount],
+          ["Ödenen Siparişler", advancedReport.paidOrdersCount],
+          ["Başarılı Ödeme Kayıtları", advancedReport.successfulPaymentsCount]
+        );
+      } else if (performanceReport) {
+        summaryData.push(
+          ["Toplam Satış", performanceReport.totalSales],
+          ["Platform Komisyonu", performanceReport.platformCommission],
+          ["Satıcı Net Geliri", performanceReport.sellerNetAmount],
+          ["Ödenen Siparişler", performanceReport.paidOrdersCount]
+        );
+      }
 
-    XLSX.writeFile(
-      workbook,
-      `Pazora-Rapor-${fromDate}-${toDate}.xlsx`
-    );
-  } catch (error) {
-    console.error("Excel export error:", error);
-    setError("Excel raporu oluşturulurken bir hata oluştu.");
-  }
-};
+      if (performanceReport) {
+        summaryData.push(
+          [],
+          ["Mağaza Performansı", "Değer"],
+          ["Ortalama Sipariş Tutarı", performanceReport.averageOrderValue],
+          ["Satılan Ürün Adedi", performanceReport.totalProductsSold]
+        );
+      }
+
+      const summarySheet = XLSX.utils.aoa_to_sheet(summaryData);
+      summarySheet["!cols"] = [{ wch: 32 }, { wch: 22 }];
+
+      XLSX.utils.book_append_sheet(workbook, summarySheet, "Finansal Özet");
+
+      if (advancedReport?.dailySales?.length) {
+        const dailySalesData = advancedReport.dailySales.map((item) => ({
+          Tarih: new Date(item.date).toLocaleDateString("tr-TR", {
+            timeZone: "UTC",
+          }),
+          "Toplam Satış": item.totalSales,
+          "Platform Komisyonu": item.platformCommission,
+          "Satıcı Net Geliri": item.sellerNetAmount,
+          "Sipariş Sayısı": item.ordersCount,
+        }));
+
+        const dailySalesSheet = XLSX.utils.json_to_sheet(dailySalesData);
+        dailySalesSheet["!cols"] = [
+          { wch: 16 }, { wch: 20 }, { wch: 22 }, { wch: 20 }, { wch: 16 },
+        ];
+
+        XLSX.utils.book_append_sheet(workbook, dailySalesSheet, "Günlük Satışlar");
+      }
+
+      XLSX.writeFile(workbook, `Pazora-Rapor-${fromDate}-${toDate}.xlsx`);
+    } catch (err) {
+      console.error("Excel export error:", err);
+      setError("Excel raporu oluşturulurken bir hata oluştu.");
+    }
+  };
+
+  const handleExportPdf = async () => {
+    try {
+      const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+
+      // Load Turkish-compatible Noto Sans font
+      const fontResponse = await fetch("/fonts/NotoSans-Regular.ttf");
+      if (!fontResponse.ok) {
+        throw new Error("Noto Sans font could not be loaded.");
+      }
+
+      const fontBuffer = await fontResponse.arrayBuffer();
+      const fontBytes = new Uint8Array(fontBuffer);
+
+      let binary = "";
+      for (let i = 0; i < fontBytes.length; i += 0x8000) {
+        binary += String.fromCharCode(...fontBytes.subarray(i, i + 0x8000));
+      }
+
+      doc.addFileToVFS("NotoSans-Regular.ttf", btoa(binary));
+      doc.addFont("NotoSans-Regular.ttf", "NotoSans", "normal");
+      doc.setFont("NotoSans");
+
+      // Header
+      doc.setFontSize(20);
+      doc.text("PAZORA", 14, 20);
+      doc.setFontSize(13);
+      doc.text("Magaza Raporu", 14, 30);
+      doc.setFontSize(10);
+      doc.text(`Magaza: ${selectedBusiness?.name ?? "-"}`, 14, 40);
+      doc.text(`Rapor Tarihi: ${fromDate} - ${toDate}`, 14, 47);
+
+      // Financial summary
+      const summaryRows: string[][] = [];
+
+      if (advancedReport) {
+        summaryRows.push(
+          ["Toplam Satis", formatCurrency(advancedReport.totalSales)],
+          ["Platform Komisyonu", formatCurrency(advancedReport.platformCommission)],
+          ["Satici Net Geliri", formatCurrency(advancedReport.sellerNetAmount)],
+          ["Odenen Siparisler", formatNumber(advancedReport.paidOrdersCount)],
+          ["Basarili Odeme Kayitlari", formatNumber(advancedReport.successfulPaymentsCount)]
+        );
+      }
+
+      if (performanceReport) {
+        summaryRows.push(
+          ["Ortalama Siparis Tutari", formatCurrency(performanceReport.averageOrderValue)],
+          ["Satilan Urun Adedi", formatNumber(performanceReport.totalProductsSold)]
+        );
+      }
+
+      autoTable(doc, {
+        startY: 55,
+        head: [["Finansal Performans", "Deger"]],
+        body: summaryRows,
+        theme: "grid",
+        styles: { font: "NotoSans", fontStyle: "normal", fontSize: 10, cellPadding: 4 },
+        headStyles: {
+          font: "NotoSans",
+          fontStyle: "normal",
+          fillColor: [14, 95, 79],
+          textColor: 255,
+        },
+      });
+
+      // Daily sales
+      if (advancedReport?.dailySales?.length) {
+        const finalY = (doc as any).lastAutoTable?.finalY ?? 100;
+
+        doc.setFont("NotoSans");
+        doc.setFontSize(13);
+        doc.text("Gunluk Satis Detaylari", 14, finalY + 12);
+
+        autoTable(doc, {
+          startY: finalY + 17,
+          head: [["Tarih", "Toplam Satis", "Komisyon", "Satici Net", "Siparis"]],
+          body: advancedReport.dailySales.map((item) => [
+            new Date(item.date).toLocaleDateString("tr-TR"),
+            formatCurrency(item.totalSales),
+            formatCurrency(item.platformCommission),
+            formatCurrency(item.sellerNetAmount),
+            formatNumber(item.ordersCount),
+          ]),
+          theme: "striped",
+          styles: { font: "NotoSans", fontStyle: "normal", fontSize: 8, cellPadding: 3 },
+          headStyles: {
+            font: "NotoSans",
+            fontStyle: "normal",
+            fillColor: [22, 36, 30],
+            textColor: 255,
+          },
+        });
+      }
+
+      // Footer on every page
+      const pageCount = doc.getNumberOfPages();
+      for (let page = 1; page <= pageCount; page++) {
+        doc.setPage(page);
+        doc.setFont("NotoSans");
+        doc.setFontSize(8);
+        doc.text(`Pazora | Sayfa ${page} / ${pageCount}`, 14, 287);
+      }
+
+      doc.save(`Pazora-Rapor-${fromDate}-${toDate}.pdf`);
+    } catch (err) {
+      console.error("PDF export error:", err);
+      setError("PDF raporu oluşturulurken bir hata oluştu.");
+    }
+  };
+
   // ------------------------------------------------
   // Loading state
   // ------------------------------------------------
 
   if (businessLoading) {
-    return (
-      <div className="flex min-h-100 items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <RefreshCw
-            className="animate-spin text-emerald-600"
-            size={28}
-          />
-
-          <p className="text-sm text-gray-500">
-            Mağazalar yükleniyor...
-          </p>
-        </div>
-      </div>
-    );
+    return <LoadingState label="Mağazalar yükleniyor..." className="min-h-100" />;
   }
 
   if (businesses.length === 0) {
     return (
-      <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">
-            Raporlar
-          </h1>
-
-          <p className="mt-1 text-sm text-gray-500">
-            Mağazanızın satış ve performans raporlarını inceleyin.
-          </p>
-        </div>
-
+      <div className="flex flex-col gap-6">
+        <PageHeader
+          title="Raporlar"
+          description="Mağazanızın satış ve performans raporlarını inceleyin."
+        />
         <EmptyState
+          icon={<ChartNoAxesCombined size={24} aria-hidden="true" />}
           title="Henüz aktif mağazanız bulunmuyor"
           description="Raporları görüntüleyebilmek için aktif bir mağazanızın olması gerekiyor."
         />
@@ -472,311 +436,93 @@ export default function ReportsPage() {
     );
   }
 
-  const handleExportPdf = async () => {
-  try {
-    const doc = new jsPDF({
-      orientation: "portrait",
-      unit: "mm",
-      format: "a4",
-    });
-    
- 
-   // Load Turkish-compatible Noto Sans font
-const fontResponse = await fetch("/fonts/NotoSans-Regular.ttf");
-
-if (!fontResponse.ok) {
-  throw new Error("Noto Sans font could not be loaded.");
-}
-
-    const fontBuffer = await fontResponse.arrayBuffer();
-    const fontBytes = new Uint8Array(fontBuffer);
-
-    let binary = "";
-
-    for (let i = 0; i < fontBytes.length; i += 0x8000) {
-      binary += String.fromCharCode(
-        ...fontBytes.subarray(i, i + 0x8000)
-      );
-    }
-
-    doc.addFileToVFS("NotoSans-Regular.ttf", btoa(binary));
-doc.addFont("NotoSans-Regular.ttf", "NotoSans", "normal");
-doc.setFont("NotoSans");
-
-    // Header
-    doc.setFontSize(20);
-    doc.text("PAZORA", 14, 20);
-
-    doc.setFontSize(13);
-    doc.text("Magaza Raporu", 14, 30);
-
-    doc.setFontSize(10);
-    doc.text(
-      `Magaza: ${selectedBusiness?.name ?? "-"}`,
-      14,
-      40
-    );
-
-    doc.text(
-      `Rapor Tarihi: ${fromDate} - ${toDate}`,
-      14,
-      47
-    );
-
-    // Financial summary
-    const summaryRows: string[][] = [];
-
-    if (advancedReport) {
-      summaryRows.push(
-        ["Toplam Satis", formatCurrency(advancedReport.totalSales)],
-        ["Platform Komisyonu", formatCurrency(advancedReport.platformCommission)],
-        ["Satici Net Geliri", formatCurrency(advancedReport.sellerNetAmount)],
-        ["Odenen Siparisler", formatNumber(advancedReport.paidOrdersCount)],
-        ["Basarili Odeme Kayitlari", formatNumber(advancedReport.successfulPaymentsCount)]
-      );
-    }
-
-    if (performanceReport) {
-      summaryRows.push(
-        ["Ortalama Siparis Tutari", formatCurrency(performanceReport.averageOrderValue)],
-        ["Satilan Urun Adedi", formatNumber(performanceReport.totalProductsSold)]
-      );
-    }
-
-    autoTable(doc, {
-      startY: 55,
-      head: [["Finansal Performans", "Deger"]],
-      body: summaryRows,
-      theme: "grid",
-      styles: {
-        font: "NotoSans",
-        fontStyle: "normal",
-        fontSize: 10,
-        cellPadding: 4,
-      },
-      headStyles: {
-        font: "NotoSans",
-        fontStyle: "normal",
-        fillColor: [5, 150, 105],
-        textColor: 255,
-      },
-    });
-
-    // Daily sales
-    if (advancedReport?.dailySales?.length) {
-      const finalY =
-        (doc as any).lastAutoTable?.finalY ?? 100;
-
-      doc.setFont("NotoSans");
-      doc.setFontSize(13);
-      doc.text("Gunluk Satis Detaylari", 14, finalY + 12);
-
-      autoTable(doc, {
-        startY: finalY + 17,
-        head: [[
-          "Tarih",
-          "Toplam Satis",
-          "Komisyon",
-          "Satici Net",
-          "Siparis"
-        ]],
-        body: advancedReport.dailySales.map((item) => [
-          new Date(item.date).toLocaleDateString("tr-TR"),
-          formatCurrency(item.totalSales),
-          formatCurrency(item.platformCommission),
-          formatCurrency(item.sellerNetAmount),
-          formatNumber(item.ordersCount),
-        ]),
-        theme: "striped",
-        styles: {
-          font: "NotoSans",
-          fontStyle: "normal",
-          fontSize: 8,
-          cellPadding: 3,
-        },
-        headStyles: {
-          font: "NotoSans",
-          fontStyle: "normal",
-          fillColor: [31, 41, 55],
-          textColor: 255,
-        },
-      });
-    }
-
-    // Footer on every page
-    const pageCount = doc.getNumberOfPages();
-
-    for (let page = 1; page <= pageCount; page++) {
-      doc.setPage(page);
-      doc.setFont("NotoSans");
-      doc.setFontSize(8);
-      doc.text(
-        `Pazora | Sayfa ${page} / ${pageCount}`,
-        14,
-        287
-      );
-    }
-
-    doc.save(`Pazora-Rapor-${fromDate}-${toDate}.pdf`);
-  } catch (error) {
-    console.error("PDF export error:", error);
-    setError("PDF raporu oluşturulurken bir hata oluştu.");
-  }
-};
   // ------------------------------------------------
   // Main UI
   // ------------------------------------------------
 
   return (
-    <div className="pazora-workspace space-y-7 pb-10">
-
-      {/* Header */}
-
-   <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-  <div>
-    <div className="flex items-center gap-2">
-      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
-        <ChartNoAxesCombined size={21} />
-      </div>
-
-      <h1 className="text-2xl font-bold tracking-tight text-gray-900">
-        Raporlar
-      </h1>
-    </div>
-
-    <p className="mt-2 text-sm text-gray-500">
-      Satışlarınızı, gelirlerinizi ve mağaza performansınızı analiz edin.
-    </p>
-  </div>
-
-<div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
-  <button
-    type="button"
-    onClick={handleExportPdf}
-    disabled={loading || (!advancedReport && !performanceReport)}
-    className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 sm:w-auto text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
-  >
-    <Download size={17} />
-    PDF Olarak İndir
-  </button>
-
-  <button
-    type="button"
-    onClick={handleExportExcel}
-    disabled={loading || (!advancedReport && !performanceReport)}
-    className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-white px-5 text-sm font-semibold text-emerald-700 shadow-sm transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-50"
-    >
-    <FileSpreadsheet size={17} />
-    Excel Olarak İndir
-  </button>
-</div> 
-    </div>
+    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-7 pb-10">
+      <PageHeader
+        eyebrow={
+          <span className="flex items-center gap-2.5">
+            <span className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-pine-50 text-pine-700">
+              <ChartNoAxesCombined size={21} aria-hidden="true" />
+            </span>
+            Raporlar
+          </span>
+        }
+        title="Raporlar"
+        description="Satışlarınızı, gelirlerinizi ve mağaza performansınızı analiz edin."
+        actions={
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+            <Button
+              icon={<Download size={17} />}
+              onClick={handleExportPdf}
+              disabled={loading || (!advancedReport && !performanceReport)}
+            >
+              PDF Olarak İndir
+            </Button>
+            <Button
+              variant="secondary"
+              icon={<FileSpreadsheet size={17} />}
+              onClick={handleExportExcel}
+              disabled={loading || (!advancedReport && !performanceReport)}
+            >
+              Excel Olarak İndir
+            </Button>
+          </div>
+        }
+      />
 
       {/* Filters */}
-
-      <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+      <Card>
         <div className="mb-4 flex items-center gap-2">
-          <CalendarDays size={18} className="text-emerald-700" />
-
-          <h2 className="font-semibold text-gray-900">
-            Rapor Filtreleri
-          </h2>
+          <CalendarDays size={18} className="text-pine-700" aria-hidden="true" />
+          <h2 className="text-[15px] font-bold tracking-tight text-ink">Rapor Filtreleri</h2>
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-
-          <div>
-            <label className="mb-2 block text-xs font-semibold text-gray-500">
-              MAĞAZA
-            </label>
-
-            <div className="relative">
-              <Store
-                size={17}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-              />
-
-              <select
-                value={businessId}
-                onChange={(e) => setBusinessId(e.target.value)}
-                className="h-11 w-full rounded-xl border border-gray-200 bg-white pl-10 pr-4 text-sm font-medium text-gray-800 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
-              >
-                {businesses.map((business) => (
-                  <option key={business.id} value={business.id}>
-                    {business.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label className="mb-2 block text-xs font-semibold text-gray-500">
-              BAŞLANGIÇ TARİHİ
-            </label>
-
-            <input
-              type="date"
-              value={fromDate}
-              max={toDate}
-              onChange={(e) => setFromDate(e.target.value)}
-              className="h-11 w-full rounded-xl border border-gray-200 px-3 text-sm text-gray-800 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
-            />
-          </div>
-
-          <div>
-            <label className="mb-2 block text-xs font-semibold text-gray-500">
-              BİTİŞ TARİHİ
-            </label>
-
-            <input
-              type="date"
-              value={toDate}
-              min={fromDate}
-              max={getDateString(new Date())}
-              onChange={(e) => setToDate(e.target.value)}
-              className="h-11 w-full rounded-xl border border-gray-200 px-3 text-sm text-gray-800 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
-            />
-          </div>
-
-        </div>
-      </div>
-
-      {/* Error */}
-
-      {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </div>
-      )}
-
-      {/* Loading */}
-
-      {loading && (
-        <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-5 py-4 text-sm text-gray-500">
-          <RefreshCw
-            size={18}
-            className="animate-spin text-emerald-600"
+          <Select
+            label="Mağaza"
+            value={businessId}
+            onChange={(e) => setBusinessId(e.target.value)}
+            leadingIcon={<Store size={16} />}
+            options={businesses.map((business) => ({ value: business.id, label: business.name }))}
           />
-          Raporlar hazırlanıyor...
+
+          <Input
+            label="Başlangıç Tarihi"
+            type="date"
+            value={fromDate}
+            max={toDate}
+            onChange={(e) => setFromDate(e.target.value)}
+          />
+
+          <Input
+            label="Bitiş Tarihi"
+            type="date"
+            value={toDate}
+            min={fromDate}
+            max={getDateString(new Date())}
+            onChange={(e) => setToDate(e.target.value)}
+          />
         </div>
-      )}
+      </Card>
+
+      {error && <Banner tone="danger">{error}</Banner>}
+
+      {loading && <LoadingState label="Raporlar hazırlanıyor..." />}
 
       {/* No PRO access */}
-
       {!loading && features && !hasAnyReport && (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6">
+        <div className="rounded-2xl border border-warn/25 bg-warn-soft/60 p-6">
           <div className="flex items-start gap-4">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-amber-600">
-              <LockKeyhole size={22} />
-            </div>
-
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] bg-paper text-warn">
+              <LockKeyhole size={22} aria-hidden="true" />
+            </span>
             <div>
-              <h3 className="font-bold text-gray-900">
-                Gelişmiş Raporlar PRO Planında
-              </h3>
-
-              <p className="mt-1 text-sm leading-6 text-gray-600">
+              <h3 className="font-bold text-ink">Gelişmiş Raporlar PRO Planında</h3>
+              <p className="mt-1 text-sm leading-6 text-ink-muted">
                 Gelişmiş satış ve mağaza performansı raporlarına erişmek için
                 mağazanızın abonelik planını yükseltebilirsiniz.
               </p>
@@ -786,234 +532,181 @@ doc.setFont("NotoSans");
       )}
 
       {/* Advanced sales report */}
-
       {!loading && hasAdvancedSales && advancedReport && (
         <>
-          <section className="space-y-4">
-            <SectionTitle
-              title="Satış Özeti"
-              description={`Satış ve ödeme sonuçları · ${selectedBusiness?.name ?? ""}`}
-            />
+          <section className="flex flex-col gap-4">
+            <div>
+              <h2 className="text-lg font-bold tracking-tight text-ink">Satış Özeti</h2>
+              <p className="mt-1 text-sm text-ink-muted">
+                Satış ve ödeme sonuçları · {selectedBusiness?.name ?? ""}
+              </p>
+            </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <StatCard
-                title="Toplam Satış"
+                label="Toplam Satış"
                 value={formatCurrency(advancedReport.totalSales)}
-                description="Başarılı ödemelerin toplam tutarı"
+                hint="Başarılı ödemelerin toplam tutarı"
                 icon={Wallet}
               />
-
               <StatCard
-                title="Platform Komisyonu"
+                label="Platform Komisyonu"
                 value={formatCurrency(advancedReport.platformCommission)}
-                description="Platform komisyonu toplamı"
+                hint="Platform komisyonu toplamı"
                 icon={CreditCard}
-                iconClassName="bg-orange-50 text-orange-600"
+                tone="sand"
               />
-
               <StatCard
-                title="Satıcı Net Geliri"
+                label="Satıcı Net Geliri"
                 value={formatCurrency(advancedReport.sellerNetAmount)}
-                description="Komisyon sonrası satıcı geliri"
+                hint="Komisyon sonrası satıcı geliri"
                 icon={TrendingUp}
-                iconClassName="bg-blue-50 text-blue-600"
+                tone="info"
               />
-
               <StatCard
-                title="Ödenen Siparişler"
+                label="Ödenen Siparişler"
                 value={formatNumber(advancedReport.paidOrdersCount)}
-                description={`${formatNumber(advancedReport.successfulPaymentsCount)} başarılı ödeme kaydı`}
+                hint={`${formatNumber(advancedReport.successfulPaymentsCount)} başarılı ödeme kaydı`}
                 icon={ShoppingBag}
-                iconClassName="bg-violet-50 text-violet-600"
+                tone="pine"
               />
             </div>
           </section>
 
           {/* Sales chart */}
-
-          <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-            <div className="mb-6">
-              <SectionTitle
-                title="Satış Trendi"
-                description="Seçilen dönemde günlük satış performansı"
-              />
-            </div>
-
+          <Card title="Satış Trendi" description="Seçilen dönemde günlük satış performansı">
             {chartData.length === 0 ? (
               <EmptyState
+                icon={<ChartNoAxesCombined size={24} aria-hidden="true" />}
                 title="Henüz satış verisi bulunmuyor"
                 description="Seçtiğiniz tarih aralığında başarılı ödeme bulunamadı."
               />
             ) : (
-              <div className="h-80 w-full">
+              <div className="h-80 w-full p-4">
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart
-                    data={chartData}
-                    margin={{ top: 10, right: 12, left: 8, bottom: 0 }}
-                  >
+                  <AreaChart data={chartData} margin={{ top: 10, right: 12, left: 8, bottom: 0 }}>
                     <defs>
-                      <linearGradient
-                        id="salesGradient"
-                        x1="0"
-                        y1="0"
-                        x2="0"
-                        y2="1"
-                      >
-                        <stop
-                          offset="0%"
-                          stopColor="#059669"
-                          stopOpacity={0.22}
-                        />
-
-                        <stop
-                          offset="95%"
-                          stopColor="#059669"
-                          stopOpacity={0.01}
-                        />
+                      <linearGradient id="salesGradient" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#0E5F4F" stopOpacity={0.18} />
+                        <stop offset="95%" stopColor="#0E5F4F" stopOpacity={0.01} />
                       </linearGradient>
                     </defs>
 
-                    <CartesianGrid
-                      stroke="#f0f0f0"
-                      strokeDasharray="4 4"
-                      vertical={false}
-                    />
+                    <CartesianGrid stroke="#E6ECE8" strokeDasharray="4 4" vertical={false} />
 
                     <XAxis
                       dataKey="chartDate"
-                      tick={{ fontSize: 12, fill: "#9ca3af" }}
+                      tick={{ fontSize: 12, fill: "#5c6b63" }}
                       axisLine={false}
                       tickLine={false}
                       minTickGap={25}
                     />
 
                     <YAxis
-                      tickFormatter={(value) =>
-                        new Intl.NumberFormat("tr-TR", {
-                          notation: "compact",
-                          maximumFractionDigits: 1,
-                        }).format(value)
-                      }
-                      tick={{ fontSize: 12, fill: "#9ca3af" }}
+                      tickFormatter={(value) => formatMoneyCompact(Number(value))}
+                      tick={{ fontSize: 12, fill: "#5c6b63" }}
                       axisLine={false}
                       tickLine={false}
                       width={65}
                     />
 
                     <Tooltip
-                      formatter={(value) => [
-                        formatCurrency(Number(value)),
-                        "Satış",
-                      ]}
+                      formatter={(value) => [formatCurrency(Number(value)), "Satış"]}
                       contentStyle={{
                         borderRadius: "12px",
-                        border: "1px solid #e5e7eb",
-                        boxShadow: "0 8px 24px rgba(0,0,0,0.06)",
+                        border: "1px solid #DCE5E0",
+                        boxShadow: "0 8px 24px rgba(22,36,30,.08)",
                       }}
                     />
 
                     <Area
                       type="monotone"
                       dataKey="totalSales"
-                      stroke="#059669"
+                      stroke="#0E5F4F"
                       strokeWidth={2.5}
                       fill="url(#salesGradient)"
-                      activeDot={{ r: 5, strokeWidth: 0 }}
+                      activeDot={{ r: 5, strokeWidth: 0, fill: "#C9A227" }}
                     />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
             )}
-          </section>
+          </Card>
         </>
       )}
 
       {/* Store performance */}
-
       {!loading && hasStorePerformance && performanceReport && (
-        <section className="space-y-4">
-          <SectionTitle
-            title="Mağaza Performansı"
-            description="Mağazanızın seçilen dönemdeki performans göstergeleri"
-          />
+        <section className="flex flex-col gap-4">
+          <div>
+            <h2 className="text-lg font-bold tracking-tight text-ink">Mağaza Performansı</h2>
+            <p className="mt-1 text-sm text-ink-muted">
+              Mağazanızın seçilen dönemdeki performans göstergeleri
+            </p>
+          </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
             <StatCard
-              title="Ortalama Sipariş Tutarı"
+              label="Ortalama Sipariş Tutarı"
               value={formatCurrency(performanceReport.averageOrderValue)}
-              description="Ödenen siparişlerin ortalama değeri"
+              hint="Ödenen siparişlerin ortalama değeri"
               icon={TrendingUp}
-              iconClassName="bg-blue-50 text-blue-600"
+              tone="info"
             />
-
             <StatCard
-              title="Satılan Ürün Adedi"
+              label="Satılan Ürün Adedi"
               value={formatNumber(performanceReport.totalProductsSold)}
-              description="Toplam satılan ürün miktarı"
+              hint="Toplam satılan ürün miktarı"
               icon={Package}
-              iconClassName="bg-violet-50 text-violet-600"
+              tone="sand"
             />
-
             <StatCard
-              title="Ödenen Sipariş Sayısı"
+              label="Ödenen Sipariş Sayısı"
               value={formatNumber(performanceReport.paidOrdersCount)}
-              description="Ödemesi başarıyla tamamlanan siparişler"
+              hint="Ödemesi başarıyla tamamlanan siparişler"
               icon={ShoppingBag}
             />
           </div>
 
-          <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-            <h3 className="font-semibold text-gray-900">
-              Finansal Performans Özeti
-            </h3>
-
-            <div className="mt-5 space-y-4">
+          <Card title="Finansal Performans Özeti">
+            <div className="flex flex-col gap-4 p-5 sm:p-6">
               <div className="flex items-center justify-between gap-4 text-sm">
-                <span className="text-gray-500">
-                  Toplam Satış
-                </span>
-
-                <span className="font-semibold text-gray-900">
+                <span className="text-ink-muted">Toplam Satış</span>
+                <span className="font-semibold text-ink">
                   {formatCurrency(performanceReport.totalSales)}
                 </span>
               </div>
 
-              <div className="h-px bg-gray-100" />
+              <div className="h-px bg-line" />
 
               <div className="flex items-center justify-between gap-4 text-sm">
-                <span className="text-gray-500">
-                  Platform Komisyonu
-                </span>
-
-                <span className="font-semibold text-orange-600">
+                <span className="text-ink-muted">Platform Komisyonu</span>
+                <span className="font-semibold text-sand-600">
                   {formatCurrency(performanceReport.platformCommission)}
                 </span>
               </div>
 
-              <div className="h-px bg-gray-100" />
+              <div className="h-px bg-line" />
 
               <div className="flex items-center justify-between gap-4 text-sm">
-                <span className="text-gray-500">
-                  Satıcı Net Geliri
-                </span>
-
-                <span className="text-lg font-bold text-emerald-700">
+                <span className="text-ink-muted">Satıcı Net Geliri</span>
+                <span className="text-lg font-bold text-pine-700">
                   {formatCurrency(performanceReport.sellerNetAmount)}
                 </span>
               </div>
             </div>
-          </div>
+          </Card>
         </section>
       )}
 
       {/* Empty reports */}
-
       {!loading &&
         features &&
         ((hasAdvancedSales && !advancedReport) ||
           (hasStorePerformance && !performanceReport)) &&
         !error && (
           <EmptyState
+            icon={<ChartNoAxesCombined size={24} aria-hidden="true" />}
             title="Rapor verisi bulunamadı"
             description="Seçilen tarih aralığında görüntülenecek yeterli veri bulunmuyor."
           />

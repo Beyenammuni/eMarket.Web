@@ -1,6 +1,12 @@
-
 import { useEffect, useState } from "react";
-import { Check, Loader2, Store, Zap } from "lucide-react";
+import { Check, Store, Zap } from "lucide-react";
+import { Link } from "react-router-dom";
+import PageHeader from "../../shared/ui/PageHeader";
+import Card from "../../shared/ui/Card";
+import Button from "../../shared/ui/Button";
+import { Select } from "../../shared/ui/Input";
+import { Banner, LoadingState } from "../../shared/ui/States";
+import { formatDate } from "../../shared/lib/format";
 import SellerSubscriptionHistory from "./SellerSubscriptionHistory";
 import {
   getMyBusinesses,
@@ -23,10 +29,8 @@ export default function SellerPlansPage() {
   const [activating, setActivating] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-  const [currentSubscription, setCurrentSubscription] =
-  useState<CurrentSellerPlanSubscription | null>(null);
-const [subscriptionLoading, setSubscriptionLoading] =
-  useState(false);
+  const [currentSubscription, setCurrentSubscription] = useState<CurrentSellerPlanSubscription | null>(null);
+  const [subscriptionLoading, setSubscriptionLoading] = useState(false);
 
   useEffect(() => {
     async function loadData() {
@@ -55,41 +59,40 @@ const [subscriptionLoading, setSubscriptionLoading] =
 
     loadData();
   }, []);
+
   useEffect(() => {
-  if (!selectedBusinessId) {
-    setCurrentSubscription(null);
-    return;
-  }
+    if (!selectedBusinessId) {
+      setCurrentSubscription(null);
+      return;
+    }
 
-  let cancelled = false;
+    let cancelled = false;
 
-  async function loadCurrentSubscription() {
-    setSubscriptionLoading(true);
+    async function loadCurrentSubscription() {
+      setSubscriptionLoading(true);
 
-    try {
-      const subscription =
-        await getCurrentSellerPlanSubscription(selectedBusinessId);
-
-      if (!cancelled) {
-        setCurrentSubscription(subscription);
-      }
-    } catch {
-      if (!cancelled) {
-        setError("Mevcut abonelik bilgileri yüklenemedi.");
-      }
-    } finally {
-      if (!cancelled) {
-        setSubscriptionLoading(false);
+      try {
+        const subscription = await getCurrentSellerPlanSubscription(selectedBusinessId);
+        if (!cancelled) {
+          setCurrentSubscription(subscription);
+        }
+      } catch {
+        if (!cancelled) {
+          setError("Mevcut abonelik bilgileri yüklenemedi.");
+        }
+      } finally {
+        if (!cancelled) {
+          setSubscriptionLoading(false);
+        }
       }
     }
-  }
 
-  loadCurrentSubscription();
+    loadCurrentSubscription();
 
-  return () => {
-    cancelled = true;
-  };
-}, [selectedBusinessId]);
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedBusinessId]);
 
   async function handleActivateFreePlan(plan: SellerPlan) {
     if (!selectedBusinessId) {
@@ -105,283 +108,244 @@ const [subscriptionLoading, setSubscriptionLoading] =
     setError("");
     setSuccess("");
 
-  try {
-  await activateFreeSellerPlan(selectedBusinessId, plan.id);
-
-  const subscription =
-    await getCurrentSellerPlanSubscription(selectedBusinessId);
-
-  setCurrentSubscription(subscription);
-
-  setSuccess("Ücretsiz plan mağazanız için etkinleştirildi.");
-} catch {
-  setError("Plan etkinleştirilemedi. Mağazanızın mevcut aboneliğini kontrol edin.");
-} finally {
-  setActivating(false);
-}
-  }
-async function handleStartPaidPlan(plan: SellerPlan) {
-  if (!selectedBusinessId) {
-    setError("Lütfen önce bir mağaza seçin.");
-    return;
+    try {
+      await activateFreeSellerPlan(selectedBusinessId, plan.id);
+      const subscription = await getCurrentSellerPlanSubscription(selectedBusinessId);
+      setCurrentSubscription(subscription);
+      setSuccess("Ücretsiz plan mağazanız için etkinleştirildi.");
+    } catch {
+      setError("Plan etkinleştirilemedi. Mağazanızın mevcut aboneliğini kontrol edin.");
+    } finally {
+      setActivating(false);
+    }
   }
 
-  setActivating(true);
-  setError("");
-  setSuccess("");
+  async function handleStartPaidPlan(plan: SellerPlan) {
+    if (!selectedBusinessId) {
+      setError("Lütfen önce bir mağaza seçin.");
+      return;
+    }
 
-  try {
-   const returnUrl = `${window.location.origin}/dashboard?payment=return`;
-    const result = await startSellerPlanSubscription(
-      selectedBusinessId,
-      plan.id,
-      returnUrl
-    );
+    setActivating(true);
+    setError("");
+    setSuccess("");
 
-    window.location.assign(result.paymentUrl);
-  } catch {
-    setError("Ödeme başlatılamadı. Lütfen tekrar deneyin.");
-    setActivating(false);
+    try {
+      const returnUrl = `${window.location.origin}/dashboard?payment=return`;
+      const result = await startSellerPlanSubscription(selectedBusinessId, plan.id, returnUrl);
+      window.location.assign(result.paymentUrl);
+    } catch {
+      setError("Ödeme başlatılamadı. Lütfen tekrar deneyin.");
+      setActivating(false);
+    }
   }
-}
+
   if (loading) {
-    return (
-      <div className="flex min-h-64 items-center justify-center">
-        <Loader2 className="animate-spin text-[#115E59]" size={28} />
-      </div>
-    );
+    return <LoadingState label="Abonelik bilgileri yükleniyor..." className="min-h-64" />;
   }
 
-  const freePlan = plans.find(
-    (plan) => plan.price === 0 && plan.durationDays === 0
-  );
-
+  const freePlan = plans.find((plan) => plan.price === 0 && plan.durationDays === 0);
   const paidPlans = plans.filter((plan) => plan.price > 0);
-const freeFeatures = [
-  "Mağaza oluşturma ve yönetme",
-  "Ürün ekleme ve düzenleme",
-  "Siparişleri görüntüleme",
-  "Temel mağaza yönetimi",
-];
 
-const proFeatures = [
-  "Gelişmiş satış ve gelir raporları",
-  "Detaylı sipariş analizi",
-  "Gelişmiş stok yönetimi",
-  "Personel ve yetki yönetimi",
-  "Şube yönetimi",
-  "Mağaza performans raporları",
-  "Abonelik yönetimi",
-  "Yapay zekâ destekli işletme asistanı",
-];
+  const freeFeatures = [
+    "Mağaza oluşturma ve yönetme",
+    "Ürün ekleme ve düzenleme",
+    "Siparişleri görüntüleme",
+    "Temel mağaza yönetimi",
+  ];
+
+  const proFeatures = [
+    "Gelişmiş satış ve gelir raporları",
+    "Detaylı sipariş analizi",
+    "Gelişmiş stok yönetimi",
+    "Personel ve yetki yönetimi",
+    "Şube yönetimi",
+    "Mağaza performans raporları",
+    "Abonelik yönetimi",
+    "Yapay zekâ destekli işletme asistanı",
+  ];
+
   return (
-    <div className="pazora-workspace mx-auto max-w-6xl space-y-8">
-      <div>
-        <p className="text-sm font-semibold text-[#115E59]">
-          PAZORA SELLER
-        </p>
-        <h1 className="mt-2 text-2xl font-bold text-gray-950">
-          Abonelik Planları
-        </h1>
-        <p className="mt-2 text-sm text-gray-500">
-          Mağazanız için uygun planı seçin ve Pazora ile büyümeye başlayın.
-        </p>
-      </div>
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-8">
+      <PageHeader
+        eyebrow="Pazora Seller"
+        title="Abonelik Planları"
+        description="Mağazanız için uygun planı seçin ve Pazora ile büyümeye başlayın."
+      />
 
-      <div className="max-w-md border border-gray-200 bg-white p-5">
-        <label className="mb-2 block text-sm font-semibold text-gray-800">
-          <Store size={16} className="mr-2 inline" />
-          Mağaza seçin
-        </label>
-
-        <select
-          value={selectedBusinessId}
-          onChange={(e) => {
-            setSelectedBusinessId(e.target.value);
-            setError("");
-            setSuccess("");
-          }}
-          className="w-full border border-gray-300 bg-white px-3 py-3 text-sm outline-none focus:border-[#115E59]"
-        >
-          <option value="">Mağaza seçin</option>
-          {businesses
+      <Select
+        label={
+          <span className="flex items-center gap-2">
+            <Store size={16} aria-hidden="true" />
+            Mağaza seçin
+          </span>
+        }
+        value={selectedBusinessId}
+        onChange={(e) => {
+          setSelectedBusinessId(e.target.value);
+          setError("");
+          setSuccess("");
+        }}
+        options={[
+          { value: "", label: "Mağaza seçin" },
+          ...businesses
             .filter((business) => business.status.toLowerCase() === "active")
-            .map((business) => (
-              <option key={business.id} value={business.id}>
-                {business.name}
-              </option>
-            ))}
-        </select>
-      </div>
+            .map((business) => ({ value: business.id, label: business.name })),
+        ]}
+        containerClassName="max-w-md"
+      />
 
-      {error && (
-        <div className="border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-          {error}
-        </div>
+      {error && <Banner tone="danger">{error}</Banner>}
+      {success && <Banner tone="ok">{success}</Banner>}
+
+      {selectedBusinessId && (
+        <Card scale="panel" className="p-6">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-faint">
+                Current Subscription
+              </p>
+              <h2 className="mt-2 text-xl font-bold tracking-tight text-ink">
+                {subscriptionLoading
+                  ? "Abonelik bilgileri yükleniyor..."
+                  : currentSubscription
+                    ? currentSubscription.planName
+                    : "Aktif abonelik bulunamadı"}
+              </h2>
+
+              {currentSubscription && (
+                <p className="mt-2 text-sm text-ink-muted">
+                  Başlangıç: {formatDate(currentSubscription.startedAt)}
+                  {" · "}
+                  Bitiş:{" "}
+                  {currentSubscription.expiresAt.startsWith("9999")
+                    ? "Süresiz"
+                    : formatDate(currentSubscription.expiresAt)}
+                </p>
+              )}
+            </div>
+
+            {currentSubscription && (
+              <div className="flex items-center gap-2">
+                <span
+                  className={`rounded-full px-3 py-1.5 text-xs font-semibold ${
+                    currentSubscription.isPro
+                      ? "bg-pine-50 text-pine-700"
+                      : "bg-mist-deep text-ink-muted"
+                  }`}
+                >
+                  {currentSubscription.isPro ? "PRO PLAN" : "FREE PLAN"}
+                </span>
+                <span className="rounded-full bg-ok-soft px-3 py-1.5 text-xs font-semibold text-ok">
+                  Aktif
+                </span>
+              </div>
+            )}
+          </div>
+        </Card>
       )}
 
-      {success && (
-        <div className="border border-[#B9DCD5] bg-[#E6F4F1] p-4 text-sm text-[#115E59]">
-          {success}
-        </div>
-      )}
-
-{selectedBusinessId && (
-  <div className="border border-gray-200 bg-white p-6 shadow-sm">
-    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-      <div>
-        <p className="text-xs font-semibold tracking-wider text-gray-400">
-          CURRENT SUBSCRIPTION
-        </p>
-
-        <h2 className="mt-2 text-xl font-bold text-gray-950">
-          {subscriptionLoading
-            ? "Abonelik bilgileri yükleniyor..."
-            : currentSubscription
-              ? currentSubscription.planName
-              : "Aktif abonelik bulunamadı"}
-        </h2>
-
-        {currentSubscription && (
-          <p className="mt-2 text-sm text-gray-500">
-            Başlangıç:{" "}
-            {new Date(currentSubscription.startedAt).toLocaleDateString("tr-TR")}
-            {" · "}
-            Bitiş:{" "}
-            {currentSubscription.expiresAt.startsWith("9999")
-              ? "Süresiz"
-              : new Date(currentSubscription.expiresAt).toLocaleDateString("tr-TR")}
-          </p>
-        )}
-      </div>
-
-      {currentSubscription && (
-        <div className="flex items-center gap-2">
-          <span
-            className={`px-3 py-1.5 text-xs font-semibold ${
-              currentSubscription.isPro
-                ? "bg-[#E6F4F1] text-[#134E4A]"
-                : "bg-gray-100 text-gray-700"
-            }`}
-          >
-            {currentSubscription.isPro ? "PRO PLAN" : "FREE PLAN"}
-          </span>
-
-          <span className="bg-[#E6F4F1] px-3 py-1.5 text-xs font-semibold text-[#134E4A]">
-            Aktif
-          </span>
-        </div>
-      )}
-    </div>
-  </div>
-)}
       {selectedBusinessId && <SellerSubscriptionHistory businessId={selectedBusinessId} />}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border border-[#DCE9DF] bg-[#F4F8F5] px-5 py-4 text-sm">
-        <span className="font-medium text-[#244A36]">Ödeme geçmişinizi ve ödeme makbuzlarınızı görüntüleyin.</span>
-        <a href="/seller-billing" className="font-semibold text-[#176B45] hover:underline">Ödeme geçmişi →</a>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-pine-200 bg-pine-50/60 px-5 py-4 text-sm">
+        <span className="font-medium text-ink-soft">
+          Ödeme geçmişinizi ve ödeme makbuzlarınızı görüntüleyin.
+        </span>
+        <Link to="/seller-billing" className="font-semibold text-pine-700 hover:underline">
+          Ödeme geçmişi →
+        </Link>
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">
         {freePlan && (
-          <div className="flex flex-col border border-gray-200 bg-white p-6">
+          <div className="flex flex-col rounded-2xl border border-line bg-paper p-6 shadow-soft">
             <div>
-              <h2 className="text-xl font-bold text-gray-950">
-                {freePlan.name}
-              </h2>
-              <p className="mt-2 text-sm text-gray-500">
+              <h2 className="text-xl font-bold tracking-tight text-ink">{freePlan.name}</h2>
+              <p className="mt-2 text-sm text-ink-muted">
                 Mağazanızı Pazora'da kullanmaya başlamak için.
               </p>
-              <p className="mt-6 text-4xl font-bold text-gray-950">
-                0 ₺
-              </p>
-              <p className="mt-1 text-sm text-gray-500">
-                Süresiz ücretsiz
-              </p>
+              <p className="mt-6 text-4xl font-bold tracking-tight text-ink">0 ₺</p>
+              <p className="mt-1 text-sm text-ink-muted">Süresiz ücretsiz</p>
             </div>
 
-           <div className="my-7 space-y-4">
-  <p className="text-sm font-semibold text-gray-900">
-    Ücretsiz plan özellikleri
-  </p>
+            <div className="my-7 flex flex-col gap-4">
+              <p className="text-sm font-semibold text-ink">Ücretsiz plan özellikleri</p>
+              {freeFeatures.map((feature) => (
+                <div key={feature} className="flex items-start gap-3 text-sm text-ink-soft">
+                  <Check size={17} className="mt-0.5 shrink-0 text-pine-600" aria-hidden="true" />
+                  <span>{feature}</span>
+                </div>
+              ))}
+            </div>
 
-  {freeFeatures.map((feature) => (
-    <div key={feature} className="flex items-start gap-3 text-sm text-gray-600">
-      <Check size={17} className="mt-0.5 shrink-0 text-[#115E59]" />
-      <span>{feature}</span>
-    </div>
-  ))}
-</div>
-
-            <button
+            <Button
               onClick={() => handleActivateFreePlan(freePlan)}
               disabled={!selectedBusinessId || activating}
-              className="mt-auto flex w-full items-center justify-center gap-2 bg-gray-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
+              loading={activating}
+              className="mt-auto"
+              block
             >
-              {activating ? (
-                <Loader2 size={17} className="animate-spin" />
-              ) : null}
               Ücretsiz planı etkinleştir
-            </button>
+            </Button>
           </div>
         )}
 
         {paidPlans.map((plan) => (
           <div
             key={plan.id}
-            className="flex flex-col border border-[#115E59] bg-white p-6"
+            className="flex flex-col rounded-2xl border border-pine-500 bg-paper p-6 shadow-soft"
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-xl font-bold text-gray-950">
-                {plan.name}
-              </h2>
-              <span className="bg-[#E6F4F1] px-3 py-1 text-xs font-semibold text-[#134E4A]">
-                <Zap size={13} className="mr-1 inline" />
+              <h2 className="text-xl font-bold tracking-tight text-ink">{plan.name}</h2>
+              <span className="inline-flex items-center gap-1 rounded-full bg-pine-50 px-3 py-1 text-xs font-semibold text-pine-700">
+                <Zap size={13} aria-hidden="true" />
                 PRO
               </span>
             </div>
 
-            <p className="mt-2 text-sm text-gray-500">
+            <p className="mt-2 text-sm text-ink-muted">
               Mağazanız için gelişmiş özellikler.
             </p>
 
-            <p className="mt-6 text-4xl font-bold text-gray-950">
+            <p className="mt-6 text-4xl font-bold tracking-tight text-ink">
               {plan.price.toLocaleString("tr-TR")} {plan.currency}
             </p>
 
-            <p className="mt-1 text-sm text-gray-500">
+            <p className="mt-1 text-sm text-ink-muted">
               {plan.durationDays} günlük abonelik
             </p>
-            <div className="my-7 space-y-4">
-  <div>
-    <p className="text-sm font-semibold text-gray-900">
-      PRO ile neler kazanırsınız?
-    </p>
-    <p className="mt-1 text-xs text-gray-500">
-      Mağazanızı daha verimli yönetmek için gelişmiş araçlar.
-    </p>
-  </div>
 
-  {proFeatures.map((feature) => (
-    <div key={feature} className="flex items-start gap-3 text-sm text-gray-700">
-      <Check size={17} className="mt-0.5 shrink-0 text-[#115E59]" />
-      <span>{feature}</span>
-    </div>
-  ))}
-</div>
-           <button
-  onClick={() => handleStartPaidPlan(plan)}
-  disabled={!selectedBusinessId || activating}
-  className="mt-auto w-full bg-[#115E59] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#134E4A] disabled:cursor-not-allowed disabled:opacity-50"
->
-  {activating ? "Ödeme sayfası açılıyor..." : "PRO planını satın al"}
-</button>
+            <div className="my-7 flex flex-col gap-4">
+              <div>
+                <p className="text-sm font-semibold text-ink">PRO ile neler kazanırsınız?</p>
+                <p className="mt-1 text-xs text-ink-muted">
+                  Mağazanızı daha verimli yönetmek için gelişmiş araçlar.
+                </p>
+              </div>
+
+              {proFeatures.map((feature) => (
+                <div key={feature} className="flex items-start gap-3 text-sm text-ink-soft">
+                  <Check size={17} className="mt-0.5 shrink-0 text-pine-600" aria-hidden="true" />
+                  <span>{feature}</span>
+                </div>
+              ))}
+            </div>
+
+            <Button
+              onClick={() => handleStartPaidPlan(plan)}
+              disabled={!selectedBusinessId || activating}
+              loading={activating}
+              className="mt-auto"
+              block
+            >
+              {activating ? "Ödeme sayfası açılıyor..." : "PRO planını satın al"}
+            </Button>
           </div>
         ))}
       </div>
 
       {!freePlan && paidPlans.length === 0 && (
-        <p className="border border-gray-200 bg-white p-6 text-center text-sm text-gray-500">
+        <p className="rounded-2xl border border-line bg-paper p-6 text-center text-sm text-ink-muted shadow-soft">
           Şu anda görüntülenecek aktif plan bulunmuyor.
         </p>
       )}

@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useState } from "react";
 import StaffMembersTable from "../../components/staff/StaffMembersTable";
 import StaffActivityHistory from "../../components/staff/StaffActivityHistory";
@@ -10,10 +9,16 @@ import {
   Crown,
   ShieldCheck,
   X,
-  AlertCircle,
   CheckCircle2,
-  BriefcaseBusiness,
 } from "lucide-react";
+import { Link } from "react-router-dom";
+import PageHeader from "../../shared/ui/PageHeader";
+import Card from "../../shared/ui/Card";
+import Button from "../../shared/ui/Button";
+import StatCard from "../../shared/ui/StatCard";
+import Modal from "../../shared/ui/Modal";
+import { Input, Select } from "../../shared/ui/Input";
+import { Banner, Skeleton } from "../../shared/ui/States";
 import {
   getMyBusinesses,
   getBusinessMembers,
@@ -23,7 +28,7 @@ import {
   removeBusinessMember,
   getSellerPlanFeatures,
   getBusinessActivityLogs,
-type BusinessActivityLogItem,
+  type BusinessActivityLogItem,
   type BusinessMember,
   type AvailableBusinessMember,
   type SellerPlanFeatures,
@@ -49,8 +54,7 @@ const roleOptions = [
 ];
 
 function getErrorMessage(error: unknown): string {
-  const status = (error as { response?: { status?: number } })?.response
-    ?.status;
+  const status = (error as { response?: { status?: number } })?.response?.status;
 
   if (status === 403) {
     return "Bu işlem için mağaza yetkiniz bulunmuyor.";
@@ -67,7 +71,6 @@ function getErrorMessage(error: unknown): string {
   );
 }
 
-
 export default function StaffPage() {
   const [businesses, setBusinesses] = useState<
     Awaited<ReturnType<typeof getMyBusinesses>>
@@ -75,9 +78,7 @@ export default function StaffPage() {
   const [businessId, setBusinessId] = useState("");
 
   const [members, setMembers] = useState<BusinessMember[]>([]);
-  const [availableMembers, setAvailableMembers] = useState<
-    AvailableBusinessMember[]
-  >([]);
+  const [availableMembers, setAvailableMembers] = useState<AvailableBusinessMember[]>([]);
 
   const [features, setFeatures] = useState<SellerPlanFeatures | null>(null);
 
@@ -93,9 +94,7 @@ export default function StaffPage() {
   const [selectedUserId, setSelectedUserId] = useState("");
   const [selectedRole, setSelectedRole] = useState(7);
 
-  const [activityLogs, setActivityLogs] = useState<
-    BusinessActivityLogItem[]
-  >([]);
+  const [activityLogs, setActivityLogs] = useState<BusinessActivityLogItem[]>([]);
   const [activityLoading, setActivityLoading] = useState(false);
   const [activityPage, setActivityPage] = useState(1);
   const [activityTotalCount, setActivityTotalCount] = useState(0);
@@ -111,12 +110,7 @@ export default function StaffPage() {
     setActivityLoading(true);
 
     try {
-      const result = await getBusinessActivityLogs(
-        id,
-        page,
-        activityPageSize
-      );
-
+      const result = await getBusinessActivityLogs(id, page, activityPageSize);
       setActivityLogs(result.items);
       setActivityPage(result.page);
       setActivityTotalCount(result.totalCount);
@@ -158,11 +152,8 @@ export default function StaffPage() {
     async function loadBusinesses() {
       try {
         const result = await getMyBusinesses();
-
         if (!mounted) return;
-
         setBusinesses(result);
-
         if (result.length > 0) {
           setBusinessId(result[0].id);
         } else {
@@ -198,9 +189,6 @@ export default function StaffPage() {
       loadActivityLogs(businessId, 1);
     }
   }, [businessId, advancedStaff, loadActivityLogs]);
-
-
-
 
   const openAddModal = async () => {
     setShowAddModal(true);
@@ -298,245 +286,173 @@ export default function StaffPage() {
   const inactiveCount = members.length - activeCount;
 
   return (
-    <div className="pazora-workspace min-h-full">
-      <div className="mx-auto max-w-7xl space-y-6">
-        {/* Header */}
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div>
-            <div className="mb-2 flex items-center gap-2 text-sm font-medium text-emerald-700">
-              <BriefcaseBusiness size={16} />
-              Mağaza Yönetimi
-            </div>
-
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-              Personel Yönetimi
-            </h1>
-
-            <p className="mt-2 text-sm text-slate-500">
-              Mağazanızın ekibini, çalışanlarını ve görevlerini yönetin.
-            </p>
-          </div>
-
-          <button
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <PageHeader
+        eyebrow="Mağaza Yönetimi"
+        title="Personel Yönetimi"
+        description="Mağazanızın ekibini, çalışanlarını ve görevlerini yönetin."
+        actions={
+          <Button
+            icon={<UserPlus size={17} />}
             onClick={openAddModal}
             disabled={!businessId || loading}
-            className="inline-flex items-center justify-center gap-2 bg-emerald-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <UserPlus size={18} />
             Personel Ekle
-          </button>
+          </Button>
+        }
+      />
+
+      {businesses.length > 0 && (
+        <Select
+          label="Mağaza:"
+          value={businessId}
+          onChange={(event) => setBusinessId(event.target.value)}
+          options={businesses.map((business) => ({ value: business.id, label: business.name }))}
+          containerClassName="max-w-sm"
+        />
+      )}
+
+      {error && (
+        <Banner
+          tone="danger"
+          action={
+            <button onClick={() => setError("")} aria-label="Kapat">
+              <X size={17} aria-hidden="true" />
+            </button>
+          }
+        >
+          {error}
+        </Banner>
+      )}
+
+      {notice && (
+        <Banner
+          tone="ok"
+          action={
+            <button onClick={() => setNotice("")} aria-label="Kapat">
+              <X size={17} aria-hidden="true" />
+            </button>
+          }
+        >
+          {notice}
+        </Banner>
+      )}
+
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <StatCard
+          label="Toplam Personel"
+          value={loading ? "—" : String(members.length)}
+          hint="Mağazanıza kayıtlı çalışanlar"
+          icon={Users}
+        />
+        <StatCard
+          label="Aktif Personel"
+          value={loading ? "—" : String(activeCount)}
+          hint="Aktif mağaza üyeleri"
+          icon={CheckCircle2}
+          tone="pine"
+        />
+        <StatCard
+          label="Pasif Personel"
+          value={loading ? "—" : String(inactiveCount)}
+          hint="Pasif mağaza üyeleri"
+          icon={ShieldCheck}
+          tone="warn"
+        />
+      </section>
+
+      {!loading && (
+        advancedStaff ? (
+          <div className="rounded-2xl border border-pine-200 bg-pine-50/70 p-5">
+            <div className="flex items-start gap-3">
+              <span className="rounded-[10px] bg-pine-100 p-2 text-pine-700">
+                <Crown size={20} aria-hidden="true" />
+              </span>
+              <div>
+                <h3 className="font-semibold text-ink">Gelişmiş personel yönetimi aktif</h3>
+                <p className="mt-1 text-sm text-ink-muted">
+                  PRO planınızın gelişmiş personel yönetimi özelliği hesabınızda etkin.
+                </p>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-col justify-between gap-4 rounded-2xl border border-warn/25 bg-warn-soft/60 p-5 sm:flex-row sm:items-center">
+            <div className="flex items-start gap-3">
+              <span className="rounded-[10px] bg-warn-soft p-2 text-warn">
+                <Crown size={20} aria-hidden="true" />
+              </span>
+              <div>
+                <h3 className="font-semibold text-ink">Gelişmiş personel yönetimini keşfedin</h3>
+                <p className="mt-1 text-sm text-ink-muted">
+                  Daha kapsamlı ekip ve yetki yönetimi özellikleri için PRO planına geçin.
+                </p>
+              </div>
+            </div>
+
+            <Link to="/seller-plans" className="inline-flex shrink-0">
+              <Button>PRO Planını İncele</Button>
+            </Link>
+          </div>
+        )
+      )}
+
+      {advancedStaff && (
+        <StaffActivityHistory
+          logs={activityLogs}
+          loading={activityLoading}
+          totalCount={activityTotalCount}
+          page={activityPage}
+          pageSize={activityPageSize}
+          onPageChange={(page) => void loadActivityLogs(businessId, page)}
+        />
+      )}
+
+      <Card>
+        <div className="flex flex-col justify-between gap-4 border-b border-line p-5 sm:flex-row sm:items-center">
+          <div>
+            <h2 className="text-lg font-bold tracking-tight text-ink">Mağaza Ekibiniz</h2>
+            <p className="mt-1 text-sm text-ink-muted">
+              Mağazanızda görev alan kişileri görüntüleyin.
+            </p>
+          </div>
+
+          <div className="w-full sm:max-w-xs">
+            <Input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Rol veya kullanıcı ID ara..."
+              leadingIcon={<Search size={16} />}
+              aria-label="Personel ara"
+            />
+          </div>
         </div>
 
-        {/* Store selector */}
-        {businesses.length > 0 && (
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <label className="text-sm font-semibold text-slate-700">
-              Mağaza:
-            </label>
-
-            <select
-              value={businessId}
-              onChange={(event) => setBusinessId(event.target.value)}
-              className="w-full max-w-sm border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition focus:border-emerald-600"
-            >
-              {businesses.map((business) => (
-                <option key={business.id} value={business.id}>
-                  {business.name}
-                </option>
-              ))}
-            </select>
+        {loading ? (
+          <div className="flex flex-col gap-3 p-5">
+            {[1, 2, 3].map((item) => (
+              <Skeleton key={item} className="h-16 rounded-[12px]" />
+            ))}
           </div>
-        )}
-
-        {/* Alerts */}
-        {error && (
-          <div className="flex items-start gap-3 border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-            <AlertCircle size={18} className="mt-0.5 shrink-0" />
-            <span>{error}</span>
-            <button
-              onClick={() => setError("")}
-              className="ml-auto"
-              aria-label="Kapat"
-            >
-              <X size={17} />
-            </button>
-          </div>
-        )}
-
-        {notice && (
-          <div className="flex items-center gap-3 border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
-            <CheckCircle2 size={18} />
-            {notice}
-            <button
-              onClick={() => setNotice("")}
-              className="ml-auto"
-              aria-label="Kapat"
-            >
-              <X size={17} />
-            </button>
-          </div>
-        )}
-
-        {/* Summary cards */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div className="border border-slate-200 bg-white p-5">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-slate-500">
-                Toplam Personel
-              </span>
-              <Users className="text-emerald-700" size={21} />
-            </div>
-            <p className="mt-3 text-3xl font-bold text-slate-900">
-              {loading ? "—" : members.length}
-            </p>
-            <p className="mt-1 text-xs text-slate-400">
-              Mağazanıza kayıtlı çalışanlar
+        ) : filteredMembers.length === 0 ? (
+          <div className="px-5 py-16 text-center">
+            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-mist text-ink-faint">
+              <Users size={25} aria-hidden="true" />
+            </span>
+            <h3 className="mt-4 font-semibold text-ink">
+              {members.length === 0
+                ? "Henüz personel bulunmuyor"
+                : "Aramanızla eşleşen personel bulunamadı"}
+            </h3>
+            <p className="mt-2 text-sm text-ink-muted">
+              {members.length === 0
+                ? "Ekibinizi oluşturmak için ilk personelinizi ekleyebilirsiniz."
+                : "Farklı bir arama terimi deneyin."}
             </p>
           </div>
-
-          <div className="border border-slate-200 bg-white p-5">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-slate-500">
-                Aktif Personel
-              </span>
-              <CheckCircle2 className="text-emerald-700" size={21} />
-            </div>
-            <p className="mt-3 text-3xl font-bold text-slate-900">
-              {loading ? "—" : activeCount}
-            </p>
-            <p className="mt-1 text-xs text-slate-400">
-              Aktif mağaza üyeleri
-            </p>
-          </div>
-
-          <div className="border border-slate-200 bg-white p-5">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-slate-500">
-                Pasif Personel
-              </span>
-              <ShieldCheck className="text-amber-600" size={21} />
-            </div>
-            <p className="mt-3 text-3xl font-bold text-slate-900">
-              {loading ? "—" : inactiveCount}
-            </p>
-            <p className="mt-1 text-xs text-slate-400">
-              Pasif mağaza üyeleri
-            </p>
-          </div>
-        </div>
-
-        {/* PRO feature */}
-        {!loading && (
-          advancedStaff ? (
-            <div className="border border-emerald-200 bg-emerald-50/70 p-5">
-              <div className="flex items-start gap-3">
-                <div className="bg-emerald-100 p-2 text-emerald-800">
-                  <Crown size={20} />
-                </div>
-                <div>
-                  <h3 className="font-semibold text-slate-900">
-                    Gelişmiş personel yönetimi aktif
-                  </h3>
-                  <p className="mt-1 text-sm text-slate-600">
-                    PRO planınızın gelişmiş personel yönetimi özelliği
-                    hesabınızda etkin.
-                  </p>
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="flex flex-col justify-between gap-4 border border-amber-200 bg-amber-50/70 p-5 sm:flex-row sm:items-center">
-              <div className="flex items-start gap-3">
-                <div className="bg-amber-100 p-2 text-amber-700">
-                  <Crown size={20} />
-                </div>
-                <div>
-                  <h3 className="font-semibold text-slate-900">
-                    Gelişmiş personel yönetimini keşfedin
-                  </h3>
-                  <p className="mt-1 text-sm text-slate-600">
-                    Daha kapsamlı ekip ve yetki yönetimi özellikleri için PRO
-                    planına geçin.
-                  </p>
-                </div>
-              </div>
-
-              <a
-                href="/seller-plans"
-                className="shrink-0 bg-[#134E4A] px-5 py-3 text-center text-sm font-semibold text-white transition hover:bg-slate-800"
-              >
-                PRO Planını İncele
-              </a>
-            </div>
-          )
-        )}
-
-{advancedStaff && (
-  <StaffActivityHistory
-    logs={activityLogs}
-    loading={activityLoading}
-    totalCount={activityTotalCount}
-    page={activityPage}
-    pageSize={activityPageSize}
-    onPageChange={(page) => void loadActivityLogs(businessId, page)}
-  />
-)}
-
-
-        {/* Members */}
-        <div className="border border-slate-200 bg-white">
-          <div className="flex flex-col justify-between gap-4 border-b border-slate-100 p-5 sm:flex-row sm:items-center">
-            <div>
-              <h2 className="text-lg font-bold text-slate-900">
-                Mağaza Ekibiniz
-              </h2>
-              <p className="mt-1 text-sm text-slate-500">
-                Mağazanızda görev alan kişileri görüntüleyin.
-              </p>
-            </div>
-
-            <div className="relative w-full sm:max-w-xs">
-              <Search
-                size={17}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-              />
-              <input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Rol veya kullanıcı ID ara..."
-                className="w-full border border-slate-200 py-2.5 pl-10 pr-3 text-sm outline-none focus:border-emerald-600"
-              />
-            </div>
-          </div>
-
-          {loading ? (
-            <div className="space-y-3 p-5">
-              {[1, 2, 3].map((item) => (
-                <div
-                  key={item}
-                  className="h-16 animate-pulse bg-slate-100"
-                />
-              ))}
-            </div>
-          ) : filteredMembers.length === 0 ? (
-            <div className="px-5 py-16 text-center">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center bg-slate-100 text-slate-400">
-                <Users size={25} />
-              </div>
-              <h3 className="mt-4 font-semibold text-slate-900">
-                {members.length === 0
-                  ? "Henüz personel bulunmuyor"
-                  : "Aramanızla eşleşen personel bulunamadı"}
-              </h3>
-              <p className="mt-2 text-sm text-slate-500">
-                {members.length === 0
-                  ? "Ekibinizi oluşturmak için ilk personelinizi ekleyebilirsiniz."
-                  : "Farklı bir arama terimi deneyin."}
-              </p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <StaffMembersTable
+        ) : (
+          <div className="overflow-x-auto">
+            <StaffMembersTable
               members={filteredMembers}
               roleLabels={roleLabels}
               roleOptions={roleOptions}
@@ -544,136 +460,87 @@ export default function StaffPage() {
               onRoleChange={(userId, role) => void handleRoleChange(userId, role)}
               onRemove={(userId) => void handleRemoveMember(userId)}
             />
-            </div>
-          )}
-
-          <div className="flex items-center justify-between border-t border-slate-100 px-5 py-4">
-            <p className="text-xs text-slate-500">
-              {filteredMembers.length} personel gösteriliyor
-            </p>
-
-            <button
-              onClick={() => loadMembers(businessId)}
-              disabled={loading || !businessId}
-              className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 transition hover:text-emerald-700 disabled:opacity-50"
-            >
-              <RefreshCw
-                size={15}
-                className={loading ? "animate-spin" : ""}
-              />
-              Yenile
-            </button>
           </div>
-        </div>
-      </div>
+        )}
 
-      {/* Add member modal */}
-      {showAddModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm"
-          onClick={() => setShowAddModal(false)}
-        >
-          <div
-            className="w-full max-w-lg border border-slate-200 bg-white shadow-2xl"
-            onClick={(event) => event.stopPropagation()}
+        <div className="flex items-center justify-between border-t border-line px-5 py-4">
+          <p className="text-xs text-ink-muted">
+            {filteredMembers.length} personel gösteriliyor
+          </p>
+
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<RefreshCw size={15} className={loading ? "animate-spin" : ""} />}
+            onClick={() => loadMembers(businessId)}
+            disabled={loading || !businessId}
           >
-            <div className="flex items-center justify-between border-b border-slate-100 p-5">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900">
-                  Yeni Personel Ekle
-                </h2>
-                <p className="mt-1 text-sm text-slate-500">
-                  Mağazanıza bir ekip üyesi ekleyin.
-                </p>
-              </div>
-
-              <button
-                onClick={() => setShowAddModal(false)}
-                className="p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-                aria-label="Kapat"
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            <div className="space-y-5 p-5">
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-slate-700">
-                  Kullanıcı
-                </label>
-
-                {availableLoading ? (
-                  <div className="h-11 animate-pulse bg-slate-100" />
-                ) : (
-                  <select
-                    value={selectedUserId}
-                    onChange={(event) =>
-                      setSelectedUserId(event.target.value)
-                    }
-                    className="w-full border border-slate-200 bg-white px-3 py-3 text-sm outline-none focus:border-emerald-600"
-                  >
-                    <option value="">Personel seçin</option>
-                    {availableMembers.map((member) => (
-                      <option key={member.id} value={member.id}>
-                        {member.fullName} — {member.email}
-                      </option>
-                    ))}
-                  </select>
-                )}
-
-                {!availableLoading && availableMembers.length === 0 && (
-                  <p className="mt-2 text-xs text-amber-700">
-                    Eklenebilecek kullanıcı bulunamadı.
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-slate-700">
-                  Görev / Rol
-                </label>
-
-                <select
-                  value={selectedRole}
-                  onChange={(event) =>
-                    setSelectedRole(Number(event.target.value))
-                  }
-                  className="w-full border border-slate-200 bg-white px-3 py-3 text-sm outline-none focus:border-emerald-600"
-                >
-                  {roleOptions.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-3 border-t border-slate-100 bg-slate-50 p-5">
-              <button
-                onClick={() => setShowAddModal(false)}
-                className="border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-100"
-              >
-                İptal
-              </button>
-
-              <button
-                onClick={handleAddMember}
-                disabled={
-                  saving ||
-                  availableLoading ||
-                  !selectedUserId ||
-                  availableMembers.length === 0
-                }
-                className="inline-flex items-center gap-2 bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <UserPlus size={16} />
-                {saving ? "Ekleniyor..." : "Personeli Ekle"}
-              </button>
-            </div>
-          </div>
+            Yenile
+          </Button>
         </div>
-      )}
+      </Card>
+
+      <Modal
+        open={showAddModal}
+        onClose={() => setShowAddModal(false)}
+        title="Yeni Personel Ekle"
+        description="Mağazanıza bir ekip üyesi ekleyin."
+        size="md"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setShowAddModal(false)}>
+              İptal
+            </Button>
+            <Button
+              icon={<UserPlus size={16} />}
+              onClick={handleAddMember}
+              disabled={
+                saving ||
+                availableLoading ||
+                !selectedUserId ||
+                availableMembers.length === 0
+              }
+              loading={saving}
+            >
+              {saving ? "Ekleniyor..." : "Personeli Ekle"}
+            </Button>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-5">
+          <div>
+            {availableLoading ? (
+              <Skeleton className="h-10.5 rounded-[10px]" />
+            ) : (
+              <Select
+                label="Kullanıcı"
+                value={selectedUserId}
+                onChange={(event) => setSelectedUserId(event.target.value)}
+                options={[
+                  { value: "", label: "Personel seçin" },
+                  ...availableMembers.map((member) => ({
+                    value: member.id,
+                    label: `${member.fullName} — ${member.email}`,
+                  })),
+                ]}
+              />
+            )}
+
+            {!availableLoading && availableMembers.length === 0 && (
+              <p className="mt-2 text-xs font-medium text-warn">
+                Eklenebilecek kullanıcı bulunamadı.
+              </p>
+            )}
+          </div>
+
+          <Select
+            label="Görev / Rol"
+            value={selectedRole}
+            onChange={(event) => setSelectedRole(Number(event.target.value))}
+            options={roleOptions}
+          />
+        </div>
+      </Modal>
     </div>
   );
 }

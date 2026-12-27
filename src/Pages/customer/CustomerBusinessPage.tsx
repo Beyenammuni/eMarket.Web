@@ -1,211 +1,332 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
-  Minus,
+  AlertCircle,
+  Check,
+  ChevronRight,
+  CreditCard,
+  Eye,
+  MapPin,
   Plus,
   ShoppingBag,
   Store,
   X,
-  MapPin,
-  ChevronRight,
-  Check,
-  CreditCard,
-  AlertCircle,
-  Eye
 } from "lucide-react";
 import FloatingAiAssistant from "../../components/ai/FloatingAiAssistant";
 import { getCart, addToCart as addProductToCart } from "../../api/cart.api";
-import {
-  getProducts,
-  type Product,
-} from "../../api/products.api";
-
-import {
-  getBusinessById,
-} from "../../api/businesses.api";
-
+import { getProducts, type Product, type ProductVariant } from "../../api/products.api";
+import { getBusinessById } from "../../api/businesses.api";
 import {
   createSubscription,
   type CreateSubscriptionRequest,
   type CreateSubscriptionResponse,
 } from "../../api/subscriptions.api";
-
 import {
   createUserAddress,
   getUserAddresses,
   type UserAddress,
 } from "../../api/users.api";
-
 import { useCart } from "../../context/CartContext";
+import Button from "../../shared/ui/Button";
+import Modal from "../../shared/ui/Modal";
+import Badge from "../../shared/ui/Badge";
+import { Input } from "../../shared/ui/Input";
+import QuantityStepper from "../../shared/ui/QuantityStepper";
+import { Banner, EmptyState, LoadingState } from "../../shared/ui/States";
+import { formatMoney, discountPercent } from "../../shared/lib/format";
+import { aiAssistantModeForBusinessType } from "../../shared/lib/business-types";
+
+const DELIVERY_DAYS = [
+  "Pazar",
+  "Pazartesi",
+  "Salı",
+  "Çarşamba",
+  "Perşembe",
+  "Cuma",
+  "Cumartesi",
+];
+
+interface SubscriptionAddressForm {
+  addressTitle: string;
+  fullName: string;
+  phoneNumber: string;
+  addressLine: string;
+  city: string;
+  district: string;
+  postalCode: string;
+  neighborhood: string;
+  street: string;
+  buildingNumber: string;
+  apartmentNumber: string;
+}
+
+const EMPTY_ADDRESS: SubscriptionAddressForm = {
+  addressTitle: "",
+  fullName: "",
+  phoneNumber: "",
+  addressLine: "",
+  city: "",
+  district: "",
+  postalCode: "",
+  neighborhood: "",
+  street: "",
+  buildingNumber: "",
+  apartmentNumber: "",
+};
 
 export default function CustomerBusinessPage() {
   const { businessId } = useParams();
   const navigate = useNavigate();
-const { addToCart, totalItems, items, clearCart  } = useCart();
-  const [showNewAddress, setShowNewAddress] = useState(false);
+  const { addToCart, totalItems, items, clearCart } = useCart();
+
   const [cartError, setCartError] = useState("");
   const [products, setProducts] = useState<Product[]>([]);
   const [productSort, setProductSort] = useState("default");
-const [onlyAvailable, setOnlyAvailable] = useState(false);
+  const [onlyAvailable, setOnlyAvailable] = useState(false);
   const [loading, setLoading] = useState(true);
   const [businessName, setBusinessName] = useState("");
   const [businessTypeName, setBusinessTypeName] = useState("");
-
   const [supportsSubscriptions, setSupportsSubscriptions] = useState(false);
   const [productSearch, setProductSearch] = useState("");
-  const [savedAddresses, setSavedAddresses] = useState<
-    UserAddress[]
-  >([]);
-  const [addressesLoading, setAddressesLoading] =
-    useState(false);
 
-  // Subscription
-  const [isSubscriptionOpen, setIsSubscriptionOpen] =
-    useState(false);
-    const aiAssistantMode =
-  [
-    "Grocery",
-    "Supermarket",
-    "Bakery",
-    "Restaurant",
-    "Butcher",
-    "FishMarket",
-    "FruitAndVegetable",
-    "Cafe",
-    "SweetsAndDesserts",
-  ].includes(businessTypeName)
-    ? "nutrition"
-    : "shopping";
-console.log("AI ASSISTANT MODE:", {
-  businessTypeName,
-  aiAssistantMode,
-});
-console.log("CURRENT BUSINESS TYPE:", businessTypeName);
-  const [subscriptionStep, setSubscriptionStep] = useState<
-    "products" | "address" | "payment"
-  >("products");
-
-  const [subscriptionSuccess, setSubscriptionSuccess] =
-    useState<CreateSubscriptionResponse | null>(null);
-
-  const [
-    selectedSubscriptionProducts,
-    setSelectedSubscriptionProducts,
-  ] = useState<Record<string, number>>({});
-
+  // Subscription flow
+  const [isSubscriptionOpen, setIsSubscriptionOpen] = useState(false);
+  const [subscriptionStep, setSubscriptionStep] = useState<"products" | "address" | "payment">("products");
+  const [subscriptionSuccess, setSubscriptionSuccess] = useState<CreateSubscriptionResponse | null>(null);
+  const [selectedSubscriptionProducts, setSelectedSubscriptionProducts] = useState<Record<string, number>>({});
   const [deliveryDay, setDeliveryDay] = useState(1);
+  const [firstDeliveryDate, setFirstDeliveryDate] = useState("");
+  const [subscriptionLoading, setSubscriptionLoading] = useState(false);
+  const [showSubscriptionInfo, setShowSubscriptionInfo] = useState(false);
 
-  const [firstDeliveryDate, setFirstDeliveryDate] =
-    useState("");
+  // Quick view
+  const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
+  const [quickViewVariantId, setQuickViewVariantId] = useState("");
+  const [quickViewQuantity, setQuickViewQuantity] = useState(1);
+  const [selectedVariantIds, setSelectedVariantIds] = useState<Record<string, string>>({});
 
-  const [subscriptionLoading, setSubscriptionLoading] =
-    useState(false);
+  // Addresses
+  const [savedAddresses, setSavedAddresses] = useState<UserAddress[]>([]);
+  const [addressesLoading, setAddressesLoading] = useState(false);
+  const [showNewAddress, setShowNewAddress] = useState(false);
+  const [addressForm, setAddressForm] = useState<SubscriptionAddressForm>(EMPTY_ADDRESS);
+  const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
 
-  const [showSubscriptionInfo, setShowSubscriptionInfo] =
-    useState(false);
-const [quickViewVariantId, setQuickViewVariantId] = useState("");
-const [quickViewQuantity, setQuickViewQuantity] = useState(1);
-const [selectedVariantIds, setSelectedVariantIds] = useState<
-  Record<string, string>
->({});
+  const aiAssistantMode = aiAssistantModeForBusinessType(businessTypeName);
 
-  // Customer / address
-  const [fullName, setFullName] = useState("");
-  const [phoneNumber, setPhoneNumber] = useState("");
-  const [addressLine, setAddressLine] = useState("");
-  const [city, setCity] = useState("");
-  const [district, setDistrict] = useState("");
-  const [postalCode, setPostalCode] = useState("");
-  const [neighborhood, setNeighborhood] = useState("");
-  const [street, setStreet] = useState("");
-  const [buildingNumber, setBuildingNumber] =
-    useState("");
-  const [apartmentNumber, setApartmentNumber] =
-    useState("");
+  // Pre-fill from the selected saved address
+  useEffect(() => {
+    if (savedAddresses.length === 0) return;
 
-  const [addressTitle, setAddressTitle] = useState("");
- const [selectedAddressId, setSelectedAddressId] =
-  useState<string | null>(null);
+    const savedAddressId = localStorage.getItem("pazora_selected_address_id");
+    const address =
+      savedAddresses.find((item) => item.id === savedAddressId) ??
+      savedAddresses.find((item) => item.isDefault) ??
+      savedAddresses[0];
 
-const [latitude, setLatitude] = useState<number | null>(null);
-const [longitude, setLongitude] = useState<number | null>(null);
+    if (!address) return;
+    selectSavedAddress(address);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [savedAddresses]);
 
-const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
-useEffect(() => {
-  if (savedAddresses.length === 0) return;
+  useEffect(() => {
+    async function loadBusiness() {
+      if (!businessId) return;
+      try {
+        const business = await getBusinessById(businessId);
+        setBusinessName(business.name);
+        setBusinessTypeName(business.typeName);
+        setSupportsSubscriptions(business.supportsSubscriptions);
+      } catch (error) {
+        console.error("Load business error:", error);
+      }
+    }
 
-  const savedAddressId = localStorage.getItem(
-    "pazora_selected_address_id"
-  );
+    async function loadProducts() {
+      if (!businessId) return;
+      try {
+        const response = await getProducts(businessId);
+        setProducts(response.items);
+      } catch (error) {
+        console.error("Load products error:", error);
+      } finally {
+        setLoading(false);
+      }
+    }
 
-  const address =
-    savedAddresses.find(
-      (item) => item.id === savedAddressId
-    ) ??
-    savedAddresses.find((item) => item.isDefault) ??
-    savedAddresses[0];
+    async function loadAddresses() {
+      try {
+        setAddressesLoading(true);
+        const addresses = await getUserAddresses();
+        setSavedAddresses(addresses);
+        const defaultAddress = addresses.find((address) => address.isDefault);
+        if (defaultAddress) selectSavedAddress(defaultAddress);
+      } catch (error) {
+        console.error("Load addresses error:", error);
+      } finally {
+        setAddressesLoading(false);
+      }
+    }
 
-  if (!address) return;
+    loadBusiness();
+    loadProducts();
+    loadAddresses();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [businessId]);
 
-  setSelectedAddressId(address.id);
-  setAddressTitle(address.title);
-  setFullName(address.fullName);
-  setPhoneNumber(address.phoneNumber);
-  setAddressLine(address.addressLine);
-  setCity(address.city);
-  setDistrict(address.district);
-  setPostalCode(address.postalCode);
-  setNeighborhood(address.neighborhood);
-  setStreet(address.street);
-  setBuildingNumber(address.buildingNumber);
-  setApartmentNumber(address.apartmentNumber);
-  setLatitude(address.latitude);
-  setLongitude(address.longitude);
-}, [savedAddresses]);
-
-  const deliveryDays = [
-    "Pazar",
-    "Pazartesi",
-    "Salı",
-    "Çarşamba",
-    "Perşembe",
-    "Cuma",
-    "Cumartesi",
-  ];
-
-  function formatPrice(price: number) {
-    return price.toLocaleString("tr-TR", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
+  function selectSavedAddress(address: UserAddress) {
+    setSelectedAddressId(address.id);
+    setAddressForm({
+      addressTitle: address.title ?? "",
+      fullName: address.fullName ?? "",
+      phoneNumber: address.phoneNumber ?? "",
+      addressLine: address.addressLine ?? "",
+      city: address.city ?? "",
+      district: address.district ?? "",
+      postalCode: address.postalCode ?? "",
+      neighborhood: address.neighborhood ?? "",
+      street: address.street ?? "",
+      buildingNumber: address.buildingNumber ?? "",
+      apartmentNumber: address.apartmentNumber ?? "",
     });
   }
 
+  function setFormField(key: keyof SubscriptionAddressForm, value: string) {
+    setAddressForm((current) => ({ ...current, [key]: value }));
+  }
+
+  const filteredProducts = products
+    .filter((product) => {
+      const searchTerm = productSearch.trim().toLocaleLowerCase("tr");
+      const matchesSearch =
+        searchTerm === "" || product.name.toLocaleLowerCase("tr").includes(searchTerm);
+
+      const activeVariants = (product.variants ?? []).filter((variant) => variant.isActive);
+      const selectedVariantId = selectedVariantIds[product.id];
+      const selectedVariant = activeVariants.find((variant) => variant.id === selectedVariantId);
+
+      const hasStock =
+        activeVariants.length > 0
+          ? selectedVariant
+            ? selectedVariant.stockQuantity > 0
+            : activeVariants.some((variant) => variant.stockQuantity > 0)
+          : product.stockQuantity > 0;
+
+      return matchesSearch && (!onlyAvailable || hasStock);
+    })
+    .sort((a, b) => {
+      const getEffectivePrice = (product: Product) => {
+        const activeVariants = (product.variants ?? []).filter((variant) => variant.isActive);
+        const selectedVariant =
+          activeVariants.find((variant) => variant.id === selectedVariantIds[product.id]) ??
+          activeVariants[0];
+        const price = selectedVariant?.price ?? product.price;
+        const promotion = selectedVariant ? selectedVariant.promotion : product.promotion;
+        return promotion?.discountedPrice ?? price;
+      };
+
+      switch (productSort) {
+        case "price-low":
+          return getEffectivePrice(a) - getEffectivePrice(b);
+        case "price-high":
+          return getEffectivePrice(b) - getEffectivePrice(a);
+        case "name":
+          return a.name.localeCompare(b.name, "tr");
+        default:
+          return 0;
+      }
+    });
+
+  if (loading) {
+    return <LoadingState label="Ürünler yükleniyor..." />;
+  }
+
+  const availableProducts = products.filter((product) => product.stockQuantity > 0);
+
+  const selectedSubscriptionCount = Object.values(selectedSubscriptionProducts).reduce(
+    (total, quantity) => total + quantity,
+    0,
+  );
+
+  const selectedSubscriptionTotal = Object.entries(selectedSubscriptionProducts).reduce(
+    (total, [productId, quantity]) => {
+      const product = products.find((item) => item.id === productId);
+      return product ? total + product.price * quantity : total;
+    },
+    0,
+  );
+
+  async function handleAddToCart(
+    product: Product,
+    variantId?: string | null,
+    quantity: number = 1,
+  ) {
+    try {
+      const hasOtherBusiness = items.some((item) => item.businessId !== product.businessId);
+      setCartError("");
+
+      if (hasOtherBusiness) {
+        setCartError(
+          "Sepetinizde başka bir mağazaya ait ürünler var. Farklı bir mağazadan ürün eklemek için önce sepetinizi temizleyin.",
+        );
+        return false;
+      }
+
+      const selectedVariant = (product.variants ?? []).find(
+        (variant) => variant.id === variantId && variant.isActive,
+      );
+      const availableStock = selectedVariant?.stockQuantity ?? product.stockQuantity;
+
+      if (quantity < 1 || quantity > availableStock) {
+        setCartError("Seçilen miktar mevcut stok miktarını aşıyor.");
+        return false;
+      }
+
+      await addProductToCart(product.id, quantity, selectedVariant?.id ?? null);
+      const cart = await getCart();
+
+      console.debug(
+        "Cart synced:",
+        cart.items.map((item) => ({ productId: item.productId, quantity: item.quantity })),
+      );
+
+      addToCart({
+        productId: product.id,
+        variantId: selectedVariant?.id ?? null,
+        businessId: product.businessId,
+        name: selectedVariant ? `${product.name} - ${selectedVariant.name}` : product.name,
+        price: selectedVariant?.price ?? product.price,
+        imageUrl: product.imageUrl,
+        quantity,
+        stockQuantity: availableStock,
+      });
+
+      return true;
+    } catch (error) {
+      console.error("Add to cart error:", error);
+      setCartError("Ürün sepete eklenirken bir hata oluştu.");
+      return false;
+    }
+  }
+
+  // Subscription handlers
   function getSubscriptionQuantity(productId: string) {
     return selectedSubscriptionProducts[productId] ?? 0;
   }
 
-  function updateSubscriptionProduct(
-    product: Product,
-    quantity: number
-  ) {
+  function updateSubscriptionProduct(product: Product, quantity: number) {
     if (quantity <= 0) {
       setSelectedSubscriptionProducts((current) => {
         const next = { ...current };
         delete next[product.id];
         return next;
       });
-
       return;
     }
 
-    const safeQuantity = Math.min(
-      quantity,
-      product.stockQuantity
-    );
-
     setSelectedSubscriptionProducts((current) => ({
       ...current,
-      [product.id]: safeQuantity,
+      [product.id]: Math.min(quantity, product.stockQuantity),
     }));
   }
 
@@ -218,84 +339,42 @@ useEffect(() => {
 
   function closeSubscription() {
     if (subscriptionLoading) return;
-
     setIsSubscriptionOpen(false);
     setShowSubscriptionInfo(false);
     setSubscriptionSuccess(null);
     setSubscriptionStep("products");
   }
 
-  function selectSavedAddress(address: UserAddress) {
-    setSelectedAddressId(address.id);
+  function validateAddress(): boolean {
+    if (!selectedAddressId && !showNewAddress) {
+      alert("Lütfen bir teslimat adresi seçin.");
+      return false;
+    }
 
-    setFullName(address.fullName ?? "");
-    setPhoneNumber(address.phoneNumber ?? "");
-    setAddressLine(address.addressLine ?? "");
-    setCity(address.city ?? "");
-    setDistrict(address.district ?? "");
-    setPostalCode(address.postalCode ?? "");
-    setNeighborhood(address.neighborhood ?? "");
-    setStreet(address.street ?? "");
-    setBuildingNumber(address.buildingNumber ?? "");
-    setApartmentNumber(address.apartmentNumber ?? "");
+    const { fullName, phoneNumber, addressLine, city, district, postalCode, neighborhood, street, buildingNumber, apartmentNumber } = addressForm;
+    if (
+      !fullName.trim() ||
+      !phoneNumber.trim() ||
+      !addressLine.trim() ||
+      !city.trim() ||
+      !district.trim() ||
+      !postalCode.trim() ||
+      !neighborhood.trim() ||
+      !street.trim() ||
+      !buildingNumber.trim() ||
+      !apartmentNumber.trim()
+    ) {
+      alert("Lütfen teslimat bilgilerini kontrol edin.");
+      return false;
+    }
 
-    setLatitude(address.latitude ?? null);
-    setLongitude(address.longitude ?? null);
+    return true;
   }
 
-  function clearSelectedAddress() {
-    setSelectedAddressId("");
-
-    setFullName("");
-    setPhoneNumber("");
-    setAddressLine("");
-    setCity("");
-    setDistrict("");
-    setPostalCode("");
-    setNeighborhood("");
-    setStreet("");
-    setBuildingNumber("");
-    setApartmentNumber("");
-
-    setLatitude(null);
-    setLongitude(null);
-  }
-
- function validateAddress() {
-  // Kayıtlı adres seçilmediyse ve yeni adres formu açık değilse
-  if (!selectedAddressId && !showNewAddress) {
-    alert("Lütfen bir teslimat adresi seçin.");
-    return false;
-  }
-
-  // Yeni adres veya seçilen adres bilgilerini kontrol et
-  if (
-    !fullName.trim() ||
-    !phoneNumber.trim() ||
-    !addressLine.trim() ||
-    !city.trim() ||
-    !district.trim() ||
-    !postalCode.trim() ||
-    !neighborhood.trim() ||
-    !street.trim() ||
-    !buildingNumber.trim() ||
-    !apartmentNumber.trim()
-  ) {
-    alert("Lütfen teslimat bilgilerini kontrol edin.");
-    return false;
-  }
-
-  return true;
-}
   async function handleSubscriptionContinue() {
-    const items = Object.entries(
-      selectedSubscriptionProducts
-    ).map(([productId, quantity]) => ({
-      productId,
-      quantity,
-    }));
+    const entries = Object.entries(selectedSubscriptionProducts);
 
-    if (items.length === 0) {
+    if (entries.length === 0) {
       alert("Lütfen en az bir ürün seçin.");
       return;
     }
@@ -311,10 +390,7 @@ useEffect(() => {
     }
 
     if (subscriptionStep === "address") {
-      if (!validateAddress()) {
-        return;
-      }
-
+      if (!validateAddress()) return;
       await handleCreateSubscription();
     }
   }
@@ -325,9 +401,7 @@ useEffect(() => {
       return;
     }
 
-    const items = Object.entries(
-      selectedSubscriptionProducts
-    ).map(([productId, quantity]) => ({
+    const items = Object.entries(selectedSubscriptionProducts).map(([productId, quantity]) => ({
       productId,
       quantity,
     }));
@@ -342,901 +416,538 @@ useEffect(() => {
       return;
     }
 
-    if (!validateAddress()) {
-      return;
-    }
+    if (!validateAddress()) return;
 
     const request: CreateSubscriptionRequest = {
       businessId,
       deliveryDay,
       firstDeliveryDate,
-      fullName,
-      phoneNumber,
-      addressLine,
-      city,
-      district,
-      postalCode,
-      neighborhood,
-      street,
-      buildingNumber,
-      apartmentNumber,
-      latitude,
-      longitude,
+      fullName: addressForm.fullName,
+      phoneNumber: addressForm.phoneNumber,
+      addressLine: addressForm.addressLine,
+      city: addressForm.city,
+      district: addressForm.district,
+      postalCode: addressForm.postalCode,
+      neighborhood: addressForm.neighborhood,
+      street: addressForm.street,
+      buildingNumber: addressForm.buildingNumber,
+      apartmentNumber: addressForm.apartmentNumber,
+      latitude: null,
+      longitude: null,
       items,
     };
 
     try {
       setSubscriptionLoading(true);
+      const response = await createSubscription(request);
 
-      const response =
-        await createSubscription(request);
-
-      const addressAlreadySaved =
-        savedAddresses.some(
-          (address) =>
-            address.fullName === fullName &&
-            address.phoneNumber === phoneNumber &&
-            address.addressLine === addressLine &&
-            address.city === city &&
-            address.district === district &&
-            address.buildingNumber ===
-              buildingNumber &&
-            address.apartmentNumber ===
-              apartmentNumber
-        );
+      const addressAlreadySaved = savedAddresses.some(
+        (address) =>
+          address.fullName === addressForm.fullName &&
+          address.phoneNumber === addressForm.phoneNumber &&
+          address.addressLine === addressForm.addressLine,
+      );
 
       if (!addressAlreadySaved) {
         try {
-  const newAddress = {
-    title: addressTitle,
-    fullName,
-    phoneNumber,
-    addressLine,
-    city,
-    district,
-    postalCode,
-    neighborhood,
-    street,
-    buildingNumber,
-    apartmentNumber,
-    latitude,
-    longitude,
-    isDefault: savedAddresses.length === 0,
-  };
-
-  await createUserAddress(newAddress);
-
-  setSavedAddresses((current) => [
-    ...current,
-    {
-      ...newAddress,
-      id: crypto.randomUUID(),
-    },
-  ]);
-} catch (addressError) {
-  console.error("Save address error:", addressError);
-}
+          await createUserAddress({
+            title: addressForm.addressTitle || "Ev",
+            fullName: addressForm.fullName,
+            phoneNumber: addressForm.phoneNumber,
+            addressLine: addressForm.addressLine,
+            city: addressForm.city,
+            district: addressForm.district,
+            postalCode: addressForm.postalCode,
+            neighborhood: addressForm.neighborhood,
+            street: addressForm.street,
+            buildingNumber: addressForm.buildingNumber,
+            apartmentNumber: addressForm.apartmentNumber,
+            latitude: null,
+            longitude: null,
+            isDefault: savedAddresses.length === 0,
+          });
+        } catch (addressError) {
+          console.error("Save address error:", addressError);
+        }
       }
 
-      sessionStorage.setItem(
-        "subscriptionId",
-        response.id
-      );
-
+      sessionStorage.setItem("subscriptionId", response.id);
       setSubscriptionSuccess(response);
       setSubscriptionStep("payment");
-
       navigate("/subscription/checkout");
     } catch (error) {
-      console.error(
-        "Create subscription error:",
-        error
-      );
-
-      alert(
-        "Abonelik oluşturulurken bir hata oluştu."
-      );
+      console.error("Create subscription error:", error);
+      alert("Abonelik oluşturulurken bir hata oluştu.");
     } finally {
       setSubscriptionLoading(false);
     }
   }
 
-  function handleBackStep() {
-    if (subscriptionStep === "address") {
-      setSubscriptionStep("products");
+  async function handleSaveSubscriptionAddress() {
+    const { addressTitle, fullName, phoneNumber, addressLine, city, district, postalCode, neighborhood, street, buildingNumber, apartmentNumber } = addressForm;
+
+    if (!addressTitle.trim() || !fullName.trim() || !phoneNumber.trim() || !addressLine.trim() || !city.trim() || !district.trim()) {
+      alert("Lütfen zorunlu adres alanlarını doldurun.");
       return;
     }
 
-    if (subscriptionStep === "payment") {
-      setSubscriptionStep("address");
+    try {
+      await createUserAddress({
+        title: addressTitle,
+        fullName,
+        phoneNumber,
+        addressLine,
+        city,
+        district,
+        postalCode,
+        neighborhood,
+        street,
+        buildingNumber,
+        apartmentNumber,
+        latitude: null,
+        longitude: null,
+        isDefault: savedAddresses.length === 0,
+      });
+
+      const addresses = await getUserAddresses();
+      setSavedAddresses(addresses);
+
+      const savedAddress =
+        addresses.find(
+          (address) =>
+            address.title === addressTitle &&
+            address.fullName === fullName &&
+            address.addressLine === addressLine,
+        ) ?? addresses[addresses.length - 1];
+
+      if (savedAddress) selectSavedAddress(savedAddress);
+      setShowNewAddress(false);
+    } catch (error) {
+      console.error("Save address error:", error);
+      alert("Adres kaydedilemedi. Lütfen tekrar deneyin.");
     }
   }
 
-  useEffect(() => {
-    async function loadBusiness() {
-      if (!businessId) return;
-
-      try {
-       const business = await getBusinessById(businessId);
-
-console.log("BUSINESS API RESPONSE:", business);
-
-setBusinessName(business.name);
-setBusinessTypeName(business.typeName);
-setSupportsSubscriptions(business.supportsSubscriptions);
-      } catch (error) {
-        console.error(
-          "Load business error:",
-          error
-        );
-      }
-    }
-
-    async function loadProducts() {
-      if (!businessId) return;
-
-      try {
-        const response =
-          await getProducts(businessId);
-
-        console.log(
-  "PRODUCTS API RESPONSE:",
-  JSON.stringify(response, null, 2)
-);
-console.table(
-  response.items.map((product) => ({
-    id: product.id,
-    name: product.name,
-    stockQuantity: product.stockQuantity,
-    status: product.status,
-  }))
-);
-
-setProducts(response.items);
-      } catch (error) {
-        console.error(
-          "Load products error:",
-          error
-        );
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    async function loadAddresses() {
-      try {
-        setAddressesLoading(true);
-
-        const addresses =
-          await getUserAddresses();
-
-        setSavedAddresses(addresses);
-
-        const defaultAddress =
-          addresses.find(
-            (address) => address.isDefault
-          );
-
-        if (defaultAddress) {
-          selectSavedAddress(defaultAddress);
-        }
-      } catch (error) {
-        console.error(
-          "Load addresses error:",
-          error
-        );
-      } finally {
-        setAddressesLoading(false);
-      }
-    }
-
-    loadBusiness();
-    loadProducts();
-    loadAddresses();
-  }, [businessId]);
-
-
-const filteredProducts = products
-  .filter((product) => {
-    const searchTerm = productSearch.trim().toLocaleLowerCase("tr");
-
-    const matchesSearch =
-      searchTerm === "" ||
-      product.name.toLocaleLowerCase("tr").includes(searchTerm);
-
-    const activeVariants = (product.variants ?? []).filter(
-      (variant) => variant.isActive
-    );
-
-    const selectedVariantId = selectedVariantIds[product.id];
-
-    const selectedVariant = activeVariants.find(
-      (variant) => variant.id === selectedVariantId
-    );
-
-    const hasStock =
-      activeVariants.length > 0
-        ? selectedVariant
-          ? selectedVariant.stockQuantity > 0
-          : activeVariants.some((variant) => variant.stockQuantity > 0)
-        : product.stockQuantity > 0;
-
-    return matchesSearch && (!onlyAvailable || hasStock);
-  })
-  .sort((a, b) => {
-  const getEffectivePrice = (product: Product) => {
-    const activeVariants = (product.variants ?? []).filter(
-      (variant) => variant.isActive
-    );
-
-    const selectedVariant = activeVariants.find(
-      (variant) =>
-        variant.id === selectedVariantIds[product.id]
-    ) ?? activeVariants[0];
-
-    const price = selectedVariant?.price ?? product.price;
-
-    const promotion = selectedVariant
-      ? selectedVariant.promotion
-      : product.promotion;
-
-    return promotion?.discountedPrice ?? price;
-  };
-
-  const priceA = getEffectivePrice(a);
-  const priceB = getEffectivePrice(b);
-
-    switch (productSort) {
-      case "price-low":
-        return priceA - priceB;
-
-      case "price-high":
-        return priceB - priceA;
-
-      case "name":
-        return a.name.localeCompare(b.name, "tr");
-
-      default:
-        return 0;
-    }
-  });
-
-  if (loading) {
-    return (
-      <div className="flex min-h-75 items-center justify-center">
-        <div className="text-center">
-          <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-gray-200 border-t-green-600" />
-
-          <p className="mt-3 text-sm text-gray-500">
-            Ürünler yükleniyor...
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  const availableProducts = products.filter(
-    (product) => product.stockQuantity > 0
+  // Quick view derived values
+  const quickViewVariants = (quickViewProduct?.variants ?? []).filter(
+    (variant: ProductVariant) => variant.isActive,
   );
+  const quickViewSelectedVariant =
+    quickViewVariants.find((variant) => variant.id === quickViewVariantId) ?? quickViewVariants[0];
+  const quickViewPrice = quickViewSelectedVariant ? quickViewSelectedVariant.price : quickViewProduct?.price ?? 0;
+  const quickViewPromotion = quickViewSelectedVariant
+    ? quickViewSelectedVariant.promotion
+    : quickViewProduct?.promotion;
+  const quickViewStock = quickViewSelectedVariant
+    ? quickViewSelectedVariant.stockQuantity
+    : quickViewProduct?.stockQuantity ?? 0;
+  const quickViewDisplayPrice = quickViewPromotion?.discountedPrice ?? quickViewPrice;
+  const quickViewIsOutOfStock = quickViewStock <= 0;
 
-  const selectedSubscriptionCount =
-    Object.values(
-      selectedSubscriptionProducts
-    ).reduce(
-      (total, quantity) => total + quantity,
-      0
-    );
-
-  const selectedSubscriptionTotal =
-    Object.entries(
-      selectedSubscriptionProducts
-    ).reduce((total, [productId, quantity]) => {
-      const product = products.find(
-        (item) => item.id === productId
-      );
-
-      if (!product) return total;
-
-      return (
-        total +
-        product.price * quantity
-      );
-    }, 0);
-
-async function handleAddToCart(
-  product: Product,
-  variantId?: string | null,
-  quantity: number = 1
-) {
-  try {
-    const hasOtherBusiness = items.some(
-      (item) => item.businessId !== product.businessId
-    );
-
-    setCartError("");
-
-    if (hasOtherBusiness) {
-      setCartError(
-        "Sepetinizde başka bir mağazaya ait ürünler var. Farklı bir mağazadan ürün eklemek için önce sepetinizi temizleyin."
-      );
-      return false;
-    }
-
-    const selectedVariant = (product.variants ?? []).find(
-      (variant) => variant.id === variantId && variant.isActive
-    );
-
-    const availableStock =
-      selectedVariant?.stockQuantity ?? product.stockQuantity;
-
-    if (quantity < 1 || quantity > availableStock) {
-      setCartError("Seçilen miktar mevcut stok miktarını aşıyor.");
-      return false;
-    }
-
-    await addProductToCart(product.id, quantity, selectedVariant?.id ?? null);
-
-    const cart = await getCart();
-
-    console.table(
-      cart.items.map((item) => ({
-        productId: item.productId,
-        quantity: item.quantity,
-      }))
-    );
-
-    addToCart({
-      productId: product.id,
-      variantId: selectedVariant?.id ?? null,
-      businessId: product.businessId,
-      name: selectedVariant
-        ? `${product.name} - ${selectedVariant.name}`
-        : product.name,
-      price: selectedVariant?.price ?? product.price,
-      imageUrl: product.imageUrl,
-      quantity,
-      stockQuantity: availableStock,
-    });
-
-    return true;
-  } catch (error) {
-    console.error("ADD TO CART ERROR:", error);
-    setCartError("Ürün sepete eklenirken bir hata oluştu.");
-    return false;
-  }
-}
-const quickViewVariants = (quickViewProduct?.variants ?? []).filter(
-  (variant) => variant.isActive
-);
-
-const quickViewSelectedVariant =
-  quickViewVariants.find(
-    (variant) => variant.id === quickViewVariantId
-  ) ?? quickViewVariants[0];
-
-const quickViewPrice = quickViewSelectedVariant
-  ? quickViewSelectedVariant.price
-  : quickViewProduct?.price ?? 0;
-
-const quickViewPromotion = quickViewSelectedVariant
-  ? quickViewSelectedVariant.promotion
-  : quickViewProduct?.promotion;
-
-const quickViewStock = quickViewSelectedVariant
-  ? quickViewSelectedVariant.stockQuantity
-  : quickViewProduct?.stockQuantity ?? 0;
-
-const quickViewDisplayPrice =
-  quickViewPromotion?.discountedPrice ?? quickViewPrice;
-
-const quickViewIsOutOfStock = quickViewStock <= 0;
+  const subscriptionSteps = [
+    { key: "products" as const, label: "Ürünler" },
+    { key: "address" as const, label: "Teslimat" },
+    { key: "payment" as const, label: "Ödeme" },
+  ];
 
   return (
-  <div className="min-h-full bg-gray-50">
     <div className="space-y-6">
-
       {/* Breadcrumb */}
-      <div className="flex items-center gap-2 text-sm text-gray-500">
+      <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-[13px] text-ink-muted">
         <button
           type="button"
           onClick={() => navigate("/customer/businesses")}
-          className="transition cursor-pointer hover:text-green-600"
+          className="transition-colors hover:text-pine-700"
         >
           Mağazalar
         </button>
+        <ChevronRight size={14} />
+        <span className="font-medium text-ink">{businessName || "Mağaza"}</span>
+      </nav>
 
-        <ChevronRight size={15} />
-
-        <span className="font-medium text-gray-900">
-          {businessName || "Mağaza"}
-        </span>
-      </div>
-
-    {/* Cart Error Message */}
-{cartError && (
-  <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 shadow-sm">
-    <AlertCircle
-      size={20}
-      className="mt-0.5 shrink-0 text-amber-600"
-    />
-
-    <div className="flex-1">
-      <p className="font-semibold">Sepetinizde farklı bir mağaza var</p>
-      <p className="mt-1 text-amber-700">{cartError}</p>
-      <button
-  type="button"
-  onClick={async () => {
-    try {
-      await clearCart();
-      setCartError("");
-    } catch (error) {
-      console.error("CLEAR CART ERROR:", error);
-    }
-  }}
-  className="mt-3 inline-flex items-center rounded-lg bg-amber-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-amber-700"
->
-  Sepeti Temizle
-</button>
-
-    </div>
-
-    <button
-      type="button"
-      onClick={() => setCartError("")}
-      className="text-amber-600 transition hover:text-amber-900"
-      aria-label="Mesajı kapat"
-    >
-      <X size={18} />
-    </button>
-  </div>
-)}
-    
-{/* Store Intro */}
-<section className="relative overflow-hidden border border-gray-100 bg-white px-6 py-7 shadow-sm sm:px-8 sm:py-9">
-  {/* Decorative accents */}
-  <div className="pointer-events-none absolute -right-12 -top-20 h-64 w-64 rounded-full bg-green-50" />
-  <div className="pointer-events-none absolute -right-4 bottom-0 h-32 w-32 rounded-full bg-orange-50/70 blur-2xl" />
-
-  <div className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
-    {/* Store information */}
-    <div className="flex min-w-0 items-center gap-4">
-      <div className="flex h-14 w-14 shrink-0 items-center justify-center border border-green-100 bg-green-50 text-green-700">
-        <Store size={27} strokeWidth={1.6} />
-      </div>
-
-      <div className="min-w-0">
-        <div className="mb-2 flex flex-wrap items-center gap-3">
-          <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-green-700">
-            <span className="h-2 w-2 rounded-full bg-orange-500" />
-            Aktif Mağaza
-          </span>
-
-          <span className="text-xs font-medium text-gray-400">
-            {products.length} ürün
-          </span>
-        </div>
-
-        <h1 className="truncate text-2xl font-extrabold tracking-tight text-gray-950 sm:text-3xl">
-          {businessName || "Mağaza"}
-        </h1>
-
-        <p className="mt-2 max-w-xl text-sm leading-6 text-gray-500 sm:text-base">
-          İhtiyacınız olan ürünleri keşfedin, kolayca sepetinize ekleyin
-          ve alışverişin keyfini çıkarın.
-        </p>
-      </div>
-    </div>
-
-    {/* Subscription action */}
-    {supportsSubscriptions && (
-      <button
-        type="button"
-        onClick={openSubscription}
-        className="inline-flex shrink-0 items-center justify-center gap-2 border border-green-700 bg-green-700 px-5 py-3 text-sm font-bold text-white shadow-sm transition duration-200 hover:border-green-800 hover:bg-green-800"
-      >
-        <Plus size={18} />
-        Yeni Abonelik
-      </button>
-    )}
-  </div>
-</section>
-
-
-     
-{/* Product Toolbar */}
-<section className="sticky top-18.25 z-30 border border-gray-200 bg-white px-4 py-4 shadow-sm sm:px-5">
-  <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-    <div>
-      <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700">
-        <ShoppingBag size={15} />
-        PAZORA
-        <span className="text-gray-300">/</span>
-        <span className="text-gray-500">Mağaza Ürünleri</span>
-      </div>
-
-      <h2 className="mt-2 text-xl font-bold tracking-tight text-gray-900">
-        Ürünler
-      </h2>
-
-      <p className="mt-1 text-sm text-gray-500">
-        Mağazadaki ürünleri keşfedin.
-      </p>
-    </div>
-
-    <div className="flex w-full gap-3 lg:w-auto">
-      <div className="relative min-w-0 flex-1 lg:w-96">
-        <ShoppingBag
-          size={17}
-          className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
-        />
-
-        <input
-          type="text"
-          value={productSearch}
-          onChange={(event) => setProductSearch(event.target.value)}
-          placeholder="Mağazada ürün ara..."
-          className="h-12 w-full border border-gray-200 bg-gray-50 pl-11 pr-4 text-sm text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-600/10"
-        />
-      </div>
-
-      <button
-        type="button"
-        onClick={() => navigate("/customer/cart")}
-        className="relative flex h-12 shrink-0 items-center gap-2 bg-[#176B4D] px-4 text-sm font-semibold text-white transition hover:bg-[#12563E]"
-      >
-        <ShoppingBag size={18} />
-        <span className="hidden sm:inline">Sepetim</span>
-
-        {totalItems > 0 && (
-          <span className="flex min-w-5 items-center justify-center bg-white px-1.5 py-0.5 text-[10px] font-bold text-[#176B4D]">
-            {totalItems}
-          </span>
-        )}
-      </button>
-    </div>
-  </div>
-  {/* Sorting & Stock Filters */}
-<div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-4">
-  <div className="flex items-center gap-2">
-    <span className="text-xs font-semibold text-gray-500">
-      Sırala:
-    </span>
-
-    <select
-      value={productSort}
-      onChange={(event) => setProductSort(event.target.value)}
-      className="h-10 border border-gray-200 bg-white px-3 text-xs font-medium text-gray-700 outline-none focus:border-emerald-600"
-    >
-      <option value="default">Varsayılan</option>
-      <option value="price-low">En Düşük Fiyat</option>
-      <option value="price-high">En Yüksek Fiyat</option>
-      <option value="name">Ürün Adı</option>
-    </select>
-  </div>
-
-  <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-gray-600">
-    <input
-      type="checkbox"
-      checked={onlyAvailable}
-      onChange={(event) => setOnlyAvailable(event.target.checked)}
-      className="h-4 w-4 accent-[#176B4D]"
-    />
-    Sadece Stoktakiler
-  </label>
-</div>
-</section>
-
-{/* Results */}
-<div className="flex items-end justify-between gap-4">
-  <div>
-    <h3 className="text-lg font-bold text-gray-900">
-      {productSearch.trim() ? "Arama Sonuçları" : "Tüm Ürünler"}
-    </h3>
-
-    <p className="mt-1 text-sm text-gray-500">
-      {filteredProducts.length} ürün listeleniyor
-    </p>
-  </div>
-</div>
-
-{/* Products */}
-{filteredProducts.length === 0 ? (
-  <div className="border border-gray-200 bg-white px-6 py-16 text-center">
-    <div className="mx-auto flex h-16 w-16 items-center justify-center bg-gray-50 text-gray-300">
-      <ShoppingBag size={30} strokeWidth={1.5} />
-    </div>
-
-    <h3 className="mt-5 text-lg font-bold text-gray-900">
-      {products.length === 0
-        ? "Henüz ürün bulunmuyor"
-        : "Ürün bulunamadı"}
-    </h3>
-
-    <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-gray-500">
-      {products.length === 0
-        ? "Bu mağazada şu anda satışa sunulan ürün bulunmuyor."
-        : "Farklı bir arama kelimesi deneyerek tekrar arayabilirsiniz."}
-    </p>
-  </div>
-) : (
-  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-5 2xl:grid-cols-5">
- 
-{filteredProducts.map((product) => {
-  const activeVariants = (product.variants ?? []).filter(
-    (variant) => variant.isActive
-  );
-
-  const selectedVariantId = selectedVariantIds[product.id];
-
-  const selectedVariant =
-    activeVariants.find(
-      (variant) =>
-        variant.id === selectedVariantId &&
-        variant.stockQuantity > 0
-    ) ??
-    activeVariants.find(
-      (variant) => variant.stockQuantity > 0
-    ) ??
-    activeVariants[0];
-
-  const displayPrice = selectedVariant
-    ? selectedVariant.price
-    : product.price;
-
-  const displayPromotion = selectedVariant
-    ? selectedVariant.promotion
-    : product.promotion;
-
-  const isOutOfStock =
-    activeVariants.length > 0
-      ? !activeVariants.some(
-          (variant) => variant.stockQuantity > 0
-        )
-      : product.stockQuantity <= 0;
-
-  const discountPercentage =
-    displayPromotion && displayPromotion.originalPrice > 0
-      ? Math.round(
-          ((displayPromotion.originalPrice -
-            displayPromotion.discountedPrice) /
-            displayPromotion.originalPrice) *
-            100
-        )
-      : 0;
-
-  const openQuickView = () => {
-    setQuickViewProduct(product);
-
-    const availableVariant = activeVariants.find(
-      (variant) => variant.stockQuantity > 0
-    );
-
-    setQuickViewVariantId(
-      availableVariant?.id ?? activeVariants[0]?.id ?? ""
-    );
-
-    setQuickViewQuantity(1);
-  };
-
-  return (
-    <article
-      key={product.id}
-      className="group flex h-full min-w-0 flex-col overflow-hidden border border-[#E8EEE9] bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#B9D7C2] hover:shadow-xl"
-    >
-      {/* Product Image */}
-      <div className="relative aspect-square overflow-hidden bg-linear-to-b from-[#FAFCFA] to-[#F1F6F2]">
-
-        {product.imageUrl ? (
-          <img
-            src={product.imageUrl}
-            alt={product.name}
-            loading="lazy"
-            onClick={openQuickView}
-            className={`h-full w-full cursor-pointer object-contain p-5 transition-transform duration-500 ease-out group-hover:scale-105 ${
-              isOutOfStock ? "opacity-50 grayscale" : ""
-            }`}
-          />
-        ) : (
+      {/* Cart error */}
+      {cartError && (
+        <div className="flex items-start gap-3 rounded-[14px] border border-warn/25 bg-warn-soft px-4 py-3.5 text-sm shadow-soft">
+          <AlertCircle size={19} className="mt-0.5 shrink-0 text-warn" />
+          <div className="flex-1">
+            <p className="font-semibold text-ink">Sepetinizde farklı bir mağaza var</p>
+            <p className="mt-1 text-warn">{cartError}</p>
+            <Button
+              variant="secondary"
+              size="sm"
+              className="mt-3"
+              onClick={async () => {
+                try {
+                  await clearCart();
+                  setCartError("");
+                } catch (error) {
+                  console.error("Clear cart error:", error);
+                }
+              }}
+            >
+              Sepeti Temizle
+            </Button>
+          </div>
           <button
             type="button"
-            onClick={openQuickView}
-            className="flex h-full w-full items-center justify-center text-gray-300"
-            aria-label={`Ürün detayları: ${product.name}`}
+            onClick={() => setCartError("")}
+            aria-label="Mesajı kapat"
+            className="text-warn transition-colors hover:text-ink"
           >
-            <ShoppingBag size={48} strokeWidth={1.2} />
+            <X size={18} />
           </button>
-        )}
-
-        {/* Stock Badge */}
-        <span
-          className={`absolute left-3 top-3 inline-flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-bold shadow-sm ${
-            isOutOfStock
-              ? "bg-gray-900 text-white"
-              : "border border-emerald-100 bg-white/95 text-emerald-700"
-          }`}
-        >
-          <span
-            className={`h-1.5 w-1.5 rounded-full ${
-              isOutOfStock ? "bg-gray-400" : "bg-emerald-500"
-            }`}
-          />
-          {isOutOfStock ? "Tükendi" : "Stokta"}
-        </span>
-
-        {/* Discount Badge */}
-        {displayPromotion && discountPercentage > 0 && (
-          <span className="absolute right-3 top-3 bg-orange-500 px-3 py-1.5 text-[10px] font-extrabold tracking-wide text-white shadow-md">
-            %{discountPercentage} İNDİRİM
-          </span>
-        )}
-
-        {/* Quick View */}
-        <button
-          type="button"
-          onClick={openQuickView}
-          className="absolute bottom-3 right-3 flex h-9 w-9 items-center justify-center border border-white/80 bg-white/95 text-[#176B4D] opacity-100 shadow-md transition-all duration-200 hover:bg-[#176B4D] hover:text-white sm:opacity-0 sm:group-hover:opacity-100"
-          aria-label="Hızlı ürün görüntüle"
-          title="Hızlı Görüntüle"
-        >
-          <Eye size={17} />
-        </button>
-      </div>
-
-      {/* Product Information */}
-      <div className="flex flex-1 flex-col p-4 sm:p-5">
-
-        {/* Product Name */}
-        <h3
-          onClick={openQuickView}
-          className="min-h-11 cursor-pointer text-sm font-bold leading-6 tracking-tight text-[#24372D] transition-colors duration-200 group-hover:text-[#176B4D]"
-        >
-          <span className="line-clamp-2">
-            {product.name}
-          </span>
-        </h3>
-{/* Product Description */}
-<p className="mt-1 min-h-10 line-clamp-2 text-xs leading-5 text-gray-500">
-  {product.description}
-</p>
-        {/* Variants */}
-        <div className="mt-4 min-h-19">
-          {activeVariants.length > 0 ? (
-            <>
-              <label
-                htmlFor={`variant-${product.id}`}
-                className="mb-2 block text-xs font-semibold text-[#52665A]"
-              >
-                Paket / Boyut
-              </label>
-
-              <select
-                id={`variant-${product.id}`}
-                value={selectedVariant?.id ?? ""}
-                onChange={(event) =>
-                  setSelectedVariantIds((prev) => ({
-                    ...prev,
-                    [product.id]: event.target.value,
-                  }))
-                }
-                className="min-h-11 w-full cursor-pointer border border-[#E1EAE3] bg-[#FAFCFA] px-3 text-sm font-medium text-[#24372D] outline-none transition hover:border-emerald-300 focus:border-[#176B4D] focus:ring-2 focus:ring-emerald-100"
-              >
-                {activeVariants.map((variant) => (
-                  <option
-                    key={variant.id}
-                    value={variant.id}
-                    disabled={variant.stockQuantity <= 0}
-                  >
-                    {variant.name}
-                    {variant.stockQuantity <= 0
-                      ? " (Tükendi)"
-                      : ""}
-                  </option>
-                ))}
-              </select>
-            </>
-          ) : (
-            <div className="flex min-h-11 items-center text-xs text-gray-400">
-              Standart Ürün
-            </div>
-          )}
         </div>
+      )}
 
-        {/* Price */}
-        <div className="mt-3 min-h-25 border-t border-[#EEF2EF] pt-3">
-          {displayPromotion ? (
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-medium text-gray-400 line-through">
-                  {formatPrice(displayPromotion.originalPrice)} ₺
+      {/* Store intro */}
+      <section className="relative overflow-hidden rounded-[20px] border border-line bg-paper px-6 py-7 shadow-soft sm:px-8 sm:py-9">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-12 -top-20 h-64 w-64 rounded-full bg-pine-50"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-4 -right-4 h-32 w-32 rounded-full bg-sand-50 blur-2xl"
+        />
+
+        <div className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+          <div className="flex min-w-0 items-center gap-4">
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[16px] border border-pine-100 bg-pine-50 text-pine-700">
+              <Store size={26} strokeWidth={1.6} />
+            </span>
+
+            <div className="min-w-0">
+              <div className="mb-2 flex flex-wrap items-center gap-3">
+                <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-pine-700">
+                  <span className="h-2 w-2 rounded-full bg-pine-500" />
+                  Aktif Mağaza
                 </span>
-
-                <span className="bg-orange-50 px-2 py-0.5 text-[9px] font-bold text-orange-600">
-                  İNDİRİM
+                <span className="text-xs font-medium text-ink-faint tabular-nums">
+                  {products.length} ürün
                 </span>
               </div>
 
-              <p className="mt-1 text-2xl font-extrabold tracking-tight text-[#176B4D]">
-                {formatPrice(displayPromotion.discountedPrice)} ₺
-              </p>
+              <h1 className="truncate text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
+                {businessName || "Mağaza"}
+              </h1>
 
-              <p className="mt-1 line-clamp-1 text-[10px] font-medium text-orange-600">
-                {displayPromotion.promotionName}
+              <p className="mt-2 max-w-xl text-sm leading-6 text-ink-muted">
+                İhtiyacınız olan ürünleri keşfedin, kolayca sepetinize ekleyin ve alışverişin
+                keyfini çıkarın.
               </p>
             </div>
-          ) : (
-            <div>
-              <p className="text-[10px] font-medium text-gray-400">
-                Satış Fiyatı
-              </p>
+          </div>
 
-              <p className="mt-1 text-2xl font-extrabold tracking-tight text-[#173C2B]">
-                {formatPrice(displayPrice)} ₺
-              </p>
-            </div>
+          {supportsSubscriptions && (
+            <Button icon={<Plus size={16} />} onClick={openSubscription} className="shrink-0">
+              Yeni Abonelik
+            </Button>
           )}
         </div>
+      </section>
 
-        {/* Add to Cart */}
-        <div className="mt-auto pt-4">
-          <button
-            type="button"
-            disabled={isOutOfStock}
-            onClick={() =>
-              handleAddToCart(
-                product,
-                selectedVariant?.id ?? null
-              )
-            }
-            className={`flex min-h-12 w-full items-center justify-center gap-2 px-4 text-sm font-bold transition-all duration-200 ${
-              isOutOfStock
-                ? "cursor-not-allowed bg-gray-100 text-gray-400"
-                : "bg-[#176B4D] text-white shadow-sm hover:bg-[#12563E] hover:shadow-md active:scale-[0.98]"
-            }`}
-          >
-            <ShoppingBag size={17} />
-            {isOutOfStock ? "Stokta Yok" : "Sepete Ekle"}
-          </button>
+      {/* Product toolbar */}
+      <section className="sticky top-18.5 z-30 rounded-[16px] border border-line bg-paper/95 px-4 py-4 shadow-soft backdrop-blur-xl sm:px-5">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <div className="flex items-center gap-2 text-xs font-semibold text-pine-700">
+              <ShoppingBag size={14} />
+              PAZORA
+              <span className="text-line-strong">/</span>
+              <span className="font-medium text-ink-muted">Mağaza Ürünleri</span>
+            </div>
+            <h2 className="mt-2 text-xl font-bold tracking-tight text-ink">Ürünler</h2>
+            <p className="mt-1 text-[13px] text-ink-muted">Mağazadaki ürünleri keşfedin.</p>
+          </div>
+
+          <div className="flex w-full gap-3 lg:w-auto">
+            <div className="relative min-w-0 flex-1 lg:w-96">
+              <ShoppingBag
+                size={16}
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-faint"
+              />
+              <input
+                type="search"
+                value={productSearch}
+                onChange={(event) => setProductSearch(event.target.value)}
+                placeholder="Mağazada ürün ara..."
+                aria-label="Ürün ara"
+                className="h-11 w-full rounded-[12px] border border-line bg-mist/70 pl-10 pr-4 text-sm text-ink outline-none transition-colors placeholder:text-ink-faint focus:border-pine-500 focus:bg-paper focus:ring-4 focus:ring-pine-500/10"
+              />
+            </div>
+
+            <Button
+              className="h-11 shrink-0"
+              icon={<ShoppingBag size={16} />}
+              onClick={() => navigate("/customer/cart")}
+            >
+              <span className="hidden sm:inline">Sepetim</span>
+              {totalItems > 0 && (
+                <span className="flex min-w-5 items-center justify-center rounded-full bg-white px-1.5 py-0.5 text-[10px] font-bold text-pine-800 tabular-nums">
+                  {totalItems}
+                </span>
+              )}
+            </Button>
+          </div>
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-semibold text-ink-muted">Sırala:</span>
+            <select
+              value={productSort}
+              onChange={(event) => setProductSort(event.target.value)}
+              aria-label="Sıralama"
+              className="h-9.5 rounded-[10px] border border-line bg-paper px-3 text-xs font-medium text-ink-soft outline-none transition-colors focus:border-pine-500"
+            >
+              <option value="default">Varsayılan</option>
+              <option value="price-low">En Düşük Fiyat</option>
+              <option value="price-high">En Yüksek Fiyat</option>
+              <option value="name">Ürün Adı</option>
+            </select>
+          </div>
+
+          <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-ink-muted">
+            <input
+              type="checkbox"
+              checked={onlyAvailable}
+              onChange={(event) => setOnlyAvailable(event.target.checked)}
+              className="h-4 w-4 accent-pine-700"
+            />
+            Sadece Stoktakiler
+          </label>
+        </div>
+      </section>
+
+      {/* Results */}
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          <h3 className="text-lg font-bold tracking-tight text-ink">
+            {productSearch.trim() ? "Arama Sonuçları" : "Tüm Ürünler"}
+          </h3>
+          <p className="mt-1 text-[13px] text-ink-muted tabular-nums">
+            {filteredProducts.length} ürün listeleniyor
+          </p>
         </div>
       </div>
-    </article>
-  );
-})}
 
-  </div>
-)}
-</div>
+      {/* Products */}
+      {filteredProducts.length === 0 ? (
+        <EmptyState
+          icon={<ShoppingBag size={26} strokeWidth={1.5} />}
+          title={products.length === 0 ? "Henüz ürün bulunmuyor" : "Ürün bulunamadı"}
+          description={
+            products.length === 0
+              ? "Bu mağazada şu anda satışa sunulan ürün bulunmuyor."
+              : "Farklı bir arama kelimesi deneyerek tekrar arayabilirsiniz."
+          }
+        />
+      ) : (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-5 2xl:grid-cols-5">
+          {filteredProducts.map((product) => {
+            const activeVariants = (product.variants ?? []).filter((variant) => variant.isActive);
+            const selectedVariantId = selectedVariantIds[product.id];
+            const selectedVariant =
+              activeVariants.find(
+                (variant) => variant.id === selectedVariantId && variant.stockQuantity > 0,
+              ) ??
+              activeVariants.find((variant) => variant.stockQuantity > 0) ??
+              activeVariants[0];
 
+            const displayPrice = selectedVariant ? selectedVariant.price : product.price;
+            const displayPromotion = selectedVariant ? selectedVariant.promotion : product.promotion;
+            const isOutOfStock =
+              activeVariants.length > 0
+                ? !activeVariants.some((variant) => variant.stockQuantity > 0)
+                : product.stockQuantity <= 0;
+            const percent = displayPromotion
+              ? discountPercent(displayPromotion.originalPrice, displayPromotion.discountedPrice)
+              : 0;
 
-      {/* Subscription Modal */}
-      {isSubscriptionOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-          <div className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+            const openQuickView = () => {
+              setQuickViewProduct(product);
+              const availableVariant = activeVariants.find((variant) => variant.stockQuantity > 0);
+              setQuickViewVariantId(availableVariant?.id ?? activeVariants[0]?.id ?? "");
+              setQuickViewQuantity(1);
+            };
 
-            {/* Modal Header */}
-            <div className="flex shrink-0 items-center justify-between border-b border-gray-100 px-5 py-4 sm:px-6">
-              <div className="flex min-w-0 items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-green-50 text-green-600">
-                  <Store size={19} />
-                </div>
-
-                <div className="min-w-0">
-                  <h2 className="text-base font-bold text-gray-900">
-                    Yeni Abonelik
-                  </h2>
-
-                  <div className="mt-0.5 flex items-center gap-2">
-                    <p className="truncate text-xs text-gray-500">
-                      Düzenli teslimat planınızı oluşturun.
-                    </p>
-
+            return (
+              <article
+                key={product.id}
+                className="group flex h-full min-w-0 flex-col overflow-hidden rounded-[16px] border border-line bg-paper shadow-soft transition-all duration-200 hover:-translate-y-1 hover:border-pine-200 hover:shadow-raised"
+              >
+                {/* Image */}
+                <div className="relative aspect-square overflow-hidden bg-mist/60">
+                  {product.imageUrl ? (
+                    <img
+                      src={product.imageUrl}
+                      alt={product.name}
+                      loading="lazy"
+                      onClick={openQuickView}
+                      className={`h-full w-full cursor-pointer object-contain p-5 transition-transform duration-500 group-hover:scale-105 ${
+                        isOutOfStock ? "opacity-50 grayscale" : ""
+                      }`}
+                    />
+                  ) : (
                     <button
                       type="button"
-                      onClick={() =>
-                        setShowSubscriptionInfo(
-                          (current) => !current
-                        )
-                      }
-                      className="hidden cursor-pointer shrink-0 text-xs font-medium text-green-600 hover:text-green-700 hover:underline sm:block"
+                      onClick={openQuickView}
+                      className="flex h-full w-full items-center justify-center text-ink-faint"
+                      aria-label={`Ürün detayları: ${product.name}`}
+                    >
+                      <ShoppingBag size={44} strokeWidth={1.2} />
+                    </button>
+                  )}
+
+                  <span
+                    className={`absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold shadow-soft ${
+                      isOutOfStock
+                        ? "bg-ink text-white"
+                        : "border border-pine-100 bg-paper/95 text-pine-700"
+                    }`}
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        isOutOfStock ? "bg-white/50" : "bg-pine-500"
+                      }`}
+                    />
+                    {isOutOfStock ? "Tükendi" : "Stokta"}
+                  </span>
+
+                  {displayPromotion && percent > 0 && (
+                    <span className="absolute right-3 top-3 rounded-full bg-sand-500 px-2.5 py-1 text-[10px] font-extrabold tracking-wide text-white">
+                      %{percent} İNDİRİM
+                    </span>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={openQuickView}
+                    className="absolute bottom-3 right-3 flex h-9 w-9 items-center justify-center rounded-[10px] border border-paper/80 bg-paper/95 text-pine-700 shadow-soft transition-all duration-200 hover:bg-pine-700 hover:text-white sm:opacity-0 sm:group-hover:opacity-100"
+                    aria-label="Hızlı ürün görüntüle"
+                    title="Hızlı Görüntüle"
+                  >
+                    <Eye size={16} />
+                  </button>
+                </div>
+
+                {/* Info */}
+                <div className="flex flex-1 flex-col p-4 sm:p-5">
+                  <h3
+                    onClick={openQuickView}
+                    className="min-h-11 cursor-pointer text-sm font-bold leading-6 tracking-tight text-ink transition-colors group-hover:text-pine-700"
+                  >
+                    <span className="line-clamp-2">{product.name}</span>
+                  </h3>
+                  <p className="mt-1 line-clamp-2 min-h-10 text-xs leading-5 text-ink-muted">
+                    {product.description}
+                  </p>
+
+                  {/* Variants */}
+                  <div className="mt-4 min-h-19">
+                    {activeVariants.length > 0 ? (
+                      <>
+                        <label
+                          htmlFor={`variant-${product.id}`}
+                          className="mb-2 block text-xs font-semibold text-ink-soft"
+                        >
+                          Paket / Boyut
+                        </label>
+                        <select
+                          id={`variant-${product.id}`}
+                          value={selectedVariant?.id ?? ""}
+                          onChange={(event) =>
+                            setSelectedVariantIds((prev) => ({
+                              ...prev,
+                              [product.id]: event.target.value,
+                            }))
+                          }
+                          className="h-10.5 w-full cursor-pointer rounded-[10px] border border-line bg-mist/60 px-3 text-sm font-medium text-ink outline-none transition-colors hover:border-pine-300 focus:border-pine-500"
+                        >
+                          {activeVariants.map((variant) => (
+                            <option
+                              key={variant.id}
+                              value={variant.id}
+                              disabled={variant.stockQuantity <= 0}
+                            >
+                              {variant.name}
+                              {variant.stockQuantity <= 0 ? " (Tükendi)" : ""}
+                            </option>
+                          ))}
+                        </select>
+                      </>
+                    ) : (
+                      <div className="flex h-10.5 items-center text-xs text-ink-faint">
+                        Standart Ürün
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Price */}
+                  <div className="mt-3 min-h-25 border-t border-line pt-3">
+                    {displayPromotion ? (
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-xs font-medium text-ink-faint line-through tabular-nums">
+                            {formatMoney(displayPromotion.originalPrice)}
+                          </span>
+                          <Badge tone="warn">İNDİRİM</Badge>
+                        </div>
+                        <p className="mt-1 text-2xl font-extrabold tracking-tight text-pine-700 tabular-nums">
+                          {formatMoney(displayPromotion.discountedPrice)}
+                        </p>
+                        <p className="mt-1 line-clamp-1 text-[10px] font-medium text-warn">
+                          {displayPromotion.promotionName}
+                        </p>
+                      </div>
+                    ) : (
+                      <div>
+                        <p className="text-[10px] font-medium text-ink-faint">Satış Fiyatı</p>
+                        <p className="mt-1 text-2xl font-extrabold tracking-tight text-ink tabular-nums">
+                          {formatMoney(displayPrice)}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Add to cart */}
+                  <div className="mt-auto pt-4">
+                    <Button
+                      block
+                      disabled={isOutOfStock}
+                      icon={<ShoppingBag size={16} />}
+                      onClick={() => void handleAddToCart(product, selectedVariant?.id ?? null)}
+                    >
+                      {isOutOfStock ? "Stokta Yok" : "Sepete Ekle"}
+                    </Button>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Subscription modal */}
+      {isSubscriptionOpen && (
+        <div className="fixed inset-0 z-90 flex items-center justify-center bg-ink/50 p-4 backdrop-blur-[2px]">
+          <div className="flex max-h-[92svh] w-full max-w-2xl flex-col overflow-hidden rounded-[20px] bg-paper shadow-pop">
+            {/* Header */}
+            <div className="flex shrink-0 items-center justify-between border-b border-line px-5 py-4 sm:px-6">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-pine-50 text-pine-600">
+                  <Store size={18} />
+                </span>
+                <div className="min-w-0">
+                  <h2 className="text-base font-bold tracking-tight text-ink">Yeni Abonelik</h2>
+                  <div className="mt-0.5 flex items-center gap-2">
+                    <p className="truncate text-xs text-ink-muted">
+                      Düzenli teslimat planınızı oluşturun.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setShowSubscriptionInfo((current) => !current)}
+                      className="hidden shrink-0 text-xs font-medium text-pine-700 hover:underline sm:block"
                     >
                       Nasıl çalışır?
                     </button>
@@ -1248,286 +959,151 @@ const quickViewIsOutOfStock = quickViewStock <= 0;
                 type="button"
                 onClick={closeSubscription}
                 disabled={subscriptionLoading}
-                className="flex cursor-pointer h-9 w-9 shrink-0 items-center justify-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 disabled:opacity-40"
+                aria-label="Kapat"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-ink-muted transition-colors hover:bg-mist hover:text-ink disabled:opacity-40"
               >
-                <X size={19} />
+                <X size={18} />
               </button>
             </div>
 
             {/* Stepper */}
-            <div className="shrink-0 border-b border-gray-100 bg-gray-50 px-4 py-3">
+            <div className="shrink-0 border-b border-line bg-mist/60 px-4 py-3">
               <div className="mx-auto flex max-w-lg items-center justify-center">
-
-                <div
-                  className={`flex items-center gap-2 text-xs font-semibold ${
-                    subscriptionStep === "products"
-                      ? "text-green-600"
-                      : "text-gray-400"
-                  }`}
-                >
-                  <span
-                    className={`flex h-7 w-7 items-center justify-center rounded-full ${
-                      subscriptionStep === "products"
-                        ? "bg-green-600 text-white"
-                        : "bg-gray-200 text-gray-500"
-                    }`}
-                  >
-                    1
-                  </span>
-
-                  <span className="hidden sm:inline">
-                    Ürünler
-                  </span>
-                </div>
-
-                <div className="mx-3 h-px flex-1 bg-gray-200 sm:mx-4" />
-
-                <div
-                  className={`flex items-center gap-2 text-xs font-semibold ${
-                    subscriptionStep === "address"
-                      ? "text-green-600"
-                      : "text-gray-400"
-                  }`}
-                >
-                  <span
-                    className={`flex h-7 w-7 items-center justify-center rounded-full ${
-                      subscriptionStep === "address"
-                        ? "bg-green-600 text-white"
-                        : "bg-gray-200 text-gray-500"
-                    }`}
-                  >
-                    2
-                  </span>
-
-                  <span className="hidden sm:inline">
-                    Teslimat
-                  </span>
-                </div>
-
-                <div className="mx-3 h-px flex-1 bg-gray-200 sm:mx-4" />
-
-                <div
-                  className={`flex items-center gap-2 text-xs font-semibold ${
-                    subscriptionStep === "payment"
-                      ? "text-green-600"
-                      : "text-gray-400"
-                  }`}
-                >
-                  <span
-                    className={`flex h-7 w-7 items-center justify-center rounded-full ${
-                      subscriptionStep === "payment"
-                        ? "bg-green-600 text-white"
-                        : "bg-gray-200 text-gray-500"
-                    }`}
-                  >
-                    3
-                  </span>
-
-                  <span className="hidden sm:inline">
-                    Ödeme
-                  </span>
-                </div>
+                {subscriptionSteps.map((step, index) => (
+                  <div key={step.key} className="flex items-center">
+                    {index > 0 && <div className="mx-3 h-px w-8 bg-line-strong sm:mx-4" />}
+                    <div
+                      className={`flex items-center gap-2 text-xs font-semibold ${
+                        subscriptionStep === step.key ? "text-pine-700" : "text-ink-faint"
+                      }`}
+                    >
+                      <span
+                        className={`flex h-7 w-7 items-center justify-center rounded-full ${
+                          subscriptionStep === step.key
+                            ? "bg-pine-700 text-white"
+                            : "bg-mist-deep text-ink-muted"
+                        }`}
+                      >
+                        {index + 1}
+                      </span>
+                      <span className="hidden sm:inline">{step.label}</span>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
 
-            {/* Info */}
+            {/* Info banner */}
             {showSubscriptionInfo && (
-              <div className="mx-5 mt-4 rounded-xl border border-green-100 bg-green-50 px-4 py-3 sm:mx-6">
-                <p className="text-xs leading-5 text-green-800">
-                  Aboneliğinizde seçtiğiniz ürünler
-                  belirlediğiniz teslimat gününde
-                  düzenli olarak hazırlanır. Ürün ve
-                  teslimat bilgilerini kontrol ettikten
-                  sonra güvenli ödeme sayfasına
-                  geçersiniz.
-                </p>
-              </div>
+              <Banner tone="pine" className="m-5 mb-0 sm:mx-6 sm:mt-4">
+                Aboneliğinizde seçtiğiniz ürünler belirlediğiniz teslimat gününde düzenli olarak
+                hazırlanır. Ürün ve teslimat bilgilerini kontrol ettikten sonra güvenli ödeme
+                sayfasına geçersiniz.
+              </Banner>
             )}
 
             {/* Body */}
-            <div className="min-h-0 overflow-y-auto px-5 py-5 sm:px-6">
-
+            <div className="scroll-slim min-h-0 overflow-y-auto px-5 py-5 sm:px-6">
               {/* PRODUCTS STEP */}
               {subscriptionStep === "products" && (
                 <div className="space-y-5">
-
                   <div>
-                    <h3 className="text-sm font-bold text-gray-900">
-                      Ürünlerinizi seçin
-                    </h3>
-
-                    <p className="mt-1 text-xs text-gray-500">
-                      Her hafta teslim edilmesini istediğiniz
-                      ürünleri ve miktarlarını belirleyin.
+                    <h3 className="text-sm font-bold text-ink">Ürünlerinizi seçin</h3>
+                    <p className="mt-1 text-xs text-ink-muted">
+                      Her hafta teslim edilmesini istediğiniz ürünleri ve miktarlarını belirleyin.
                     </p>
                   </div>
 
                   {availableProducts.length === 0 ? (
-                    <div className="rounded-xl border border-gray-200 bg-gray-50 px-5 py-10 text-center">
-                      <ShoppingBag
-                        size={28}
-                        className="mx-auto text-gray-300"
-                      />
-
-                      <p className="mt-3 text-sm font-medium text-gray-700">
+                    <div className="rounded-[14px] border border-line bg-mist/60 px-5 py-10 text-center">
+                      <ShoppingBag size={26} className="mx-auto text-ink-faint" />
+                      <p className="mt-3 text-sm font-medium text-ink-soft">
                         Abonelik için uygun ürün bulunmuyor.
                       </p>
                     </div>
                   ) : (
                     <div className="space-y-2">
-                      {availableProducts.map(
-                        (product) => {
-                          const quantity =
-                            getSubscriptionQuantity(
-                              product.id
-                            );
-
-                          return (
-                            <div
-                              key={product.id}
-                              className={`flex items-center gap-3 rounded-xl border p-3 transition ${
-                                quantity > 0
-                                  ? "border-green-200 bg-green-50/50"
-                                  : "border-gray-200 bg-white"
-                              }`}
-                            >
-                              <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-gray-100">
-                                {product.imageUrl ? (
-                                  <img
-                                    src={
-                                      product.imageUrl
-                                    }
-                                    alt={
-                                      product.name
-                                    }
-                                    className="h-full w-full object-cover"
-                                  />
-                                ) : (
-                                  <div className="flex h-full items-center justify-center">
-                                    <ShoppingBag
-                                      size={20}
-                                      className="text-gray-300"
-                                    />
-                                  </div>
-                                )}
-                              </div>
-
-                              <div className="min-w-0 flex-1">
-                                <p className="truncate text-sm font-semibold text-gray-900">
-                                  {product.name}
-                                </p>
-
-                                <p className="mt-0.5 text-xs text-gray-500">
-                                  {formatPrice(
-                                    product.price
-                                  )}{" "}
-                                  ₺
-                                </p>
-
-                                <p className="mt-0.5 text-[11px] text-gray-400">
-                                  Stok:{" "}
-                                  {
-                                    product.stockQuantity
-                                  }
-                                </p>
-                              </div>
-
-                              <div className="flex shrink-0 items-center gap-2 rounded-lg border border-gray-200 bg-white p-1">
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    updateSubscriptionProduct(
-                                      product,
-                                      quantity - 1
-                                    )
-                                  }
-                                  disabled={
-                                    quantity <= 0
-                                  }
-                                  className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-gray-500 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:text-gray-300"
-                                >
-                                  <Minus size={14} />
-                                </button>
-
-                                <span className="w-5 text-center text-sm font-semibold text-gray-900">
-                                  {quantity}
+                      {availableProducts.map((product) => {
+                        const quantity = getSubscriptionQuantity(product.id);
+                        return (
+                          <div
+                            key={product.id}
+                            className={`flex items-center gap-3 rounded-[12px] border p-3 transition-colors ${
+                              quantity > 0
+                                ? "border-pine-200 bg-pine-50/50"
+                                : "border-line bg-paper"
+                            }`}
+                          >
+                            <div className="h-14 w-14 shrink-0 overflow-hidden rounded-[10px] bg-mist-deep">
+                              {product.imageUrl ? (
+                                <img
+                                  src={product.imageUrl}
+                                  alt={product.name}
+                                  className="h-full w-full object-cover"
+                                />
+                              ) : (
+                                <span className="flex h-full items-center justify-center">
+                                  <ShoppingBag size={18} className="text-ink-faint" />
                                 </span>
-
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    updateSubscriptionProduct(
-                                      product,
-                                      quantity + 1
-                                    )
-                                  }
-                                  disabled={
-                                    quantity >=
-                                    product.stockQuantity
-                                  }
-                                  className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-gray-500 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:text-gray-300"
-                                >
-                                  <Plus size={14} />
-                                </button>
-                              </div>
+                              )}
                             </div>
-                          );
-                        }
-                      )}
+
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-sm font-semibold text-ink">{product.name}</p>
+                              <p className="mt-0.5 text-xs text-ink-muted tabular-nums">
+                                {formatMoney(product.price)}
+                              </p>
+                              <p className="mt-0.5 text-[11px] text-ink-faint tabular-nums">
+                                Stok: {product.stockQuantity}
+                              </p>
+                            </div>
+
+                            <QuantityStepper
+                              size="sm"
+                              value={quantity}
+                              min={0}
+                              max={product.stockQuantity}
+                              onChange={(next) => updateSubscriptionProduct(product, next)}
+                              ariaLabel={`${product.name} abonelik adedi`}
+                            />
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
 
-                  <div className="border-t border-gray-100 pt-5">
+                  <div className="border-t border-line pt-5">
                     <div className="grid gap-4 sm:grid-cols-2">
-
                       <div>
-                        <label className="mb-1.5 block text-xs font-semibold text-gray-700">
+                        <label htmlFor="sub-delivery-day" className="mb-1.5 block text-xs font-semibold text-ink-soft">
                           Teslimat günü
                         </label>
-
                         <select
+                          id="sub-delivery-day"
                           value={deliveryDay}
-                          onChange={(event) =>
-                            setDeliveryDay(
-                              Number(
-                                event.target.value
-                              )
-                            )
-                          }
-                          className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none transition focus:border-green-500 focus:ring-2 focus:ring-green-100"
+                          onChange={(event) => setDeliveryDay(Number(event.target.value))}
+                          className="h-10.5 w-full rounded-[10px] border border-line bg-paper px-3 text-sm text-ink outline-none transition-colors focus:border-pine-500"
                         >
-                          {deliveryDays.map(
-                            (day, index) => (
-                              <option
-                                key={day}
-                                value={index}
-                              >
-                                {day}
-                              </option>
-                            )
-                          )}
+                          {DELIVERY_DAYS.map((day, index) => (
+                            <option key={day} value={index}>
+                              {day}
+                            </option>
+                          ))}
                         </select>
                       </div>
 
                       <div>
-                        <label className="mb-1.5 block text-xs font-semibold text-gray-700">
+                        <label htmlFor="sub-first-delivery" className="mb-1.5 block text-xs font-semibold text-ink-soft">
                           İlk teslimat tarihi
                         </label>
-
                         <input
+                          id="sub-first-delivery"
                           type="date"
-                          value={
-                            firstDeliveryDate
-                          }
-                          onChange={(event) =>
-                            setFirstDeliveryDate(
-                              event.target.value
-                            )
-                          }
-                          className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none transition focus:border-green-500 focus:ring-2 focus:ring-green-100"
+                          value={firstDeliveryDate}
+                          onChange={(event) => setFirstDeliveryDate(event.target.value)}
+                          className="h-10.5 w-full rounded-[10px] border border-line bg-paper px-3 text-sm text-ink outline-none transition-colors focus:border-pine-500"
                         />
                       </div>
-
                     </div>
                   </div>
                 </div>
@@ -1536,423 +1112,165 @@ const quickViewIsOutOfStock = quickViewStock <= 0;
               {/* ADDRESS STEP */}
               {subscriptionStep === "address" && (
                 <div className="space-y-5">
-
                   <div>
-                    <h3 className="text-sm font-bold text-gray-900">
-                      Teslimat adresi
-                    </h3>
-
-                    <p className="mt-1 text-xs text-gray-500">
-                      Aboneliğinizin teslim edileceği adresi
-                      seçin.
+                    <h3 className="text-sm font-bold text-ink">Teslimat adresi</h3>
+                    <p className="mt-1 text-xs text-ink-muted">
+                      Aboneliğinizin teslim edileceği adresi seçin.
                     </p>
                   </div>
 
                   {addressesLoading ? (
-                    <div className="rounded-xl border border-gray-200 bg-gray-50 px-5 py-8 text-center">
-                      <div className="mx-auto h-6 w-6 animate-spin rounded-full border-2 border-gray-200 border-t-green-600" />
-
-                      <p className="mt-2 text-xs text-gray-500">
-                        Adresler yükleniyor...
-                      </p>
-                    </div>
+                    <LoadingState label="Adresler yükleniyor..." />
                   ) : savedAddresses.length > 0 ? (
                     <div className="space-y-2">
-                      {savedAddresses.map(
-                        (address) => {
-                          const selected =
-                            selectedAddressId ===
-                            address.id;
+                      {savedAddresses.map((address) => {
+                        const selected = selectedAddressId === address.id;
+                        return (
+                          <button
+                            key={address.id}
+                            type="button"
+                            onClick={() => selectSavedAddress(address)}
+                            aria-pressed={selected}
+                            className={`w-full rounded-[14px] border p-4 text-left transition-colors ${
+                              selected
+                                ? "border-pine-500 bg-pine-50"
+                                : "border-line bg-paper hover:border-line-strong"
+                            }`}
+                          >
+                            <div className="flex items-start gap-3">
+                              <span
+                                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] ${
+                                  selected ? "bg-pine-100 text-pine-600" : "bg-mist text-ink-muted"
+                                }`}
+                              >
+                                <MapPin size={16} />
+                              </span>
 
-                          return (
-                            <button
-                              key={address.id}
-                              type="button"
-                              onClick={() =>
-                                selectSavedAddress(
-                                  address
-                                )
-                              }
-                              className={`w-full cursor-pointer rounded-xl border p-4 text-left transition ${
-                                selected
-                                  ? "border-green-500 bg-green-50"
-                                  : "border-gray-200 bg-white hover:border-gray-300"
-                              }`}
-                            >
-                              <div className="flex items-start gap-3">
-                                <div
-                                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
-                                    selected
-                                      ? "bg-green-100 text-green-600"
-                                      : "bg-gray-100 text-gray-500"
-                                  }`}
-                                >
-                                  <MapPin
-                                    size={17}
-                                  />
-                                </div>
-
-                                <div className="min-w-0 flex-1">
-                                  <div className="flex items-center justify-between gap-3">
-                                    <p className="text-sm font-semibold text-gray-900">
-                                      {address.title ||
-                                        "Adres"}
-                                    </p>
-
-                                    {address.isDefault && (
-                                      <span className="shrink-0 rounded-full bg-green-100 px-2 py-1 text-[10px] font-semibold text-green-700">
-                                        Varsayılan
-                                      </span>
-                                    )}
-                                  </div>
-
-                                  <p className="mt-1 text-xs text-gray-500">
-                                    {
-                                      address.fullName
-                                    }{" "}
-                                    •{" "}
-                                    {
-                                      address.phoneNumber
-                                    }
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center justify-between gap-3">
+                                  <p className="text-sm font-semibold text-ink">
+                                    {address.title || "Adres"}
                                   </p>
-
-                                  <p className="mt-1 text-xs leading-5 text-gray-500">
-                                    {
-                                      address.addressLine
-                                    }
-                                    ,{" "}
-                                    {
-                                      address.neighborhood
-                                    }
-                                    ,{" "}
-                                    {address.street},{" "}
-                                    {
-                                      address.buildingNumber
-                                    }
-                                    /{" "}
-                                    {
-                                      address.apartmentNumber
-                                    }
-                                    ,{" "}
-                                    {address.district},{" "}
-                                    {address.city}
-                                  </p>
+                                  {address.isDefault && <Badge tone="pine">Varsayılan</Badge>}
                                 </div>
-
-                                {selected && (
-                                  <Check
-                                    size={18}
-                                    className="shrink-0 text-green-600"
-                                  />
-                                )}
+                                <p className="mt-1 text-xs text-ink-muted">
+                                  {address.fullName} • {address.phoneNumber}
+                                </p>
+                                <p className="mt-1 text-xs leading-5 text-ink-muted">
+                                  {address.addressLine}, {address.neighborhood}, {address.street},{" "}
+                                  {address.buildingNumber}/{address.apartmentNumber},{" "}
+                                  {address.district}, {address.city}
+                                </p>
                               </div>
-                            </button>
-                          );
-                        }
-                      )}
-                      
-                       
-                      <button
-                        type="button"
-                        onClick={
-                          clearSelectedAddress
-                        }
-                        className="text-xs cursor-pointer font-medium text-green-600 hover:text-green-700 hover:underline"
-                      >
-                        Farklı bir adres kullan
-                      </button>
+
+                              {selected && <Check size={17} className="shrink-0 text-pine-600" />}
+                            </div>
+                          </button>
+                        );
+                      })}
                     </div>
                   ) : (
-                    <div className="rounded-xl border border-gray-200 bg-gray-50 px-5 py-8 text-center">
-                      <MapPin
-                        size={28}
-                        className="mx-auto text-gray-300"
-                      />
-
-                      <p className="mt-3 text-sm font-semibold text-gray-800">
-                        Kayıtlı adres bulunamadı
-                      </p>
-
-                      <p className="mt-1 text-xs text-gray-500">
-                        Önce hesabınıza bir teslimat adresi
-                        eklemeniz gerekiyor.
+                    <div className="rounded-[14px] border border-line bg-mist/60 px-5 py-8 text-center">
+                      <MapPin size={26} className="mx-auto text-ink-faint" />
+                      <p className="mt-3 text-sm font-semibold text-ink">Kayıtlı adres bulunamadı</p>
+                      <p className="mt-1 text-xs text-ink-muted">
+                        Önce hesabınıza bir teslimat adresi eklemeniz gerekiyor.
                       </p>
                     </div>
                   )}
-                   <button
-  type="button"
-  onClick={() => {
-    setSelectedAddressId(null);
-    setShowNewAddress(true);
-  }}
-  className="mt-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-green-300 bg-green-50 px-4 py-3 text-sm font-semibold text-green-700 transition hover:bg-green-100"
->
-  <Plus size={18} />
-  Yeni Adres Ekle
-</button>
+
+                  {!showNewAddress && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedAddressId(null);
+                        setShowNewAddress(true);
+                      }}
+                      className="flex w-full items-center justify-center gap-2 rounded-[12px] border border-dashed border-pine-300 bg-pine-50 px-4 py-3 text-sm font-semibold text-pine-700 transition-colors hover:bg-pine-100"
+                    >
+                      <Plus size={16} />
+                      Yeni Adres Ekle
+                    </button>
+                  )}
+
                   {showNewAddress && (
-  <div className="mt-4 rounded-xl border border-gray-200 bg-white p-5">
-    <div className="mb-5 flex items-center justify-between">
-      <h3 className="text-sm font-semibold text-gray-900">
-        Yeni Adres
-      </h3>
+                    <div className="rounded-[14px] border border-line bg-paper p-5">
+                      <div className="mb-5 flex items-center justify-between">
+                        <h3 className="text-sm font-semibold text-ink">Yeni Adres</h3>
+                        <button
+                          type="button"
+                          onClick={() => setShowNewAddress(false)}
+                          className="text-xs font-medium text-ink-muted hover:text-ink"
+                        >
+                          Vazgeç
+                        </button>
+                      </div>
 
-      <button
-        type="button"
-        onClick={() => setShowNewAddress(false)}
-        className="cursor-pointer text-xs font-medium text-gray-500 hover:text-gray-900"
-      >
-        Vazgeç
-      </button>
-    </div>
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        {(
+                          [
+                            ["addressTitle", "Adres Başlığı", "Ev"],
+                            ["fullName", "Ad Soyad", ""],
+                            ["phoneNumber", "Telefon", "05XX XXX XX XX"],
+                            ["city", "Şehir", "İstanbul"],
+                            ["district", "İlçe", "Kadıköy"],
+                            ["postalCode", "Posta Kodu", "34000"],
+                            ["neighborhood", "Mahalle", ""],
+                            ["street", "Sokak / Cadde", ""],
+                            ["buildingNumber", "Bina No", ""],
+                            ["apartmentNumber", "Daire No", ""],
+                          ] as Array<[keyof SubscriptionAddressForm, string, string]>
+                        ).map(([key, label, placeholder]) => (
+                          <Input
+                            key={key}
+                            label={label}
+                            value={addressForm[key]}
+                            onChange={(event) => setFormField(key, event.target.value)}
+                            placeholder={placeholder}
+                          />
+                        ))}
 
-    <div className="grid gap-4 sm:grid-cols-2">
+                        <div className="sm:col-span-2">
+                          <label htmlFor="sub-address-line" className="mb-1.5 block text-[13px] font-semibold text-ink-soft">
+                            Açık Adres
+                          </label>
+                          <textarea
+                            id="sub-address-line"
+                            value={addressForm.addressLine}
+                            onChange={(event) => setFormField("addressLine", event.target.value)}
+                            rows={3}
+                            placeholder="Cadde, bina ve diğer adres detayları..."
+                            className="min-h-24 w-full rounded-[10px] border border-line bg-paper px-3.5 py-2.5 text-sm text-ink outline-none transition-colors placeholder:text-ink-faint focus:border-pine-500 focus:ring-4 focus:ring-pine-500/10"
+                          />
+                        </div>
+                      </div>
 
-      <div>
-        <label className="mb-2 block text-sm font-medium text-gray-700">
-          Adres Başlığı
-        </label>
-        <input
-          type="text"
-          value={addressTitle}
-          onChange={(e) => setAddressTitle(e.target.value)}
-          placeholder="Ev"
-          className="w-full rounded-xl border border-gray-300 px-4 py-3 text-sm outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100"
-        />
-      </div>
-
-      <div>
-        <label className="mb-2 block text-sm font-medium text-gray-700">
-          Ad Soyad
-        </label>
-        <input
-          type="text"
-          value={fullName}
-          onChange={(e) => setFullName(e.target.value)}
-          className="w-full rounded-xl border border-gray-300 px-4 py-3 text-sm outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100"
-        />
-      </div>
-
-      <div>
-        <label className="mb-2 block text-sm font-medium text-gray-700">
-          Telefon
-        </label>
-        <input
-          type="tel"
-          value={phoneNumber}
-          onChange={(e) => setPhoneNumber(e.target.value)}
-          placeholder="05XX XXX XX XX"
-          className="w-full rounded-xl border border-gray-300 px-4 py-3 text-sm outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100"
-        />
-      </div>
-
-      <div>
-        <label className="mb-2 block text-sm font-medium text-gray-700">
-          Şehir
-        </label>
-        <input
-          type="text"
-          value={city}
-          onChange={(e) => setCity(e.target.value)}
-          placeholder="İstanbul"
-          className="w-full rounded-xl border border-gray-300 px-4 py-3 text-sm outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100"
-        />
-      </div>
-
-      <div>
-        <label className="mb-2 block text-sm font-medium text-gray-700">
-          İlçe
-        </label>
-        <input
-          type="text"
-          value={district}
-          onChange={(e) => setDistrict(e.target.value)}
-          placeholder="Kadıköy"
-          className="w-full rounded-xl border border-gray-300 px-4 py-3 text-sm outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100"
-        />
-      </div>
-
-      <div>
-        <label className="mb-2 block text-sm font-medium text-gray-700">
-          Posta Kodu
-        </label>
-        <input
-          type="text"
-          value={postalCode}
-          onChange={(e) => setPostalCode(e.target.value)}
-          placeholder="34000"
-          className="w-full rounded-xl border border-gray-300 px-4 py-3 text-sm outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100"
-        />
-      </div>
-
-      <div>
-        <label className="mb-2 block text-sm font-medium text-gray-700">
-          Mahalle
-        </label>
-        <input
-          type="text"
-          value={neighborhood}
-          onChange={(e) => setNeighborhood(e.target.value)}
-          className="w-full rounded-xl border border-gray-300 px-4 py-3 text-sm outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100"
-        />
-      </div>
-
-      <div>
-        <label className="mb-2 block text-sm font-medium text-gray-700">
-          Sokak / Cadde
-        </label>
-        <input
-          type="text"
-          value={street}
-          onChange={(e) => setStreet(e.target.value)}
-          className="w-full rounded-xl border border-gray-300 px-4 py-3 text-sm outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100"
-        />
-      </div>
-
-      <div>
-        <label className="mb-2 block text-sm font-medium text-gray-700">
-          Bina No
-        </label>
-        <input
-          type="text"
-          value={buildingNumber}
-          onChange={(e) => setBuildingNumber(e.target.value)}
-          className="w-full rounded-xl border border-gray-300 px-4 py-3 text-sm outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100"
-        />
-      </div>
-
-      <div>
-        <label className="mb-2 block text-sm font-medium text-gray-700">
-          Daire No
-        </label>
-        <input
-          type="text"
-          value={apartmentNumber}
-          onChange={(e) => setApartmentNumber(e.target.value)}
-          className="w-full rounded-xl border border-gray-300 px-4 py-3 text-sm outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100"
-        />
-      </div>
-
-      <div className="sm:col-span-2">
-        <label className="mb-2 block text-sm font-medium text-gray-700">
-          Açık Adres
-        </label>
-
-        <textarea
-          value={addressLine}
-          onChange={(e) => setAddressLine(e.target.value)}
-          rows={3}
-          placeholder="Cadde, bina ve diğer adres detayları..."
-          className="w-full rounded-xl border border-gray-300 px-4 py-3 text-sm outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100"
-        />
-      </div>
-
-      
-      {/* Harita buraya gelecek */}
-
-    </div>
-
-    <div className="mt-5 flex justify-end gap-3 border-t border-gray-100 pt-4">
-      <button
-        type="button"
-        onClick={() => setShowNewAddress(false)}
-        className="rounded-xl border cursor-pointer border-gray-200 px-5 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-50"
-      >
-        Vazgeç
-      </button>
-
-      <button
-        type="button"
-        onClick={async () => {
-          if (
-            !addressTitle.trim() ||
-            !fullName.trim() ||
-            !phoneNumber.trim() ||
-            !addressLine.trim() ||
-            !city.trim() ||
-            !district.trim()
-          ) {
-            alert("Lütfen zorunlu adres alanlarını doldurun.");
-            return;
-          }
-
-          try {
-            const newAddress = {
-              title: addressTitle,
-              fullName,
-              phoneNumber,
-              addressLine,
-              city,
-              district,
-              postalCode,
-              neighborhood,
-              street,
-              buildingNumber,
-              apartmentNumber,
-              latitude,
-              longitude,
-              isDefault: savedAddresses.length === 0,
-            };
-
-            await createUserAddress(newAddress);
-
-            const addresses = await getUserAddresses();
-            setSavedAddresses(addresses);
-
-            const savedAddress =
-              addresses.find(
-                (address) =>
-                  address.title === addressTitle &&
-                  address.fullName === fullName &&
-                  address.addressLine === addressLine
-              ) ?? addresses[addresses.length - 1];
-
-            if (savedAddress) {
-              selectSavedAddress(savedAddress);
-            }
-
-            setShowNewAddress(false);
-            alert("Adresiniz başarıyla kaydedildi.");
-          } catch (error) {
-            console.error("Save address error:", error);
-            alert("Adres kaydedilemedi. Lütfen tekrar deneyin.");
-          }
-        }}
-        className="rounded-xl bg-green-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-green-700"
-      >
-        Adresi Kaydet
-      </button>
-    </div>
-  </div>
-)}
+                      <div className="mt-5 flex justify-end gap-3 border-t border-line pt-4">
+                        <Button variant="secondary" onClick={() => setShowNewAddress(false)}>
+                          Vazgeç
+                        </Button>
+                        <Button onClick={() => void handleSaveSubscriptionAddress()}>
+                          Adresi Kaydet
+                        </Button>
+                      </div>
+                    </div>
+                  )}
 
                   {/* Selected address summary */}
-                  {selectedAddressId && (
-                    <div className="rounded-xl border border-green-200 bg-green-50 p-4">
+                  {selectedAddressId && !showNewAddress && (
+                    <div className="rounded-[14px] border border-pine-200 bg-pine-50 p-4">
                       <div className="flex items-start gap-3">
-                        <MapPin
-                          size={18}
-                          className="mt-0.5 shrink-0 text-green-600"
-                        />
-
+                        <MapPin size={17} className="mt-0.5 shrink-0 text-pine-600" />
                         <div>
-                          <p className="text-xs font-semibold text-green-800">
-                            Teslimat adresiniz
+                          <p className="text-xs font-semibold text-pine-800">Teslimat adresiniz</p>
+                          <p className="mt-1 text-sm font-medium text-ink">
+                            {addressForm.fullName}
                           </p>
-
-                          <p className="mt-1 text-sm font-medium text-gray-900">
-                            {fullName}
-                          </p>
-
-                          <p className="mt-1 text-xs leading-5 text-gray-600">
-                            {addressLine},{" "}
-                            {neighborhood},{" "}
-                            {street},{" "}
-                            {buildingNumber}/
-                            {apartmentNumber},{" "}
-                            {district},{" "}
-                            {city}{" "}
-                            {postalCode}
+                          <p className="mt-1 text-xs leading-5 text-ink-soft">
+                            {addressForm.addressLine}, {addressForm.neighborhood},{" "}
+                            {addressForm.street}, {addressForm.buildingNumber}/
+                            {addressForm.apartmentNumber}, {addressForm.district},{" "}
+                            {addressForm.city} {addressForm.postalCode}
                           </p>
                         </div>
                       </div>
@@ -1961,26 +1279,20 @@ const quickViewIsOutOfStock = quickViewStock <= 0;
 
                   {/* Delivery summary */}
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <div className="rounded-xl border border-gray-200 bg-white p-4">
-                      <p className="text-[11px] font-medium uppercase tracking-wide text-gray-400">
+                    <div className="rounded-[12px] border border-line bg-paper p-4">
+                      <p className="text-[11px] font-medium uppercase tracking-wide text-ink-faint">
                         Teslimat günü
                       </p>
-
-                      <p className="mt-1 text-sm font-semibold text-gray-900">
-                        {deliveryDays[
-                          deliveryDay
-                        ] ?? "Bilinmiyor"}
+                      <p className="mt-1 text-sm font-semibold text-ink">
+                        {DELIVERY_DAYS[deliveryDay] ?? "Bilinmiyor"}
                       </p>
                     </div>
-
-                    <div className="rounded-xl border border-gray-200 bg-white p-4">
-                      <p className="text-[11px] font-medium uppercase tracking-wide text-gray-400">
+                    <div className="rounded-[12px] border border-line bg-paper p-4">
+                      <p className="text-[11px] font-medium uppercase tracking-wide text-ink-faint">
                         İlk teslimat
                       </p>
-
-                      <p className="mt-1 text-sm font-semibold text-gray-900">
-                        {firstDeliveryDate ||
-                          "Seçilmedi"}
+                      <p className="mt-1 text-sm font-semibold text-ink">
+                        {firstDeliveryDate || "Seçilmedi"}
                       </p>
                     </div>
                   </div>
@@ -1990,48 +1302,27 @@ const quickViewIsOutOfStock = quickViewStock <= 0;
               {/* PAYMENT STEP */}
               {subscriptionStep === "payment" && (
                 <div className="py-8 text-center">
-
-                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-green-50 text-green-600">
-                    <CreditCard size={28} />
-                  </div>
-
-                  <h3 className="mt-5 text-lg font-bold text-gray-900">
-                    Aboneliğiniz hazır
-                  </h3>
-
-                  <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-gray-500">
-                    Aboneliğiniz oluşturuldu. Ödeme
-                    işlemini tamamlamak için güvenli ödeme
-                    sayfasına yönlendirileceksiniz.
+                  <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-pine-50 text-pine-600">
+                    <CreditCard size={26} />
+                  </span>
+                  <h3 className="mt-5 text-lg font-bold text-ink">Aboneliğiniz hazır</h3>
+                  <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-ink-muted">
+                    Aboneliğiniz oluşturuldu. Ödeme işlemini tamamlamak için güvenli ödeme sayfasına
+                    yönlendirileceksiniz.
                   </p>
 
                   {subscriptionSuccess && (
-                    <div className="mx-auto mt-5 max-w-md rounded-xl border border-gray-200 bg-gray-50 p-4 text-left">
+                    <div className="mx-auto mt-5 max-w-md rounded-[12px] border border-line bg-mist/60 p-4 text-left">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs text-gray-500">
-                          Abonelik
-                        </span>
-
-                        <span className="text-xs font-semibold text-gray-900">
-                          #{subscriptionSuccess.id.slice(
-                            0,
-                            8
-                          )}
+                        <span className="text-xs text-ink-muted">Abonelik</span>
+                        <span className="text-xs font-semibold text-ink tabular-nums">
+                          #{subscriptionSuccess.id.slice(0, 8)}
                         </span>
                       </div>
-
                       <div className="mt-3 flex items-center justify-between">
-                        <span className="text-xs text-gray-500">
-                          Teslimat günü
-                        </span>
-
-                        <span className="text-xs font-semibold text-gray-900">
-                          {
-                            deliveryDays[
-                              subscriptionSuccess
-                                .deliveryDay
-                            ]
-                          }
+                        <span className="text-xs text-ink-muted">Teslimat günü</span>
+                        <span className="text-xs font-semibold text-ink">
+                          {DELIVERY_DAYS[subscriptionSuccess.deliveryDay]}
                         </span>
                       </div>
                     </div>
@@ -2040,450 +1331,294 @@ const quickViewIsOutOfStock = quickViewStock <= 0;
               )}
             </div>
 
-            {/* Modal Footer */}
-            {subscriptionStep !== "payment" && (
-              <div className="shrink-0 border-t border-gray-100 bg-white px-5 py-4 sm:px-6">
+            {/* Footer */}
+            {subscriptionStep !== "payment" ? (
+              <div className="shrink-0 border-t border-line bg-paper px-5 py-4 sm:px-6">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-
                   <div>
                     {selectedSubscriptionCount > 0 ? (
                       <>
-                        <p className="text-xs text-gray-500">
+                        <p className="text-xs text-ink-muted tabular-nums">
                           {selectedSubscriptionCount} ürün
                         </p>
-
-                        <p className="text-sm font-bold text-gray-900">
-                          {formatPrice(
-                            selectedSubscriptionTotal
-                          )}{" "}
-                          ₺
+                        <p className="text-sm font-bold text-ink tabular-nums">
+                          {formatMoney(selectedSubscriptionTotal)}
                         </p>
                       </>
                     ) : (
-                      <p className="text-xs text-gray-400">
-                        Henüz ürün seçilmedi
-                      </p>
+                      <p className="text-xs text-ink-faint">Henüz ürün seçilmedi</p>
                     )}
                   </div>
 
                   <div className="flex gap-2">
-                    {subscriptionStep ===
-                      "address" && (
-                      <button
-                        type="button"
-                        onClick={handleBackStep}
-                        disabled={
-                          subscriptionLoading
-                        }
-                        className="rounded-lg  border cursor-pointer border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 disabled:opacity-40"
+                    {subscriptionStep === "address" && (
+                      <Button
+                        variant="secondary"
+                        disabled={subscriptionLoading}
+                        onClick={() => setSubscriptionStep("products")}
                       >
                         Geri
-                      </button>
+                      </Button>
                     )}
 
-                    <button
-                      type="button"
-                      onClick={
-                        handleSubscriptionContinue
-                      }
-                      disabled={
-                        subscriptionLoading
-                      }
-                      className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-green-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    <Button
+                      iconRight={<ChevronRight size={15} />}
+                      loading={subscriptionLoading}
+                      onClick={() => void handleSubscriptionContinue()}
                     >
-                      {subscriptionLoading ? (
-                        <>
-                          <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                          İşleniyor...
-                        </>
-                      ) : subscriptionStep ===
-                        "products" ? (
-                        <>
-                          Teslimat bilgilerine geç
-                          <ChevronRight
-                            size={16}
-                          />
-                        </>
-                      ) : (
-                        <>
-                          Aboneliği oluştur
-                          <ChevronRight
-                            size={16}
-                          />
-                        </>
-                      )}
-                    </button>
+                      {subscriptionStep === "products"
+                        ? "Teslimat bilgilerine geç"
+                        : "Aboneliği oluştur"}
+                    </Button>
                   </div>
                 </div>
               </div>
-            )}
-
-            {/* Payment Footer */}
-            {subscriptionStep === "payment" && (
-              <div className="shrink-0 border-t border-gray-100 bg-white px-5 py-4 sm:px-6">
-                <button
-                  type="button"
-                  onClick={() =>
-                    navigate(
-                      "/subscription/checkout"
-                    )
-                  }
-                  className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-green-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-green-700"
+            ) : (
+              <div className="shrink-0 border-t border-line bg-paper px-5 py-4 sm:px-6">
+                <Button
+                  block
+                  size="lg"
+                  iconRight={<ChevronRight size={16} />}
+                  onClick={() => navigate("/subscription/checkout")}
                 >
                   Ödeme sayfasına geç
-                  <ChevronRight size={17} />
-                </button>
+                </Button>
               </div>
             )}
           </div>
         </div>
       )}
 
-      {/* Subscription Info Modal */}
-      {showSubscriptionInfo && (
-        <div
-          className="fixed inset-0 z-60 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
-          onClick={() =>
-            setShowSubscriptionInfo(false)
+      {/* How subscriptions work */}
+      {showSubscriptionInfo && !isSubscriptionOpen && (
+        <Modal
+          open={showSubscriptionInfo}
+          onClose={() => setShowSubscriptionInfo(false)}
+          title="Haftalık Abonelik"
+          description="Abonelik sistemi nasıl çalışır?"
+          footer={
+            <Button block onClick={() => setShowSubscriptionInfo(false)}>
+              Anladım
+            </Button>
           }
         >
-          <div
-            className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl"
-            onClick={(event) =>
-              event.stopPropagation()
-            }
-          >
-            <div className="flex items-start justify-between gap-4 border-b border-gray-100 px-5 py-4">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-green-50 text-green-600">
-                  <span className="text-lg">
-                    ↻
+          <div className="rounded-[12px] bg-pine-50 p-4">
+            <p className="text-sm font-semibold text-pine-900">Haftalık teslimat, aylık ödeme</p>
+            <p className="mt-1 text-xs leading-5 text-pine-800/80">
+              Seçtiğiniz ürünler, belirlediğiniz teslimat gününde her hafta düzenli olarak
+              adresinize teslim edilir. Abonelik ücretiniz ise aylık olarak tahsil edilir.
+            </p>
+          </div>
+
+          <div className="mt-5 space-y-3">
+            {[
+              "Ürünlerinizi seçin",
+              "Haftalık teslimat gününüzü belirleyin",
+              "Teslimat adresinizi seçin",
+              "Aylık ödemenizi tamamlayın",
+            ].map((step, index) => (
+              <div key={step} className="flex items-center gap-3">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-mist text-xs font-bold text-ink-muted">
+                  {index + 1}
+                </span>
+                <p className="text-sm text-ink-soft">{step}</p>
+              </div>
+            ))}
+          </div>
+        </Modal>
+      )}
+
+      {/* Quick view modal */}
+      {quickViewProduct && (
+        <div
+          className="fixed inset-0 z-90 flex items-center justify-center bg-ink/55 p-0 backdrop-blur-[2px] sm:p-5 lg:p-8"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setQuickViewProduct(null);
+          }}
+        >
+          <div className="relative flex h-full w-full max-w-6xl flex-col overflow-hidden bg-paper shadow-pop sm:h-auto sm:max-h-[75svh] sm:flex-row">
+            <button
+              type="button"
+              onClick={() => setQuickViewProduct(null)}
+              aria-label="Pencereyi kapat"
+              className="absolute right-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-[10px] border border-line bg-paper text-lg text-ink-muted shadow-soft transition-colors hover:border-pine-600 hover:bg-pine-700 hover:text-white"
+            >
+              ×
+            </button>
+
+            {/* Image */}
+            <div className="relative flex min-h-64 items-center justify-center bg-mist/60 sm:min-h-130 sm:w-1/2 lg:w-[55%]">
+              <div className="absolute left-5 top-5 z-10">
+                {quickViewIsOutOfStock ? (
+                  <span className="rounded-full bg-ink px-4 py-2 text-xs font-bold text-white">
+                    TÜKENDİ
                   </span>
-                </div>
-
-                <div>
-                  <h3 className="text-base font-bold text-gray-900">
-                    Haftalık Abonelik
-                  </h3>
-
-                  <p className="mt-0.5 text-xs text-gray-500">
-                    Abonelik sistemi nasıl çalışır?
-                  </p>
-                </div>
+                ) : (
+                  <span className="rounded-full border border-pine-100 bg-paper px-4 py-2 text-xs font-bold text-pine-700">
+                    STOKTA
+                  </span>
+                )}
               </div>
 
-              <button
-                type="button"
-                onClick={() =>
-                  setShowSubscriptionInfo(false)
-                }
-                className="flex h-8 w-8 cursor-pointer shrink-0 items-center justify-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
-              >
-                <X size={17} />
-              </button>
+              {quickViewPromotion && (
+                <span className="absolute left-5 top-16 z-10 rounded-full bg-sand-500 px-4 py-2 text-xs font-bold text-white">
+                  İNDİRİM
+                </span>
+              )}
+
+              <img
+                src={quickViewProduct.imageUrl || "/placeholder.png"}
+                alt={quickViewProduct.name}
+                className={`h-full max-h-100 w-full object-contain p-8 sm:p-12 ${
+                  quickViewIsOutOfStock ? "opacity-50 grayscale" : ""
+                }`}
+              />
+
+              <div className="absolute bottom-5 left-5 text-[10px] font-semibold tracking-[0.2em] text-ink-faint">
+                PAZORA
+              </div>
             </div>
 
-            <div className="px-5 py-5">
-              <div className="rounded-xl bg-green-50 p-4">
-                <p className="text-sm font-semibold text-green-900">
-                  Haftalık teslimat, aylık ödeme
+            {/* Info */}
+            <div className="scroll-slim flex min-h-0 flex-1 flex-col overflow-y-auto">
+              <div className="border-b border-line px-6 py-5 pr-16 sm:px-8">
+                <p className="text-[10px] font-bold tracking-[0.2em] text-pine-600">
+                  PAZORA PRODUCT DETAILS
                 </p>
-
-                <p className="mt-1 text-xs leading-5 text-green-800/80">
-                  Seçtiğiniz ürünler, belirlediğiniz
-                  teslimat gününde her hafta düzenli
-                  olarak adresinize teslim edilir.
-                  Abonelik ücretiniz ise aylık olarak
-                  tahsil edilir.
-                </p>
+                <h2 className="mt-2 text-xl font-extrabold leading-8 tracking-tight text-ink sm:text-2xl">
+                  {quickViewProduct.name}
+                </h2>
               </div>
 
-              <div className="mt-5 space-y-3">
-                {[
-                  "Ürünlerinizi seçin",
-                  "Haftalık teslimat gününüzü belirleyin",
-                  "Teslimat adresinizi seçin",
-                  "Aylık ödemenizi tamamlayın",
-                ].map((step, index) => (
-                  <div
-                    key={step}
-                    className="flex items-center gap-3"
-                  >
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gray-100 text-xs font-bold text-gray-600">
-                      {index + 1}
-                    </span>
+              <div className="flex-1 px-6 py-6 sm:px-8">
+                <section>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-ink-faint">
+                    Ürün Açıklaması
+                  </h3>
+                  <p className="mt-3 whitespace-pre-line text-sm leading-7 text-ink-soft">
+                    {quickViewProduct.description?.trim() ||
+                      "Bu ürün için henüz açıklama eklenmemiştir."}
+                  </p>
+                </section>
 
-                    <p className="text-sm text-gray-700">
-                      {step}
+                {quickViewVariants.length > 0 && (
+                  <section className="mt-7 border-t border-line pt-6">
+                    <label
+                      htmlFor="quick-view-variant"
+                      className="mb-3 block text-sm font-bold text-ink"
+                    >
+                      Paket / Boyut Seçimi
+                    </label>
+                    <select
+                      id="quick-view-variant"
+                      value={quickViewSelectedVariant?.id ?? ""}
+                      onChange={(event) => {
+                        setQuickViewVariantId(event.target.value);
+                        setQuickViewQuantity(1);
+                      }}
+                      className="h-11 w-full rounded-[10px] border border-line bg-paper px-4 text-sm font-medium text-ink outline-none transition-colors focus:border-pine-500"
+                    >
+                      {quickViewVariants.map((variant) => (
+                        <option
+                          key={variant.id}
+                          value={variant.id}
+                          disabled={variant.stockQuantity <= 0}
+                        >
+                          {variant.name} — {variant.price.toLocaleString("tr-TR")} ₺
+                          {" | "}
+                          {variant.stockQuantity > 0
+                            ? `Stok: ${variant.stockQuantity}`
+                            : "Tükendi"}
+                        </option>
+                      ))}
+                    </select>
+                  </section>
+                )}
+
+                <section className="mt-7 border-t border-line pt-6">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-ink-faint">
+                    Satış Fiyatı
+                  </p>
+
+                  {quickViewPromotion && (
+                    <div className="mt-2 flex flex-wrap items-center gap-3">
+                      <span className="text-sm text-ink-faint line-through tabular-nums">
+                        {quickViewPromotion.originalPrice.toLocaleString("tr-TR")} ₺
+                      </span>
+                      <Badge tone="warn">İNDİRİMLİ FİYAT</Badge>
+                    </div>
+                  )}
+
+                  <p className="mt-1 text-3xl font-extrabold tracking-tight text-pine-700 tabular-nums">
+                    {quickViewDisplayPrice.toLocaleString("tr-TR")} ₺
+                  </p>
+
+                  {quickViewPromotion && (
+                    <p className="mt-2 text-xs font-semibold text-warn">
+                      {quickViewPromotion.promotionName}
                     </p>
+                  )}
+                </section>
+
+                <section className="mt-7 border-t border-line pt-6">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-sm font-semibold text-ink-soft">Stok Durumu</span>
+                    <span
+                      className={`text-sm font-bold ${
+                        quickViewStock > 0 ? "text-ok" : "text-danger"
+                      }`}
+                    >
+                      {quickViewStock > 0 ? `${quickViewStock} adet stokta` : "Stokta Yok"}
+                    </span>
                   </div>
-                ))}
+
+                  {quickViewStock > 0 && (
+                    <div className="mt-5">
+                      <p className="mb-3 text-sm font-bold text-ink-soft">Adet</p>
+                      <QuantityStepper
+                        value={quickViewQuantity}
+                        max={quickViewStock}
+                        onChange={setQuickViewQuantity}
+                      />
+                    </div>
+                  )}
+                </section>
               </div>
 
-              <p className="mt-5 border-t border-gray-100 pt-4 text-xs leading-5 text-gray-500">
-                Aboneliğiniz aktif olduktan sonra
-                seçtiğiniz ürünler her hafta belirlediğiniz
-                günde teslim edilir. Abonelik ödemeniz aylık
-                olarak tahsil edilir.
-              </p>
-
-              <button
-                type="button"
-                onClick={() =>
-                  setShowSubscriptionInfo(false)
-                }
-                className="mt-5 w-full cursor-pointer rounded-xl bg-green-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-green-700"
-              >
-                Anladım
-              </button>
+              {/* Footer */}
+              <div className="sticky bottom-0 border-t border-line bg-paper px-6 py-5 sm:px-8">
+                <Button
+                  block
+                  size="lg"
+                  disabled={
+                    quickViewIsOutOfStock ||
+                    quickViewQuantity < 1 ||
+                    quickViewQuantity > quickViewStock
+                  }
+                  onClick={async () => {
+                    const success = await handleAddToCart(
+                      quickViewProduct,
+                      quickViewSelectedVariant?.id ?? null,
+                      quickViewQuantity,
+                    );
+                    if (success) {
+                      setQuickViewProduct(null);
+                      setQuickViewQuantity(1);
+                    }
+                  }}
+                >
+                  Sepete Ekle
+                </Button>
+                <p className="mt-3 text-center text-[10px] font-medium tracking-wide text-ink-faint">
+                  PAZORA — GÜNLÜK İHTİYAÇLARINIZ TEK YERDE
+                </p>
+              </div>
             </div>
           </div>
         </div>
       )}
- 
-{quickViewProduct && (
-  <div
-    className="fixed inset-0 z-100 flex items-center justify-center bg-[#14251B]/60 p-0 backdrop-blur-sm sm:p-5 lg:p-8"
-    onClick={() => setQuickViewProduct(null)}
-  >
-    <div
-      className="relative flex h-full w-full max-w-6xl flex-col overflow-hidden bg-white shadow-2xl sm:h-auto sm:max-h-[70vh] sm:flex-row"
-      onClick={(event) => event.stopPropagation()}
-    >
-      {/* Close Button */}
-      <button
-        type="button"
-        onClick={() => setQuickViewProduct(null)}
-        aria-label="Pencereyi kapat"
-        className="absolute right-4 top-4 z-20 flex h-10 w-10 items-center justify-center border border-gray-200 bg-white text-xl text-gray-600 shadow-sm transition hover:border-[#176B4D] hover:bg-[#176B4D] hover:text-white"
-      >
-        ×
-      </button>
 
-      {/* Product Image */}
-      <div className="relative flex min-h-70 items-center justify-center bg-[#F6F9F6] sm:min-h-130 sm:w-1/2 lg:w-[55%]">
-        <div className="absolute left-5 top-5 z-10">
-          {quickViewIsOutOfStock ? (
-            <span className="bg-gray-900 px-4 py-2 text-xs font-bold text-white">
-              TÜKENDİ
-            </span>
-          ) : (
-            <span className="border border-emerald-100 bg-white px-4 py-2 text-xs font-bold text-emerald-700">
-              STOKTA
-            </span>
-          )}
-        </div>
-
-        {quickViewPromotion && (
-          <span className="absolute left-5 top-16 z-10 bg-orange-500 px-4 py-2 text-xs font-bold text-white">
-            İNDİRİM
-          </span>
-        )}
-
-        <img
-          src={quickViewProduct.imageUrl || "/placeholder.png"}
-          alt={quickViewProduct.name}
-          className={`h-full max-h-100 w-full object-contain p-8 sm:p-12 ${
-            quickViewIsOutOfStock ? "opacity-50 grayscale" : ""
-          }`}
-        />
-
-        <div className="absolute bottom-5 left-5 text-[10px] font-semibold tracking-[0.2em] text-gray-400">
-          PAZORA
-        </div>
-      </div>
-
-      {/* Product Information */}
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-        {/* Header */}
-        <div className="border-b border-gray-100 px-6 py-5 pr-16 sm:px-8">
-          <p className="text-[10px] font-bold tracking-[0.2em] text-[#176B4D]">
-            PAZORA PRODUCT DETAILS
-          </p>
-
-          <h2 className="mt-2 text-xl font-extrabold leading-8 text-[#24372D] sm:text-2xl">
-            {quickViewProduct.name}
-          </h2>
-        </div>
-
-        <div className="flex-1 px-6 py-6 sm:px-8">
-          {/* Description */}
-          <section>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400">
-              Ürün Açıklaması
-            </h3>
-
-            <p className="mt-3 whitespace-pre-line text-sm leading-7 text-gray-600">
-              {quickViewProduct.description?.trim() ||
-                "Bu ürün için henüz açıklama eklenmemiştir."}
-            </p>
-          </section>
-
-          {/* Variant Selection */}
-          {quickViewVariants.length > 0 && (
-            <section className="mt-7 border-t border-gray-100 pt-6">
-              <label className="mb-3 block text-sm font-bold text-[#24372D]">
-                Paket / Boyut Seçimi
-              </label>
-
-              <select
-                value={quickViewSelectedVariant?.id ?? ""}
-                onChange={(event) => {
-                  setQuickViewVariantId(event.target.value);
-                  setQuickViewQuantity(1);
-                }}
-                className="h-12 w-full border border-gray-200 bg-white px-4 text-sm font-medium text-gray-800 outline-none transition hover:border-gray-300 focus:border-[#176B4D] focus:ring-2 focus:ring-emerald-100"
-              >
-                {quickViewVariants.map((variant) => (
-                  <option
-                    key={variant.id}
-                    value={variant.id}
-                    disabled={variant.stockQuantity <= 0}
-                  >
-                    {variant.name} —{" "}
-                    {variant.price.toLocaleString("tr-TR")} ₺
-                    {" | "}
-                    {variant.stockQuantity > 0
-                      ? `Stok: ${variant.stockQuantity}`
-                      : "Tükendi"}
-                  </option>
-                ))}
-              </select>
-            </section>
-          )}
-
-          {/* Price */}
-          <section className="mt-7 border-t border-gray-100 pt-6">
-            <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">
-              Satış Fiyatı
-            </p>
-
-            {quickViewPromotion && (
-              <div className="mt-2 flex flex-wrap items-center gap-3">
-                <span className="text-sm text-gray-400 line-through">
-                  {quickViewPromotion.originalPrice.toLocaleString("tr-TR")} ₺
-                </span>
-
-                <span className="bg-orange-50 px-2 py-1 text-[10px] font-bold text-orange-600">
-                  İNDİRİMLİ FİYAT
-                </span>
-              </div>
-            )}
-
-            <p className="mt-1 text-3xl font-extrabold tracking-tight text-[#176B4D]">
-              {quickViewDisplayPrice.toLocaleString("tr-TR")} ₺
-            </p>
-
-            {quickViewPromotion && (
-              <p className="mt-2 text-xs font-semibold text-orange-600">
-                {quickViewPromotion.promotionName}
-              </p>
-            )}
-          </section>
-
-          {/* Stock */}
-          <section className="mt-7 border-t border-gray-100 pt-6">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-sm font-semibold text-gray-700">
-                Stok Durumu
-              </span>
-
-              <span
-                className={`text-sm font-bold ${
-                  quickViewStock > 0
-                    ? "text-emerald-700"
-                    : "text-red-600"
-                }`}
-              >
-                {quickViewStock > 0
-                  ? `${quickViewStock} adet stokta`
-                  : "Stokta Yok"}
-              </span>
-            </div>
-
-            {/* Quantity */}
-            {quickViewStock > 0 && (
-              <div className="mt-5">
-                <label className="mb-3 block text-sm font-bold text-gray-700">
-                  Adet
-                </label>
-
-                <div className="flex h-12 w-40 items-center border border-gray-200">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setQuickViewQuantity((quantity) =>
-                        Math.max(1, quantity - 1)
-                      )
-                    }
-                    disabled={quickViewQuantity <= 1}
-                    className="h-full w-12 text-xl text-gray-600 transition hover:bg-gray-100 disabled:opacity-30"
-                  >
-                    −
-                  </button>
-
-                  <span className="flex-1 text-center text-sm font-bold text-gray-900">
-                    {quickViewQuantity}
-                  </span>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setQuickViewQuantity((quantity) =>
-                        Math.min(quickViewStock, quantity + 1)
-                      )
-                    }
-                    disabled={quickViewQuantity >= quickViewStock}
-                    className="h-full w-12 text-xl text-gray-600 transition hover:bg-gray-100 disabled:opacity-30"
-                  >
-                    +
-                  </button>
-                </div>
-              </div>
-            )}
-          </section>
-        </div>
-
-        {/* Footer / Add to Cart */}
-        <div className="sticky bottom-0 border-t border-gray-100 bg-white px-6 py-5 sm:px-8">
-          <button
-            type="button"
-            onClick={async () => {
-              const success = await handleAddToCart(
-                quickViewProduct,
-                quickViewSelectedVariant?.id ?? null,
-                quickViewQuantity
-              );
-
-              if (success) {
-                setQuickViewProduct(null);
-                setQuickViewQuantity(1);
-              }
-            }}
-            disabled={
-              quickViewIsOutOfStock ||
-              quickViewQuantity < 1 ||
-              quickViewQuantity > quickViewStock
-            }
-            className="flex min-h-14 w-full items-center justify-center gap-3 bg-[#176B4D] px-6 text-sm font-bold text-white shadow-sm transition hover:bg-[#12563D] hover:shadow-md active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-gray-300"
-          >
-            Sepete Ekle
-          </button>
-
-          <p className="mt-3 text-center text-[10px] font-medium tracking-wide text-gray-400">
-            PAZORA — GÜNLÜK İHTİYAÇLARINIZ TEK YERDE
-          </p>
-       
-        </div>
-         
-      </div>
-    </div>
-  </div>
-)}
-  <FloatingAiAssistant
-  mode={aiAssistantMode}
-  contextName={businessName}
-/>
+      <FloatingAiAssistant mode={aiAssistantMode} contextName={businessName} />
     </div>
   );
 }

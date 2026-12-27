@@ -2,12 +2,17 @@ import { useEffect, useState } from "react";
 import {
   Search,
   Package,
-  RefreshCw,
   ChevronLeft,
   ChevronRight,
   Plus,
-  X
 } from "lucide-react";
+import { Link } from "react-router-dom";
+import PageHeader from "../../shared/ui/PageHeader";
+import Card from "../../shared/ui/Card";
+import Button from "../../shared/ui/Button";
+import Modal from "../../shared/ui/Modal";
+import { Input, Select } from "../../shared/ui/Input";
+import { Banner, EmptyState, LoadingState, Skeleton } from "../../shared/ui/States";
 import { getCategories, type Category } from "../../api/categories.api";
 import {
   getMyBusinesses,
@@ -36,115 +41,110 @@ import {
   type ProductDetails,
 } from "../../api/products.api";
 
-export default function ProductsPage() {
-  const [businessId, setBusinessId] = useState("");
-  const [businesses, setBusinesses] = useState<
-    { id: string; name: string }[]
-  >([]);
-  const [features, setFeatures] =
-  useState<SellerPlanFeatures | null>(null);
-
-const [featuresLoading, setFeaturesLoading] = useState(false);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [products, setProducts] = useState<Product[]>([]);
-const [editingProduct, setEditingProduct] =
-  useState<ProductDetails | null>(null);
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
-  const [refreshKey, setRefreshKey] = useState(0);
-  const [totalCount, setTotalCount] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-const [showCreateForm, setShowCreateForm] = useState(false);
-const [saving, setSaving] = useState(false);
-const [formError, setFormError] = useState("");
-const [managingProduct, setManagingProduct] =
-  useState<ProductDetails | null>(null);
-const [activeOptionGroupId, setActiveOptionGroupId] = useState<string | null>(null);
-const [optionSaving, setOptionSaving] = useState(false);
-const [optionError, setOptionError] = useState("");
-
-const [optionForm, setOptionForm] = useState({
-  name: "",
-  additionalPrice: "0",
-  displayOrder: "0",
-});
-  const [showOptionGroupForm, setShowOptionGroupForm] = useState(false);
-const [optionGroupSaving, setOptionGroupSaving] = useState(false);
-const [optionGroupError, setOptionGroupError] = useState("");
-
-
-const [optionGroupForm, setOptionGroupForm] = useState({
-  name: "",
-  isRequired: false,
-  minSelections: "0",
-  maxSelections: "1",
-  displayOrder: "0",
-});
-const [showVariantForm, setShowVariantForm] = useState(false);
-
-const [variantSaving, setVariantSaving] = useState(false);
-
-const [variantError, setVariantError] = useState("");
-
-const [variantForm, setVariantForm] = useState({
-  name: "",
-  sku: "",
-  price: "",
-  stockQuantity: "",
-});
-
-const [form, setForm] = useState({
+const emptyForm = {
   name: "",
   description: "",
   price: "",
   sku: "",
   categoryId: "",
   imageUrl: "",
-});
+};
+
+export default function ProductsPage() {
+  const [businessId, setBusinessId] = useState("");
+  const [businesses, setBusinesses] = useState<
+    { id: string; name: string }[]
+  >([]);
+  const [features, setFeatures] = useState<SellerPlanFeatures | null>(null);
+  const [featuresLoading, setFeaturesLoading] = useState(false);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [editingProduct, setEditingProduct] = useState<ProductDetails | null>(null);
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [totalCount, setTotalCount] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState("");
+  const [managingProduct, setManagingProduct] = useState<ProductDetails | null>(null);
+  const [activeOptionGroupId, setActiveOptionGroupId] = useState<string | null>(null);
+  const [optionSaving, setOptionSaving] = useState(false);
+  const [optionError, setOptionError] = useState("");
+
+  const [optionForm, setOptionForm] = useState({
+    name: "",
+    additionalPrice: "0",
+    displayOrder: "0",
+  });
+  const [showOptionGroupForm, setShowOptionGroupForm] = useState(false);
+  const [optionGroupSaving, setOptionGroupSaving] = useState(false);
+  const [optionGroupError, setOptionGroupError] = useState("");
+
+  const [optionGroupForm, setOptionGroupForm] = useState({
+    name: "",
+    isRequired: false,
+    minSelections: "0",
+    maxSelections: "1",
+    displayOrder: "0",
+  });
+  const [showVariantForm, setShowVariantForm] = useState(false);
+
+  const [variantSaving, setVariantSaving] = useState(false);
+  const [variantError, setVariantError] = useState("");
+
+  const [variantForm, setVariantForm] = useState({
+    name: "",
+    sku: "",
+    price: "",
+    stockQuantity: "",
+  });
+
+  const [form, setForm] = useState(emptyForm);
   const pageSize = 10;
+
   useEffect(() => {
-  if (!businessId) {
-    setFeatures(null);
-    return;
-  }
+    if (!businessId) {
+      setFeatures(null);
+      return;
+    }
 
-  let cancelled = false;
+    let cancelled = false;
 
-  async function loadFeatures() {
-    setFeaturesLoading(true);
+    async function loadFeatures() {
+      setFeaturesLoading(true);
 
-    try {
-      const result = await getSellerPlanFeatures(businessId);
-
-      if (!cancelled) {
-        setFeatures(result);
-      }
-    } catch (error) {
-      if (!cancelled) {
-        console.error("Plan özellikleri yüklenemedi:", error);
-        setFeatures(null);
-      }
-    } finally {
-      if (!cancelled) {
-        setFeaturesLoading(false);
+      try {
+        const result = await getSellerPlanFeatures(businessId);
+        if (!cancelled) {
+          setFeatures(result);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          console.error("Plan özellikleri yüklenemedi:", err);
+          setFeatures(null);
+        }
+      } finally {
+        if (!cancelled) {
+          setFeaturesLoading(false);
+        }
       }
     }
-  }
 
-  void loadFeatures();
+    void loadFeatures();
 
-  return () => {
-    cancelled = true;
-  };
-}, [businessId]);
+    return () => {
+      cancelled = true;
+    };
+  }, [businessId]);
 
   useEffect(() => {
     async function loadBusinesses() {
       try {
         const result = await getMyBusinesses();
         setBusinesses(result);
-
         if (result.length > 0) {
           setBusinessId(result[0].id);
         }
@@ -157,54 +157,54 @@ const [form, setForm] = useState({
     void loadBusinesses();
   }, []);
 
- useEffect(() => {
-  if (!businessId) {
-    setProducts([]);
-    setCategories([]);
-    setLoading(false);
-    return;
-  }
+  useEffect(() => {
+    if (!businessId) {
+      setProducts([]);
+      setCategories([]);
+      setLoading(false);
+      return;
+    }
 
-  let cancelled = false;
+    let cancelled = false;
 
-  async function loadProducts() {
-    setLoading(true);
-    setError("");
+    async function loadProducts() {
+      setLoading(true);
+      setError("");
 
-    try {
-      const [categoryResult, productResult] = await Promise.all([
-        getCategories(businessId),
-        getProducts(businessId, page, pageSize),
-      ]);
+      try {
+        const [categoryResult, productResult] = await Promise.all([
+          getCategories(businessId),
+          getProducts(businessId, page, pageSize),
+        ]);
 
-      if (cancelled) return;
+        if (cancelled) return;
 
-      setCategories(
-        categoryResult.filter(
-          (category) => category.status.toLowerCase() === "active"
-        )
-      );
+        setCategories(
+          categoryResult.filter(
+            (category) => category.status.toLowerCase() === "active"
+          )
+        );
 
-      setProducts(productResult.items);
-      setTotalCount(productResult.totalCount);
-    } catch (error) {
-      if (!cancelled) {
-        console.error("Ürünler yüklenemedi:", error);
-        setError("Ürünler yüklenemedi. Lütfen tekrar deneyin.");
-      }
-    } finally {
-      if (!cancelled) {
-        setLoading(false);
+        setProducts(productResult.items);
+        setTotalCount(productResult.totalCount);
+      } catch (err) {
+        if (!cancelled) {
+          console.error("Ürünler yüklenemedi:", err);
+          setError("Ürünler yüklenemedi. Lütfen tekrar deneyin.");
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     }
-  }
 
-  void loadProducts();
+    void loadProducts();
 
-  return () => {
-    cancelled = true;
-  };
-}, [businessId, page, refreshKey]);
+    return () => {
+      cancelled = true;
+    };
+  }, [businessId, page, refreshKey]);
 
   const filteredProducts = products.filter((product) =>
     product.name.toLocaleLowerCase("tr-TR").includes(
@@ -215,479 +215,396 @@ const [form, setForm] = useState({
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
 
   const openVariantManager = async (productId: string) => {
-  if (!businessId) return;
+    if (!businessId) return;
 
-  try {
-    setError("");
+    try {
+      setError("");
+      const product = await getProduct(businessId, productId);
+      setManagingProduct(product);
+      setShowVariantForm(false);
+      setVariantError("");
+    } catch (err) {
+      console.error("Ürün detayları yüklenemedi:", err);
+      setError("Ürün detayları yüklenemedi.");
+    }
+  };
 
-    const product = await getProduct(businessId, productId);
+  const handleAddVariant = async () => {
+    if (!businessId || !managingProduct) return;
 
-    setManagingProduct(product);
-    setShowVariantForm(false);
+    if (!variantForm.name.trim() || !variantForm.price.trim()) {
+      setVariantError("Varyant adı ve fiyatı zorunludur.");
+      return;
+    }
+
+    const price = Number(variantForm.price);
+    const stockQuantity = Number(variantForm.stockQuantity || 0);
+
+    if (!Number.isFinite(price) || price < 0 ||
+        !Number.isInteger(stockQuantity) || stockQuantity < 0) {
+      setVariantError("Fiyat veya stok miktarı geçersiz.");
+      return;
+    }
+
+    setVariantSaving(true);
     setVariantError("");
-  } catch (error) {
-    console.error("Ürün detayları yüklenemedi:", error);
-    setError("Ürün detayları yüklenemedi.");
-  }
-};
 
-const handleAddVariant = async () => {
-  if (!businessId || !managingProduct) return;
+    try {
+      await addProductVariant(
+        businessId,
+        managingProduct.id,
+        {
+          name: variantForm.name.trim(),
+          sku: variantForm.sku.trim() || null,
+          price,
+          stockQuantity,
+        }
+      );
 
-  if (!variantForm.name.trim() || !variantForm.price.trim()) {
-    setVariantError("Varyant adı ve fiyatı zorunludur.");
-    return;
-  }
+      const updatedProduct = await getProduct(businessId, managingProduct.id);
+      setManagingProduct(updatedProduct);
+      setVariantForm({ name: "", sku: "", price: "", stockQuantity: "" });
+      setShowVariantForm(false);
 
-  const price = Number(variantForm.price);
-  const stockQuantity = Number(variantForm.stockQuantity || 0);
+      const result = await getProducts(businessId, page, pageSize);
+      setProducts(result.items);
+    } catch (err) {
+      console.error("Varyant eklenemedi:", err);
+      setVariantError("Varyant eklenemedi. Lütfen tekrar deneyin.");
+    } finally {
+      setVariantSaving(false);
+    }
+  };
 
-  if (!Number.isFinite(price) || price < 0 ||
-      !Number.isInteger(stockQuantity) || stockQuantity < 0) {
-    setVariantError("Fiyat veya stok miktarı geçersiz.");
-    return;
-  }
+  const handleAddOptionGroup = async () => {
+    if (!businessId || !managingProduct) return;
 
-  setVariantSaving(true);
-  setVariantError("");
+    if (!optionGroupForm.name.trim()) {
+      setOptionGroupError("Grup adı zorunludur.");
+      return;
+    }
 
-  try {
-    await addProductVariant(
-      businessId,
-      managingProduct.id,
-      {
-        name: variantForm.name.trim(),
-        sku: variantForm.sku.trim() || null,
-        price,
-        stockQuantity,
-      }
-    );
+    const minSelections = Number(optionGroupForm.minSelections);
+    const maxSelections = Number(optionGroupForm.maxSelections);
+    const displayOrder = Number(optionGroupForm.displayOrder);
 
-    const updatedProduct = await getProduct(
-      businessId,
-      managingProduct.id
-    );
+    if (
+      !Number.isInteger(minSelections) ||
+      !Number.isInteger(maxSelections) ||
+      !Number.isInteger(displayOrder) ||
+      minSelections < 0 ||
+      maxSelections < 1 ||
+      minSelections > maxSelections ||
+      displayOrder < 0
+    ) {
+      setOptionGroupError("Seçim değerleri geçersiz.");
+      return;
+    }
 
-    setManagingProduct(updatedProduct);
-    setVariantForm({
-      name: "",
-      sku: "",
-      price: "",
-      stockQuantity: "",
-    });
+    setOptionGroupSaving(true);
+    setOptionGroupError("");
 
-    setShowVariantForm(false);
+    try {
+      await addProductOptionGroup(businessId, managingProduct.id, {
+        name: optionGroupForm.name.trim(),
+        isRequired: optionGroupForm.isRequired,
+        minSelections,
+        maxSelections,
+        displayOrder,
+      });
 
-    const result = await getProducts(businessId, page, pageSize);
-    setProducts(result.items);
-  } catch (error) {
-    console.error("Varyant eklenemedi:", error);
-    setVariantError("Varyant eklenemedi. Lütfen tekrar deneyin.");
-  } finally {
-    setVariantSaving(false);
-  }
-};
+      const updatedProduct = await getProduct(businessId, managingProduct.id);
+      setManagingProduct(updatedProduct);
+      setOptionGroupForm({
+        name: "",
+        isRequired: false,
+        minSelections: "0",
+        maxSelections: "1",
+        displayOrder: "0",
+      });
+      setShowOptionGroupForm(false);
+    } catch (err) {
+      console.error("Seçenek grubu eklenemedi:", err);
+      setOptionGroupError("Seçenek grubu eklenemedi.");
+    } finally {
+      setOptionGroupSaving(false);
+    }
+  };
 
-const handleAddOptionGroup = async () => {
-  if (!businessId || !managingProduct) return;
+  const handleAddOption = async (optionGroupId: string) => {
+    if (!businessId || !managingProduct) return;
 
-  if (!optionGroupForm.name.trim()) {
-    setOptionGroupError("Grup adı zorunludur.");
-    return;
-  }
+    if (!optionForm.name.trim()) {
+      setOptionError("Seçenek adı zorunludur.");
+      return;
+    }
 
-  const minSelections = Number(optionGroupForm.minSelections);
-  const maxSelections = Number(optionGroupForm.maxSelections);
-  const displayOrder = Number(optionGroupForm.displayOrder);
+    const additionalPrice = Number(optionForm.additionalPrice);
+    const displayOrder = Number(optionForm.displayOrder);
 
-  if (
-    !Number.isInteger(minSelections) ||
-    !Number.isInteger(maxSelections) ||
-    !Number.isInteger(displayOrder) ||
-    minSelections < 0 ||
-    maxSelections < 1 ||
-    minSelections > maxSelections ||
-    displayOrder < 0
-  ) {
-    setOptionGroupError("Seçim değerleri geçersiz.");
-    return;
-  }
+    if (
+      !Number.isFinite(additionalPrice) ||
+      additionalPrice < 0 ||
+      !Number.isInteger(displayOrder) ||
+      displayOrder < 0
+    ) {
+      setOptionError("Fiyat veya sıralama değeri geçersiz.");
+      return;
+    }
 
-  setOptionGroupSaving(true);
-  setOptionGroupError("");
+    setOptionSaving(true);
+    setOptionError("");
 
-  try {
-    await addProductOptionGroup(businessId, managingProduct.id, {
-      name: optionGroupForm.name.trim(),
-      isRequired: optionGroupForm.isRequired,
-      minSelections,
-      maxSelections,
-      displayOrder,
-    });
-
-    const updatedProduct = await getProduct(
-      businessId,
-      managingProduct.id
-    );
-
-    setManagingProduct(updatedProduct);
-    setOptionGroupForm({
-      name: "",
-      isRequired: false,
-      minSelections: "0",
-      maxSelections: "1",
-      displayOrder: "0",
-    });
-    setShowOptionGroupForm(false);
-  } catch (error) {
-    console.error("Seçenek grubu eklenemedi:", error);
-    setOptionGroupError("Seçenek grubu eklenemedi.");
-  } finally {
-    setOptionGroupSaving(false);
-  }
-};
-
-const handleAddOption = async (optionGroupId: string) => {
-  if (!businessId || !managingProduct) return;
-
-  if (!optionForm.name.trim()) {
-    setOptionError("Seçenek adı zorunludur.");
-    return;
-  }
-
-  const additionalPrice = Number(optionForm.additionalPrice);
-  const displayOrder = Number(optionForm.displayOrder);
-
-  if (
-    !Number.isFinite(additionalPrice) ||
-    additionalPrice < 0 ||
-    !Number.isInteger(displayOrder) ||
-    displayOrder < 0
-  ) {
-    setOptionError("Fiyat veya sıralama değeri geçersiz.");
-    return;
-  }
-
-  setOptionSaving(true);
-  setOptionError("");
-
-  try {
-    await addProductOption(
-      businessId,
-      managingProduct.id,
-      optionGroupId,
-      {
+    try {
+      await addProductOption(businessId, managingProduct.id, optionGroupId, {
         name: optionForm.name.trim(),
         additionalPrice,
         displayOrder,
-      }
-    );
+      });
 
-    const updatedProduct = await getProduct(
-      businessId,
-      managingProduct.id
-    );
-
-    setManagingProduct(updatedProduct);
-    setOptionForm({
-      name: "",
-      additionalPrice: "0",
-      displayOrder: "0",
-    });
-    setActiveOptionGroupId(null);
-  } catch (error) {
-    console.error("Seçenek eklenemedi:", error);
-    setOptionError("Seçenek eklenemedi. Lütfen tekrar deneyin.");
-  } finally {
-    setOptionSaving(false);
-  }
-};
+      const updatedProduct = await getProduct(businessId, managingProduct.id);
+      setManagingProduct(updatedProduct);
+      setOptionForm({ name: "", additionalPrice: "0", displayOrder: "0" });
+      setActiveOptionGroupId(null);
+    } catch (err) {
+      console.error("Seçenek eklenemedi:", err);
+      setOptionError("Seçenek eklenemedi. Lütfen tekrar deneyin.");
+    } finally {
+      setOptionSaving(false);
+    }
+  };
 
   return (
-    <div className="pazora-workspace space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-gray-900">
-            Ürünler
-          </h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Mağazanızın ürünlerini yönetin.
-          </p>
-        </div>
-
-     <button
-  type="button"
-  onClick={() => {
-    setFormError("");
-    setShowCreateForm(true);
-  }}
-  className="inline-flex cursor-pointer items-center justify-center gap-2 bg-[#115E59] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#134E4A]"
->
-  <Plus size={18} />
-  Yeni Ürün Ekle
-</button>
-           </div>
+    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6">
+      <PageHeader
+        title="Ürünler"
+        description="Mağazanızın ürünlerini yönetin."
+        actions={
+          <Button
+            icon={<Plus size={17} />}
+            onClick={() => {
+              setFormError("");
+              setShowCreateForm(true);
+            }}
+          >
+            Yeni Ürün Ekle
+          </Button>
+        }
+      />
 
       {/* PRO Product Management */}
       {featuresLoading ? (
-        <div className="h-28 animate-pulse border border-gray-200 bg-gray-50" />
+        <Skeleton className="h-28 rounded-2xl" />
       ) : features?.products.advancedManagement ? (
-        <div className="border border-[#B9DCD5] bg-white p-5">
+        <div className="rounded-2xl border border-pine-200 bg-paper p-5 shadow-soft">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div>
               <div className="mb-2 flex items-center gap-2">
-                <span className="bg-[#D5ECE7] px-2 py-1 text-xs font-bold text-[#134E4A]">
-                  PRO
-                </span>
-                <span className="text-sm font-semibold text-gray-900">
-                  Gelişmiş ürün yönetimi
-                </span>
+                <span className="rounded-full bg-pine-50 px-2.5 py-1 text-xs font-bold text-pine-700">PRO</span>
+                <span className="text-sm font-semibold text-ink">Gelişmiş ürün yönetimi</span>
               </div>
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-ink-muted">
                 Mevcut sayfadaki ürünlerinizin durumunu takip edin.
               </p>
             </div>
 
             <div className="flex gap-6">
               <div>
-                <p className="text-xs text-gray-500">Aktif</p>
-                <p className="mt-1 text-xl font-bold text-[#115E59]">
-                  {products.filter(
-                    (product) => product.status.toLowerCase() === "active"
-                  ).length}
+                <p className="text-xs text-ink-muted">Aktif</p>
+                <p className="mt-1 text-xl font-bold text-pine-700">
+                  {products.filter((product) => product.status.toLowerCase() === "active").length}
                 </p>
               </div>
-
               <div>
-                <p className="text-xs text-gray-500">Pasif</p>
-                <p className="mt-1 text-xl font-bold text-gray-700">
-                  {products.filter(
-                    (product) => product.status.toLowerCase() !== "active"
-                  ).length}
+                <p className="text-xs text-ink-muted">Pasif</p>
+                <p className="mt-1 text-xl font-bold text-ink-soft">
+                  {products.filter((product) => product.status.toLowerCase() !== "active").length}
                 </p>
               </div>
             </div>
           </div>
 
-          <p className="mt-3 border-t border-gray-100 pt-3 text-xs text-gray-400">
+          <p className="mt-3 border-t border-line pt-3 text-xs text-ink-faint">
             Bu sayılar yalnızca görüntülenen sayfadaki ürünleri kapsar.
           </p>
         </div>
       ) : (
-        <div className="flex flex-col justify-between gap-4 border border-gray-200 bg-gray-50 p-5 sm:flex-row sm:items-center">
+        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-line bg-mist p-5 shadow-soft sm:flex-row sm:items-center">
           <div>
             <div className="mb-2 flex items-center gap-2">
-              <span className="bg-[#D5ECE7] px-2 py-1 text-xs font-bold text-[#134E4A]">
-                PRO
-              </span>
-              <h3 className="text-sm font-semibold text-gray-900">
-                Gelişmiş ürün yönetimini keşfedin
-              </h3>
+              <span className="rounded-full bg-pine-50 px-2.5 py-1 text-xs font-bold text-pine-700">PRO</span>
+              <h3 className="text-sm font-semibold text-ink">Gelişmiş ürün yönetimini keşfedin</h3>
             </div>
-            <p className="text-sm text-gray-500">
+            <p className="text-sm text-ink-muted">
               Ürün kataloğunuz için gelişmiş yönetim özelliklerine erişin.
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => window.location.assign("/seller-plans")}
-            className="shrink-0 bg-[#115E59] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#134E4A]"
-          >
-            PRO'yu keşfet
-          </button>
+          <Link to="/seller-plans" className="shrink-0">
+            <Button>PRO'yu keşfet</Button>
+          </Link>
         </div>
       )}
 
       {businesses.length > 1 && (
-        <div className="max-w-sm">
-          <label className="mb-2 block text-sm font-medium text-gray-700">
-            Mağaza seçin
-          </label>
-          <select
-            value={businessId}
-            onChange={(event) => {
-              setBusinessId(event.target.value);
-              setPage(1);
-            }}
-            className="w-full border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-[#115E59]"
-          >
-            {businesses.map((business) => (
-              <option key={business.id} value={business.id}>
-                {business.name}
-              </option>
-            ))}
-          </select>
-        </div>
+        <Select
+          label="Mağaza seçin"
+          value={businessId}
+          onChange={(event) => {
+            setBusinessId(event.target.value);
+            setPage(1);
+          }}
+          options={businesses.map((business) => ({ value: business.id, label: business.name }))}
+          containerClassName="max-w-sm"
+        />
       )}
+
       {showCreateForm && (
-  <ProductCreateForm
-    value={form}
-    categories={categories}
-    saving={saving}
-    error={formError}
-    onChange={(field, value) =>
-      setForm((current) => ({ ...current, [field]: value }))
-    }
-    onCancel={() => {
-      setShowCreateForm(false);
-      setFormError("");
-    }}
-    onSubmit={async () => {
-      if (!businessId) {
-        setFormError("Önce bir mağaza seçin.");
-        return;
-      }
+        <ProductCreateForm
+          value={form}
+          categories={categories}
+          saving={saving}
+          error={formError}
+          onChange={(field, value) =>
+            setForm((current) => ({ ...current, [field]: value }))
+          }
+          onCancel={() => {
+            setShowCreateForm(false);
+            setFormError("");
+          }}
+          onSubmit={async () => {
+            if (!businessId) {
+              setFormError("Önce bir mağaza seçin.");
+              return;
+            }
 
-      const price = Number(form.price);
-      if (!form.name.trim() || !form.sku.trim() || !form.categoryId || !Number.isFinite(price) || price <= 0) {
-        setFormError("Lütfen ürün adı, SKU, kategori ve geçerli bir fiyat girin.");
-        return;
-      }
+            const price = Number(form.price);
+            if (!form.name.trim() || !form.sku.trim() || !form.categoryId || !Number.isFinite(price) || price <= 0) {
+              setFormError("Lütfen ürün adı, SKU, kategori ve geçerli bir fiyat girin.");
+              return;
+            }
 
-      setSaving(true);
-      setFormError("");
-      try {
-        await createProduct(businessId, {
-          name: form.name.trim(),
-          description: form.description.trim(),
-          price,
-          currency: 3,
-          sku: form.sku.trim(),
-          categoryId: form.categoryId.trim(),
-          imageUrl: form.imageUrl.trim(),
-        });
+            setSaving(true);
+            setFormError("");
+            try {
+              await createProduct(businessId, {
+                name: form.name.trim(),
+                description: form.description.trim(),
+                price,
+                currency: 3,
+                sku: form.sku.trim(),
+                categoryId: form.categoryId.trim(),
+                imageUrl: form.imageUrl.trim(),
+              });
 
-        setForm({
-          name: "",
-          description: "",
-          price: "",
-          sku: "",
-          categoryId: "",
-          imageUrl: "",
-        });
-        setShowCreateForm(false);
-        setPage(1);
+              setForm(emptyForm);
+              setShowCreateForm(false);
+              setPage(1);
 
-        const result = await getProducts(businessId, 1, pageSize);
-        setProducts(result.items);
-        setTotalCount(result.totalCount);
-      } catch {
-        setFormError("Ürün eklenemedi. Bilgileri ve kategori kimliğini kontrol edin.");
-      } finally {
-        setSaving(false);
-      }
-    }}
-  />
-)}
-{editingProduct && (
-  <ProductEditForm
-    product={editingProduct}
-    categories={categories}
-    saving={saving}
-    error={formError}
-    onCancel={() => {
-      setEditingProduct(null);
-      setFormError("");
-    }}
-    onSubmit={async (formData) => {
-      if (!businessId) return;
+              const result = await getProducts(businessId, 1, pageSize);
+              setProducts(result.items);
+              setTotalCount(result.totalCount);
+            } catch {
+              setFormError("Ürün eklenemedi. Bilgileri ve kategori kimliğini kontrol edin.");
+            } finally {
+              setSaving(false);
+            }
+          }}
+        />
+      )}
 
-      setFormError("");
-      const name = String(formData.get("name") ?? "").trim();
-      const sku = String(formData.get("sku") ?? "").trim();
-      const description = String(formData.get("description") ?? "").trim();
-      const price = Number(formData.get("price"));
-      const categoryId = String(formData.get("categoryId") ?? "");
+      {editingProduct && (
+        <ProductEditForm
+          product={editingProduct}
+          categories={categories}
+          saving={saving}
+          error={formError}
+          onCancel={() => {
+            setEditingProduct(null);
+            setFormError("");
+          }}
+          onSubmit={async (formData) => {
+            if (!businessId) return;
 
-      if (!name || !sku || !categoryId || !Number.isFinite(price) || price <= 0) {
-        setFormError("Lütfen zorunlu alanları doğru şekilde doldurun.");
-        return;
-      }
+            setFormError("");
+            const name = String(formData.get("name") ?? "").trim();
+            const sku = String(formData.get("sku") ?? "").trim();
+            const description = String(formData.get("description") ?? "").trim();
+            const price = Number(formData.get("price"));
+            const categoryId = String(formData.get("categoryId") ?? "");
 
-      setSaving(true);
-      try {
-        await updateProduct(businessId, {
-          id: editingProduct.id,
-          name,
-          description,
-          price,
-          sku,
-          categoryId,
-          imageUrl: String(formData.get("imageUrl") ?? "").trim(),
-          currency: 3,
-        });
+            if (!name || !sku || !categoryId || !Number.isFinite(price) || price <= 0) {
+              setFormError("Lütfen zorunlu alanları doğru şekilde doldurun.");
+              return;
+            }
 
-        const result = await getProducts(businessId, page, pageSize);
-        setProducts(result.items);
-        setTotalCount(result.totalCount);
-        setEditingProduct(null);
-      } catch {
-        setFormError("Ürün güncellenemedi. Bilgileri kontrol edin.");
-      } finally {
-        setSaving(false);
-      }
-    }}
-  />
-)}
+            setSaving(true);
+            try {
+              await updateProduct(businessId, {
+                id: editingProduct.id,
+                name,
+                description,
+                price,
+                sku,
+                categoryId,
+                imageUrl: String(formData.get("imageUrl") ?? "").trim(),
+                currency: 3,
+              });
 
+              const result = await getProducts(businessId, page, pageSize);
+              setProducts(result.items);
+              setTotalCount(result.totalCount);
+              setEditingProduct(null);
+            } catch {
+              setFormError("Ürün güncellenemedi. Bilgileri kontrol edin.");
+            } finally {
+              setSaving(false);
+            }
+          }}
+        />
+      )}
 
-      <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-        <div className="flex flex-col justify-between gap-3 border-b border-gray-100 p-4 sm:flex-row sm:items-center">
+      <Card>
+        <div className="flex flex-col justify-between gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:px-5">
           <div>
-            <h2 className="font-semibold text-gray-900">
-              Ürün kataloğu
-            </h2>
-            <p className="mt-1 text-xs text-gray-500">
-              {totalCount} ürün
-            </p>
+            <h2 className="text-[15px] font-bold tracking-tight text-ink">Ürün kataloğu</h2>
+            <p className="mt-1 text-xs text-ink-muted">{totalCount} ürün</p>
           </div>
 
-          <div className="relative w-full sm:max-w-xs">
-            <Search
-              size={17}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-            />
-            <input
+          <div className="w-full sm:max-w-xs">
+            <Input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Ürün ara..."
-              className="w-full border border-gray-200 py-2.5 pl-9 pr-3 text-sm outline-none focus:border-[#115E59]"
+              leadingIcon={<Search size={16} />}
+              aria-label="Ürün ara"
             />
           </div>
         </div>
 
         {error && (
-          <div className="m-4 flex items-center gap-2 bg-red-50 p-3 text-sm text-red-700">
-            {error}
-            <button
-              type="button"
-              onClick={() => setRefreshKey((current) => current + 1)}
-              className="ml-auto cursor-pointer inline-flex items-center gap-1 font-medium"
+          <div className="p-4">
+            <Banner
+              tone="danger"
+              action={
+                <Button variant="secondary" size="sm" onClick={() => setRefreshKey((current) => current + 1)}>
+                  Tekrar dene
+                </Button>
+              }
             >
-              <RefreshCw size={14} />
-              Tekrar dene
-            </button>
+              {error}
+            </Banner>
           </div>
         )}
 
         {loading ? (
-          <div className="flex items-center justify-center gap-2 p-12 text-sm text-gray-500">
-            <RefreshCw size={17} className="animate-spin" />
-            Ürünler yükleniyor...
-          </div>
+          <LoadingState label="Ürünler yükleniyor..." />
         ) : filteredProducts.length === 0 ? (
-          <div className="flex flex-col items-center px-4 py-14 text-center">
-            <Package size={32} className="text-gray-300" />
-            <p className="mt-3 font-medium text-gray-800">
-              {search ? "Ürün bulunamadı" : "Henüz ürün yok"}
-            </p>
-            <p className="mt-1 text-sm text-gray-500">
-              {search
-                ? "Farklı bir arama deneyin."
-                : "Mağazanıza ürün ekleyerek başlayın."}
-            </p>
-          </div>
+          <EmptyState
+            icon={<Package size={24} aria-hidden="true" />}
+            title={search ? "Ürün bulunamadı" : "Henüz ürün yok"}
+            description={search ? "Farklı bir arama deneyin." : "Mağazanıza ürün ekleyerek başlayın."}
+          />
         ) : (
           <ProductsTable
             products={filteredProducts}
@@ -741,8 +658,8 @@ const handleAddOption = async (optionGroupId: string) => {
           />
         )}
 
-        <div className="flex items-center justify-between border-t border-gray-100 px-4 py-3">
-          <p className="text-xs text-gray-500">
+        <div className="flex items-center justify-between border-t border-line px-4 py-3 sm:px-5">
+          <p className="text-xs text-ink-muted">
             Sayfa {page} / {totalPages}
           </p>
           <div className="flex gap-2">
@@ -750,7 +667,7 @@ const handleAddOption = async (optionGroupId: string) => {
               type="button"
               disabled={page <= 1 || loading}
               onClick={() => setPage((current) => current - 1)}
-              className="border cursor-pointer border-gray-200 p-2 text-gray-600 hover:bg-gray-50 disabled:opacity-40"
+              className="flex h-9 w-9 items-center justify-center rounded-[10px] border border-line text-ink-muted transition-colors hover:bg-mist disabled:opacity-40"
               aria-label="Önceki sayfa"
             >
               <ChevronLeft size={17} />
@@ -759,122 +676,101 @@ const handleAddOption = async (optionGroupId: string) => {
               type="button"
               disabled={page >= totalPages || loading}
               onClick={() => setPage((current) => current + 1)}
-              className="border cursor-pointer border-gray-200 p-2 text-gray-600 hover:bg-gray-50 disabled:opacity-40"
+              className="flex h-9 w-9 items-center justify-center rounded-[10px] border border-line text-ink-muted transition-colors hover:bg-mist disabled:opacity-40"
               aria-label="Sonraki sayfa"
             >
               <ChevronRight size={17} />
             </button>
           </div>
         </div>
-      </div>
-      {managingProduct && (
-  <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#123D2B]/45 p-4">
-    <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto border border-[#E5EEE8] bg-white shadow-2xl">
+      </Card>
 
-      <div className="flex items-center justify-between border-b border-[#E5EEE8] px-6 py-5">
-        <div>
-          <h2 className="text-xl font-bold text-[#173C2B]">
-            Varyant Yönetimi
-          </h2>
-          <p className="mt-1 text-sm text-[#718579]">
-            {managingProduct.name}
-          </p>
-        </div>
+      <Modal
+        open={managingProduct !== null}
+        onClose={() => {
+          setManagingProduct(null);
+          setShowVariantForm(false);
+          setVariantError("");
+        }}
+        title="Varyant Yönetimi"
+        description={managingProduct?.name}
+        size="xl"
+      >
+        {managingProduct && (
+          <div className="flex flex-col gap-5">
+            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+              <div>
+                <h3 className="text-[15px] font-bold tracking-tight text-ink">Ürün Varyantları</h3>
+                <p className="mt-1 text-[13px] text-ink-muted">
+                  Her varyantın fiyatı ve stok miktarı bağımsızdır.
+                </p>
+              </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            setManagingProduct(null);
-            setShowVariantForm(false);
-            setVariantError("");
-          }}
-          className="flex h-9 w-9 items-center justify-center text-[#547264] transition hover:bg-[#F7FAF8]"
-        >
-          <X size={20} />
-        </button>
-      </div>
+              <Button
+                icon={<Plus size={15} />}
+                onClick={() => {
+                  setShowVariantForm((current) => !current);
+                  setVariantError("");
+                }}
+              >
+                Yeni Varyant
+              </Button>
+            </div>
 
-      <div className="space-y-5 p-6">
+            <ProductVariantCreateForm
+              visible={showVariantForm}
+              value={variantForm}
+              saving={variantSaving}
+              error={variantError}
+              onChange={(field, value) =>
+                setVariantForm((current) => ({ ...current, [field]: value }))
+              }
+              onCancel={() => {
+                setShowVariantForm(false);
+                setVariantError("");
+              }}
+              onSubmit={() => void handleAddVariant()}
+            />
 
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-          <div>
-            <h3 className="font-semibold text-[#173C2B]">
-              Ürün Varyantları
-            </h3>
-            <p className="mt-1 text-sm text-[#82958A]">
-              Her varyantın fiyatı ve stok miktarı bağımsızdır.
-            </p>
+            <ProductVariantsTable variants={managingProduct.variants ?? []} />
+
+            <ProductNutritionEditor productId={managingProduct.id} businessId={businessId} />
+
+            <ProductOptionsManager
+              groups={managingProduct.optionGroups ?? []}
+              groupForm={optionGroupForm}
+              showGroupForm={showOptionGroupForm}
+              groupSaving={optionGroupSaving}
+              groupError={optionGroupError}
+              onGroupTextChange={(field, value) =>
+                setOptionGroupForm((current) => ({ ...current, [field]: value }))
+              }
+              onGroupRequiredChange={(value) =>
+                setOptionGroupForm((current) => ({ ...current, isRequired: value }))
+              }
+              onToggleGroupForm={() => {
+                setShowOptionGroupForm((current) => !current);
+                setOptionGroupError("");
+              }}
+              onCancelGroupForm={() => setShowOptionGroupForm(false)}
+              onAddGroup={() => void handleAddOptionGroup()}
+              activeGroupId={activeOptionGroupId}
+              optionForm={optionForm}
+              optionSaving={optionSaving}
+              optionError={optionError}
+              onToggleOptionForm={(groupId) => {
+                setActiveOptionGroupId(activeOptionGroupId === groupId ? null : groupId);
+                setOptionError("");
+                setOptionForm({ name: "", additionalPrice: "0", displayOrder: "0" });
+              }}
+              onOptionFormChange={(field, value) =>
+                setOptionForm((current) => ({ ...current, [field]: value }))
+              }
+              onAddOption={(groupId) => void handleAddOption(groupId)}
+            />
           </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              setShowVariantForm((current) => !current);
-              setVariantError("");
-            }}
-            className="inline-flex items-center justify-center gap-2 bg-[#176B45] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#123D2B]"
-          >
-            <Plus size={16} />
-            Yeni Varyant
-          </button>
-        </div>
-
-        <ProductVariantCreateForm
-          visible={showVariantForm}
-          value={variantForm}
-          saving={variantSaving}
-          error={variantError}
-          onChange={(field, value) =>
-            setVariantForm((current) => ({ ...current, [field]: value }))
-          }
-          onCancel={() => {
-            setShowVariantForm(false);
-            setVariantError("");
-          }}
-          onSubmit={() => void handleAddVariant()}
-        />
-
-        <ProductVariantsTable variants={managingProduct.variants ?? []} />
-
-        <ProductNutritionEditor productId={managingProduct.id} businessId={businessId} />
-
-        <ProductOptionsManager
-          groups={managingProduct.optionGroups ?? []}
-          groupForm={optionGroupForm}
-          showGroupForm={showOptionGroupForm}
-          groupSaving={optionGroupSaving}
-          groupError={optionGroupError}
-          onGroupTextChange={(field, value) =>
-            setOptionGroupForm((current) => ({ ...current, [field]: value }))
-          }
-          onGroupRequiredChange={(value) =>
-            setOptionGroupForm((current) => ({ ...current, isRequired: value }))
-          }
-          onToggleGroupForm={() => {
-            setShowOptionGroupForm((current) => !current);
-            setOptionGroupError("");
-          }}
-          onCancelGroupForm={() => setShowOptionGroupForm(false)}
-          onAddGroup={() => void handleAddOptionGroup()}
-          activeGroupId={activeOptionGroupId}
-          optionForm={optionForm}
-          optionSaving={optionSaving}
-          optionError={optionError}
-          onToggleOptionForm={(groupId) => {
-            setActiveOptionGroupId(activeOptionGroupId === groupId ? null : groupId);
-            setOptionError("");
-            setOptionForm({ name: "", additionalPrice: "0", displayOrder: "0" });
-          }}
-          onOptionFormChange={(field, value) =>
-            setOptionForm((current) => ({ ...current, [field]: value }))
-          }
-          onAddOption={(groupId) => void handleAddOption(groupId)}
-        />
-      </div>
+        )}
+      </Modal>
     </div>
-  </div>
-)}
-    </div>
-    
   );
 }

@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
-import { AlertCircle, CheckCircle2, LoaderCircle, Save, Upload } from "lucide-react";
+import { Upload, Save, BadgeCheck, ShieldAlert } from "lucide-react";
+import { Input, Select, Textarea } from "../../shared/ui/Input";
+import Button from "../../shared/ui/Button";
+import { Banner, LoadingState } from "../../shared/ui/States";
+import { formatDate } from "../../shared/lib/format";
 import {
   getProductNutrition,
   importProductNutritionByBarcode,
@@ -188,24 +192,38 @@ export default function ProductNutritionEditor({ productId, businessId }: Props)
   };
 
   return (
-    <section className="space-y-5 border-t border-[#E5EEE8] pt-5">
+    <section className="flex flex-col gap-5 border-t border-line pt-5">
       <div>
-        <h3 className="font-semibold text-[#173C2B]">Besin Değerleri</h3>
-        <p className="mt-1 text-sm text-[#82958A]">Değerleri 100 g veya 100 ml bazında girin. Bilinmeyen alanları boş bırakın; tahmini değer kullanmayın.</p>
+        <h3 className="text-[15px] font-bold tracking-tight text-ink">Besin Değerleri</h3>
+        <p className="mt-1 text-sm text-ink-muted">
+          Değerleri 100 g veya 100 ml bazında girin. Bilinmeyen alanları boş bırakın; tahmini değer kullanmayın.
+        </p>
       </div>
 
       {loading ? (
-        <div className="flex items-center gap-2 py-6 text-sm text-gray-500"><LoaderCircle className="animate-spin" size={18} /> Besin profili yükleniyor...</div>
+        <LoadingState label="Besin profili yükleniyor..." />
       ) : (
         <>
           {!profile && (
-            <div className="space-y-3 border border-amber-200 bg-amber-50 p-4">
-              <p className="text-sm text-amber-900">{error}</p>
+            <div className="flex flex-col gap-3 rounded-[12px] border border-warn/25 bg-warn-soft/60 p-4">
+              <p className="text-sm text-warn">{error}</p>
               <div className="flex flex-col gap-2 sm:flex-row">
-                <input value={barcode} onChange={e => setBarcode(e.target.value)} placeholder="Ürün barkodu" className="min-w-0 flex-1 border border-amber-200 bg-white px-3 py-2 text-sm" />
-                <button type="button" disabled={importing} onClick={() => void handleImport()} className="inline-flex items-center justify-center gap-2 bg-[#176B45] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
-                  {importing ? <LoaderCircle size={16} className="animate-spin" /> : <Upload size={16} />} Barkoddan içe aktar
-                </button>
+                <Input
+                  value={barcode}
+                  onChange={e => setBarcode(e.target.value)}
+                  placeholder="Ürün barkodu"
+                  aria-label="Ürün barkodu"
+                  containerClassName="min-w-0 flex-1"
+                />
+                <Button
+                  type="button"
+                  icon={<Upload size={16} />}
+                  loading={importing}
+                  disabled={importing}
+                  onClick={() => void handleImport()}
+                >
+                  Barkoddan içe aktar
+                </Button>
               </div>
             </div>
           )}
@@ -213,44 +231,74 @@ export default function ProductNutritionEditor({ productId, businessId }: Props)
           {profile && (
             <>
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className={profile.isVerified ? "border border-green-200 bg-green-50 px-2 py-1 text-green-800" : "border border-amber-200 bg-amber-50 px-2 py-1 text-amber-800"}>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold ${
+                    profile.isVerified ? "bg-ok-soft text-ok" : "bg-warn-soft text-warn"
+                  }`}
+                >
+                  {profile.isVerified ? <BadgeCheck size={13} aria-hidden="true" /> : <ShieldAlert size={13} aria-hidden="true" />}
                   {profile.isVerified ? "Doğrulanmış veri" : "Doğrulanmamış veri"}
                 </span>
-                <span className="text-gray-500">Kaynak: {profile.dataSource || "Belirtilmemiş"}</span>
-                {profile.lastVerifiedAt && <span className="text-gray-500">Son doğrulama: {new Date(profile.lastVerifiedAt).toLocaleDateString("tr-TR")}</span>}
+                <span className="text-ink-muted">Kaynak: {profile.dataSource || "Belirtilmemiş"}</span>
+                {profile.lastVerifiedAt && (
+                  <span className="text-ink-muted">Son doğrulama: {formatDate(profile.lastVerifiedAt)}</span>
+                )}
               </div>
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <label className="text-sm font-medium text-gray-700">Ölçüm temeli</label>
-                <select value={form.measurementBasis} onChange={e => setForm(s => ({ ...s, measurementBasis: Number(e.target.value) as 1 | 2 }))} className="border border-gray-200 bg-white px-3 py-2 text-sm">
-                  <option value={1}>100 gram başına</option>
-                  <option value={2}>100 mililitre başına</option>
-                </select>
-              </div>
+
+              <Select
+                label="Ölçüm temeli"
+                value={form.measurementBasis}
+                onChange={e => setForm(s => ({ ...s, measurementBasis: Number(e.target.value) as 1 | 2 }))}
+                options={[
+                  { value: 1, label: "100 gram başına" },
+                  { value: 2, label: "100 mililitre başına" },
+                ]}
+                containerClassName="max-w-xs"
+              />
+
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {fields.map(field => (
-                  <label key={field.key} className="space-y-1 text-sm">
-                    <span className="block text-gray-700">{field.label} ({field.unit})</span>
-                    <input type="number" min="0" step="any" value={form[field.key]} onChange={e => setForm(s => ({ ...s, [field.key]: e.target.value }))} className="w-full border border-gray-200 px-3 py-2 outline-none focus:border-[#176B45]" />
-                  </label>
+                  <Input
+                    key={field.key}
+                    type="number"
+                    min="0"
+                    step="any"
+                    label={`${field.label} (${field.unit})`}
+                    value={form[field.key]}
+                    onChange={e => setForm(s => ({ ...s, [field.key]: e.target.value }))}
+                  />
                 ))}
               </div>
-              <label className="block space-y-1 text-sm">
-                <span className="text-gray-700">İçindekiler</span>
-                <textarea rows={3} maxLength={4000} value={form.ingredients} onChange={e => setForm(s => ({ ...s, ingredients: e.target.value }))} className="w-full border border-gray-200 px-3 py-2 outline-none focus:border-[#176B45]" />
-              </label>
+
+              <Textarea
+                label="İçindekiler"
+                rows={3}
+                maxLength={4000}
+                value={form.ingredients}
+                onChange={e => setForm(s => ({ ...s, ingredients: e.target.value }))}
+              />
+
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="max-w-xl text-xs text-gray-500">Manuel düzenleme mevcut doğrulamayı iptal eder. Doğrulama yalnızca yetkili incelemeden sonra yapılmalıdır.</p>
-                <button type="button" disabled={saving} onClick={() => void handleSave()} className="inline-flex items-center gap-2 bg-[#176B45] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
-                  {saving ? <LoaderCircle size={16} className="animate-spin" /> : <Save size={16} />} Kaydet
-                </button>
+                <p className="max-w-xl text-xs text-ink-muted">
+                  Manuel düzenleme mevcut doğrulamayı iptal eder. Doğrulama yalnızca yetkili incelemeden sonra yapılmalıdır.
+                </p>
+                <Button
+                  type="button"
+                  icon={<Save size={16} />}
+                  loading={saving}
+                  disabled={saving}
+                  onClick={() => void handleSave()}
+                >
+                  Kaydet
+                </Button>
               </div>
             </>
           )}
         </>
       )}
 
-      {error && profile && <p className="flex items-start gap-2 text-sm text-red-700"><AlertCircle size={17} className="mt-0.5 shrink-0" />{error}</p>}
-      {notice && <p className="flex items-start gap-2 text-sm text-green-700"><CheckCircle2 size={17} className="mt-0.5 shrink-0" />{notice}</p>}
+      {error && profile && <Banner tone="danger">{error}</Banner>}
+      {notice && <Banner tone="ok">{notice}</Banner>}
     </section>
   );
 }

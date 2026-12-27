@@ -1,17 +1,11 @@
-
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import {
-  ArrowLeft,
-  CheckCircle2,
-  Eye,
-  EyeOff,
-  LockKeyhole,
-  ShieldCheck,
-} from "lucide-react";
-
-import PazoraLogo from "../../components/brand/PazoraLogo";
+import { CircleCheck, Eye, EyeOff, LockKeyhole, ShieldCheck } from "lucide-react";
+import AuthLayout from "../../layouts/AuthLayout";
+import Button from "../../shared/ui/Button";
+import { Banner } from "../../shared/ui/States";
 import { resetPassword as resetPasswordApi } from "../../api/auth.api";
+import { getApiErrorMessage } from "../../shared/lib/api-error";
 
 export default function ResetPasswordPage() {
   const [searchParams] = useSearchParams();
@@ -27,12 +21,14 @@ export default function ResetPasswordPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     setError("");
 
     if (!token) {
-      setError("Bağlantı geçersiz veya eksik. Lütfen yeni bir şifre sıfırlama bağlantısı isteyin.");
+      setError(
+        "Bağlantı geçersiz veya eksik. Lütfen yeni bir şifre sıfırlama bağlantısı isteyin.",
+      );
       return;
     }
 
@@ -49,243 +45,151 @@ export default function ResetPasswordPage() {
     setLoading(true);
 
     try {
-      await resetPasswordApi({
-        token,
-        newPassword,
-        confirmPassword,
-      });
-
+      await resetPasswordApi({ token, newPassword, confirmPassword });
       setSuccess(true);
-    } catch (err: any) {
-      const data = err?.response?.data;
-      const message =
-        typeof data === "string"
-          ? data
-          : data?.detail || data?.title || data?.message;
-
+    } catch (err: unknown) {
+      const message = getApiErrorMessage(err, "");
       setError(
         message === "Invalid or expired password reset token."
           ? "Şifre sıfırlama bağlantısının süresi dolmuş veya bağlantı geçersiz."
           : message === "Password and confirmation password do not match."
             ? "Şifreler eşleşmiyor."
-            : message === "You cannot reuse your current password."
-              ? "Yeni şifreniz mevcut şifrenizle aynı olamaz."
-              : "Yeni şifreniz mevcut şifrenizle aynı olamaz."
+            : message ||
+                "Şifre sıfırlanamadı. Bağlantının geçerli olduğundan emin olup tekrar deneyin.",
       );
     } finally {
       setLoading(false);
     }
   }
 
+  if (success) {
+    return (
+      <AuthLayout
+        title={
+          <>
+            Şifren güncellendi,
+            <span className="block text-pine-700">alışverişe devam.</span>
+          </>
+        }
+      >
+        <div className="py-4 text-center">
+          <span className="mx-auto flex h-13 w-13 items-center justify-center rounded-[16px] bg-pine-50 text-pine-600">
+            <CircleCheck size={26} />
+          </span>
+          <h3 className="mt-4 text-lg font-bold tracking-tight text-ink">İşlem tamam</h3>
+          <p className="mt-3 text-sm leading-6 text-ink-muted">
+            Şifren başarıyla sıfırlandı. Yeni şifrenle giriş yapabilirsin.
+          </p>
+          <Button size="lg" block className="mt-6" onClick={() => navigate("/login")}>
+            Giriş yap
+          </Button>
+        </div>
+      </AuthLayout>
+    );
+  }
+
+  const fields: Array<{
+    id: "newPassword" | "confirmPassword";
+    label: string;
+    value: string;
+    show: boolean;
+    onToggle: () => void;
+    onChange: (value: string) => void;
+  }> = [
+    {
+      id: "newPassword",
+      label: "Yeni şifre",
+      value: newPassword,
+      show: showPassword,
+      onToggle: () => setShowPassword((value) => !value),
+      onChange: setNewPassword,
+    },
+    {
+      id: "confirmPassword",
+      label: "Yeni şifreyi tekrar gir",
+      value: confirmPassword,
+      show: showConfirmPassword,
+      onToggle: () => setShowConfirmPassword((value) => !value),
+      onChange: setConfirmPassword,
+    },
+  ];
+
   return (
-    <div className="pazora-auth-page pazora-auth-recovery min-h-screen bg-[#f7f9f6] text-gray-900">
-      <header className="mx-auto flex h-20 max-w-7xl items-center justify-between px-5 sm:px-8">
-        <Link to="/" aria-label="Pazora ana sayfa">
-          <PazoraLogo />
-        </Link>
+    <AuthLayout
+      title={
+        <>
+          Yeni bir şifre belirle,
+          <span className="block text-pine-700">hesabına güvenle devam et.</span>
+        </>
+      }
+      description="Bağlantıdaki talimata göre şifreni yenileyerek alışverişe kaldığın yerden devam edebilirsin."
+    >
+      <div className="mb-7">
+        <h2 className="text-[26px] font-extrabold tracking-[-0.035em] text-ink">
+          Şifreni yenile
+        </h2>
+        <p className="mt-2 text-sm leading-6 text-ink-muted">
+          Yeni şifren en az 8 karakter olmalı ve iki alanda aynı olmalı.
+        </p>
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-4.5">
+        {fields.map((field) => (
+          <div key={field.id}>
+            <label htmlFor={field.id} className="mb-1.5 block text-[13px] font-semibold text-ink-soft">
+              {field.label}
+            </label>
+            <div className="relative">
+              <LockKeyhole
+                size={17}
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-faint"
+              />
+              <input
+                id={field.id}
+                type={field.show ? "text" : "password"}
+                value={field.value}
+                onChange={(event) => field.onChange(event.target.value)}
+                autoComplete="new-password"
+                minLength={8}
+                required
+                className="h-10.5 w-full rounded-[10px] border border-line bg-paper pl-10 pr-11 text-sm text-ink outline-none transition-colors placeholder:text-ink-faint focus:border-pine-500 focus:ring-4 focus:ring-pine-500/10"
+              />
+              <button
+                type="button"
+                onClick={field.onToggle}
+                aria-label={field.show ? "Şifreyi gizle" : "Şifreyi göster"}
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-faint transition-colors hover:text-ink"
+              >
+                {field.show ? <EyeOff size={17} /> : <Eye size={17} />}
+              </button>
+            </div>
+          </div>
+        ))}
+
+        {error && <Banner tone="danger">{error}</Banner>}
+
+        <Button type="submit" size="lg" block loading={loading}>
+          {loading ? "Kaydediliyor..." : "Şifreyi güncelle"}
+        </Button>
+      </form>
+
+      <div className="mt-5 flex items-center justify-center gap-2 text-xs text-ink-faint">
+        <ShieldCheck size={14} />
+        Bağlantı geçersizse yeni bir sıfırlama talebi oluşturabilirsin.
 
         <Link
-          to="/login"
-          className="inline-flex items-center gap-2 text-sm font-medium text-gray-600 transition hover:text-green-700"
+          to="/forgot-password"
+          className="font-semibold text-pine-700 transition-colors hover:text-pine-800"
         >
-          <ArrowLeft size={16} />
-          Giriş yap
+          Yeni bağlantı iste
         </Link>
-      </header>
+      </div>
 
-      <main className="pazora-auth-content mx-auto grid max-w-7xl items-center gap-10 px-5 pb-12 pt-4 sm:px-8 lg:min-h-[calc(100vh-80px)] lg:grid-cols-2 lg:gap-16 lg:py-12">
-        <section className="hidden lg:block">
-          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-green-100 bg-white px-4 py-2 text-sm font-medium text-green-700">
-            <ShieldCheck size={17} />
-            Güvenli hesap yönetimi
-          </div>
-
-          <h1 className="max-w-xl text-4xl font-bold leading-tight tracking-tight text-gray-900 xl:text-5xl">
-            Hesabınıza
-            <span className="text-green-600"> yeniden </span>
-            güvenle erişin.
-          </h1>
-
-          <p className="mt-5 max-w-lg text-base leading-7 text-gray-500">
-            Yeni bir şifre belirleyin ve Pazora alışveriş deneyiminize kaldığınız
-            yerden devam edin.
-          </p>
-
-          <div className="mt-9 flex items-start gap-4 border-t border-gray-200 pt-6">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-orange-500">
-              <LockKeyhole size={21} />
-            </div>
-            <div>
-              <h2 className="font-semibold text-gray-800">
-                Hesabınız sizin kontrolünüzde
-              </h2>
-              <p className="mt-1 text-sm leading-6 text-gray-500">
-                Güçlü ve daha önce kullanmadığınız bir şifre seçmenizi öneririz.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <section className="mx-auto w-full max-w-md">
-          <div className="mb-6 lg:hidden">
-            <h1 className="text-2xl font-bold tracking-tight">
-              Şifrenizi yenileyin
-            </h1>
-            <p className="mt-2 text-sm leading-6 text-gray-500">
-              Yeni şifrenizi belirleyerek hesabınıza yeniden erişin.
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-gray-200/80 bg-white p-5 shadow-[0_12px_40px_rgba(20,50,20,0.06)] sm:p-8">
-            {success ? (
-              <div className="py-5 text-center">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-green-50 text-green-600">
-                  <CheckCircle2 size={30} />
-                </div>
-
-                <h2 className="mt-5 text-xl font-bold text-gray-900">
-                  Şifreniz güncellendi
-                </h2>
-
-                <p className="mt-3 text-sm leading-6 text-gray-500">
-                  Yeni şifrenizle hesabınıza giriş yapabilirsiniz.
-                </p>
-
-                <button
-                  type="button"
-                  onClick={() => navigate("/login", { replace: true })}
-                  className="mt-6 w-full rounded-xl bg-green-600 px-4 py-3 font-semibold text-white transition hover:bg-green-700"
-                >
-                  Giriş yap
-                </button>
-              </div>
-            ) : (
-              <>
-                <div className="mb-7">
-                  <h2 className="text-2xl font-bold tracking-tight">
-                    Yeni şifre oluştur
-                  </h2>
-                  <p className="mt-2 text-sm leading-6 text-gray-500">
-                    Hesabınızı korumak için güçlü bir şifre belirleyin.
-                  </p>
-                </div>
-
-                {error && (
-                  <div
-                    role="alert"
-                    className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-700"
-                  >
-                    {error}
-                    {!token && (
-                      <div className="mt-2">
-                        <Link
-                          to="/forgot-password"
-                          className="font-semibold underline"
-                        >
-                          Yeni bağlantı iste
-                        </Link>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                <form onSubmit={handleSubmit} className="space-y-5">
-                  <div>
-                    <label
-                      htmlFor="newPassword"
-                      className="mb-2 block text-sm font-medium text-gray-700"
-                    >
-                      Yeni şifre
-                    </label>
-
-                    <div className="relative">
-                      <LockKeyhole
-                        size={18}
-                        className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
-                      />
-                      <input
-                        id="newPassword"
-                        type={showPassword ? "text" : "password"}
-                        autoComplete="new-password"
-                        value={newPassword}
-                        onChange={(e) => setNewPassword(e.target.value)}
-                        placeholder="En az 8 karakter"
-                        minLength={8}
-                        required
-                        className="w-full rounded-xl border border-gray-200 bg-white py-3 pl-11 pr-12 text-sm outline-none transition focus:border-green-500 focus:ring-4 focus:ring-green-500/10"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword((value) => !value)}
-                        aria-label={showPassword ? "Şifreyi gizle" : "Şifreyi göster"}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-700"
-                      >
-                        {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                      </button>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="confirmPassword"
-                      className="mb-2 block text-sm font-medium text-gray-700"
-                    >
-                      Yeni şifre tekrar
-                    </label>
-
-                    <div className="relative">
-                      <LockKeyhole
-                        size={18}
-                        className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
-                      />
-                      <input
-                        id="confirmPassword"
-                        type={showConfirmPassword ? "text" : "password"}
-                        autoComplete="new-password"
-                        value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
-                        placeholder="Yeni şifrenizi tekrar girin"
-                        minLength={8}
-                        required
-                        className="w-full rounded-xl border border-gray-200 bg-white py-3 pl-11 pr-12 text-sm outline-none transition focus:border-green-500 focus:ring-4 focus:ring-green-500/10"
-                      />
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setShowConfirmPassword((value) => !value)
-                        }
-                        aria-label={
-                          showConfirmPassword ? "Şifreyi gizle" : "Şifreyi göster"
-                        }
-                        className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-700"
-                      >
-                        {showConfirmPassword ? (
-                          <EyeOff size={18} />
-                        ) : (
-                          <Eye size={18} />
-                        )}
-                      </button>
-                    </div>
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-green-600 px-4 py-3.5 font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {loading ? "Kaydediliyor..." : "Şifremi sıfırla"}
-                  </button>
-                </form>
-              </>
-            )}
-          </div>
-
-          <p className="mt-5 text-center text-xs leading-5 text-gray-400">
-            Güvenli alışveriş, günlük ihtiyaçlar ve daha fazlası.
-            <span className="font-semibold text-green-700"> Pazora</span>
-          </p>
-        </section>
-      </main>
-    </div>
+      <p className="mt-4 text-center text-sm text-ink-muted">
+        <Link to="/login" className="font-semibold text-pine-700 transition-colors hover:text-pine-800">
+          Giriş sayfasına dön
+        </Link>
+      </p>
+    </AuthLayout>
   );
 }

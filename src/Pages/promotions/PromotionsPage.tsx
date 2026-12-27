@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import {
   Plus,
@@ -8,6 +7,15 @@ import {
   Package,
 } from "lucide-react";
 
+import PageHeader from "../../shared/ui/PageHeader";
+import Card from "../../shared/ui/Card";
+import Button from "../../shared/ui/Button";
+import StatCard from "../../shared/ui/StatCard";
+import Modal from "../../shared/ui/Modal";
+import { Checkbox, Input, Select, Textarea } from "../../shared/ui/Input";
+import { Banner, EmptyState, LoadingState } from "../../shared/ui/States";
+import { formatMoney, formatDate } from "../../shared/lib/format";
+import { getPromotionStatusView, statusToneClass } from "../../shared/lib/status";
 import {
   getMyBusinesses
 } from "../../api/businesses.api";
@@ -23,48 +31,18 @@ import {
   pausePromotion,
   cancelPromotion,
   getPromotionById,
-updatePromotion,
+  updatePromotion,
   type Promotion,
   type DiscountType,
 } from "../../api/promotions.api";
-
-const getPromotionStatus = (status: string) => {
-  switch (status.toLowerCase()) {
-    case "draft":
-      return { label: "Taslak", className: "bg-gray-100 text-gray-600" };
-    case "scheduled":
-      return { label: "Planlandı", className: "bg-blue-50 text-blue-700" };
-    case "active":
-      return { label: "Aktif", className: "bg-[#E6F4F1] text-[#115E59]" };
-    case "paused":
-      return { label: "Duraklatıldı", className: "bg-amber-50 text-amber-700" };
-    case "completed":
-      return { label: "Tamamlandı", className: "bg-gray-100 text-gray-600" };
-    case "cancelled":
-      return { label: "İptal Edildi", className: "bg-red-50 text-red-700" };
-    default:
-      return { label: status, className: "bg-gray-100 text-gray-600" };
-  }
-};
 
 const getLocalDateTimeValue = () => {
   const now = new Date();
   now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
   return now.toISOString().slice(0, 16);
 };
-export default function PromotionsPage() {
-  const [businessId, setBusinessId] = useState("");
-  const [businesses, setBusinesses] = useState<
-    { id: string; name: string }[]
-  >([]);
-  const [editingPromotionId, setEditingPromotionId] = useState<string | null>(null);
-const [productSearch, setProductSearch] = useState("");
-  const [products, setProducts] = useState<Product[]>([]);
-  const [promotions, setPromotions] = useState<Promotion[]>([]);
-  const [saving, setSaving] = useState(false);
-const [formError, setFormError] = useState("");
-const [successMessage, setSuccessMessage] = useState("");
-const [promotionForm, setPromotionForm] = useState({
+
+const emptyForm = {
   name: "",
   description: "",
   startsAt: "",
@@ -72,7 +50,21 @@ const [promotionForm, setPromotionForm] = useState({
   discountType: 1 as DiscountType,
   discountValue: "",
   selectedProductIds: [] as string[],
-});
+};
+
+export default function PromotionsPage() {
+  const [businessId, setBusinessId] = useState("");
+  const [businesses, setBusinesses] = useState<
+    { id: string; name: string }[]
+  >([]);
+  const [editingPromotionId, setEditingPromotionId] = useState<string | null>(null);
+  const [productSearch, setProductSearch] = useState("");
+  const [products, setProducts] = useState<Product[]>([]);
+  const [promotions, setPromotions] = useState<Promotion[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
+  const [promotionForm, setPromotionForm] = useState(emptyForm);
 
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
@@ -86,21 +78,15 @@ const [promotionForm, setPromotionForm] = useState({
     async function loadBusinesses() {
       try {
         const result = await getMyBusinesses();
-
         if (cancelled) return;
-
         setBusinesses(
-          result.map((business) => ({
-            id: business.id,
-            name: business.name,
-          }))
+          result.map((business) => ({ id: business.id, name: business.name }))
         );
-
         if (result.length > 0) {
           setBusinessId(result[0].id);
         }
-      } catch (error) {
-        console.error("Mağazalar yüklenemedi:", error);
+      } catch (err) {
+        console.error("Mağazalar yüklenemedi:", err);
         if (!cancelled) {
           setError("Mağazalar yüklenemedi.");
         }
@@ -138,9 +124,8 @@ const [promotionForm, setPromotionForm] = useState({
 
         setPromotions(promotionResult);
         setProducts(productResult.items);
-      } catch (error) {
-        console.error("Kampanyalar yüklenemedi:", error);
-
+      } catch (err) {
+        console.error("Kampanyalar yüklenemedi:", err);
         if (!cancelled) {
           setError("Kampanyalar yüklenemedi. Lütfen tekrar deneyin.");
         }
@@ -165,447 +150,340 @@ const [promotionForm, setPromotionForm] = useState({
       setLoading(true);
       const result = await getPromotions(businessId);
       setPromotions(result);
-    } catch (error) {
-      console.error("Kampanyalar yenilenemedi:", error);
+    } catch (err) {
+      console.error("Kampanyalar yenilenemedi:", err);
       setError("Kampanyalar yenilenemedi.");
     } finally {
       setLoading(false);
     }
   };
 
-const handlePromotionAction = async (
-  promotionId: string,
-  action: "activate" | "pause" | "cancel"
-) => {
-  if (!businessId) return;
+  const handlePromotionAction = async (
+    promotionId: string,
+    action: "activate" | "pause" | "cancel"
+  ) => {
+    if (!businessId) return;
 
-  setActionLoading(promotionId);
-  setError("");
-  setSuccessMessage("");
+    setActionLoading(promotionId);
+    setError("");
+    setSuccessMessage("");
 
-  try {
-    if (action === "activate") {
-      await activatePromotion(businessId, promotionId);
-      setSuccessMessage("Kampanya başarıyla aktifleştirildi.");
-    } else if (action === "pause") {
-      await pausePromotion(businessId, promotionId);
-      setSuccessMessage("Kampanya geçici olarak duraklatıldı.");
-    } else {
-      await cancelPromotion(businessId, promotionId);
-      setSuccessMessage("Kampanya başarıyla iptal edildi.");
+    try {
+      if (action === "activate") {
+        await activatePromotion(businessId, promotionId);
+        setSuccessMessage("Kampanya başarıyla aktifleştirildi.");
+      } else if (action === "pause") {
+        await pausePromotion(businessId, promotionId);
+        setSuccessMessage("Kampanya geçici olarak duraklatıldı.");
+      } else {
+        await cancelPromotion(businessId, promotionId);
+        setSuccessMessage("Kampanya başarıyla iptal edildi.");
+      }
+
+      await refreshPromotions();
+    } catch (err) {
+      console.error("Kampanya işlemi başarısız:", err);
+      setError("Kampanya işlemi gerçekleştirilemedi.");
+    } finally {
+      setActionLoading(null);
     }
+  };
 
-    await refreshPromotions();
-  } catch (error) {
-    console.error("Kampanya işlemi başarısız:", error);
-    setError("Kampanya işlemi gerçekleştirilemedi.");
-  } finally {
-    setActionLoading(null);
-  }
-};
-const handleEditPromotion = async (promotionId: string) => {
-  if (!businessId) return;
+  const handleEditPromotion = async (promotionId: string) => {
+    if (!businessId) return;
 
-  setActionLoading(promotionId);
-  setError("");
-  setFormError("");
+    setActionLoading(promotionId);
+    setError("");
+    setFormError("");
 
-  try {
-    const promotion = await getPromotionById(
-      businessId,
-      promotionId
-    );
+    try {
+      const promotion = await getPromotionById(businessId, promotionId);
 
-    if (promotion.items.length === 0) {
-      setError("Kampanyada düzenlenecek ürün bulunamadı.");
+      if (promotion.items.length === 0) {
+        setError("Kampanyada düzenlenecek ürün bulunamadı.");
+        return;
+      }
+
+      const firstItem = promotion.items[0];
+
+      // Formumuz şu anda tüm ürünler için ortak indirim kullanıyor.
+      const hasDifferentDiscounts = promotion.items.some(
+        (item) =>
+          item.discountType !== firstItem.discountType ||
+          item.discountValue !== firstItem.discountValue
+      );
+
+      if (hasDifferentDiscounts) {
+        setError(
+          "Bu kampanyadaki ürünlerin indirimleri farklı. Düzenleme için ürün bazlı indirim desteği gerekiyor."
+        );
+        return;
+      }
+
+      const toLocalDateTime = (value: string) => {
+        const date = new Date(value);
+        date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
+        return date.toISOString().slice(0, 16);
+      };
+
+      setPromotionForm({
+        name: promotion.name,
+        description: promotion.description ?? "",
+        startsAt: toLocalDateTime(promotion.startsAtUtc),
+        endsAt: toLocalDateTime(promotion.endsAtUtc),
+        discountType: firstItem.discountType as DiscountType,
+        discountValue: String(firstItem.discountValue),
+        selectedProductIds: promotion.items.map((item) => item.productId),
+      });
+
+      setProductSearch("");
+      setEditingPromotionId(promotionId);
+      setShowCreateForm(true);
+    } catch (err) {
+      console.error("Kampanya bilgileri alınamadı:", err);
+      setError("Kampanya bilgileri alınamadı.");
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const handleCreatePromotion = async () => {
+    if (!businessId || saving) return;
+
+    const {
+      name,
+      description,
+      startsAt,
+      endsAt,
+      discountType,
+      discountValue,
+      selectedProductIds,
+    } = promotionForm;
+
+    if (
+      !name.trim() ||
+      !startsAt ||
+      !endsAt ||
+      !discountValue ||
+      selectedProductIds.length === 0
+    ) {
+      setFormError("Tüm zorunlu alanları doldurun.");
       return;
     }
 
-    const firstItem = promotion.items[0];
+    const value = Number(discountValue);
 
-    // Formumuz şu anda tüm ürünler için ortak indirim kullanıyor.
-    const hasDifferentDiscounts = promotion.items.some(
-      (item) =>
-        item.discountType !== firstItem.discountType ||
-        item.discountValue !== firstItem.discountValue
-    );
+    if (
+      !Number.isFinite(value) ||
+      value <= 0 ||
+      (discountType === 1 && value > 100)
+    ) {
+      setFormError("İndirim değeri geçersiz.");
+      return;
+    }
 
-    if (hasDifferentDiscounts) {
-      setError(
-        "Bu kampanyadaki ürünlerin indirimleri farklı. Düzenleme için ürün bazlı indirim desteği gerekiyor."
+    const startDate = new Date(startsAt);
+    const endDate = new Date(endsAt);
+
+    if (
+      Number.isNaN(startDate.getTime()) ||
+      Number.isNaN(endDate.getTime())
+    ) {
+      setFormError("Geçerli bir kampanya tarihi girin.");
+      return;
+    }
+
+    if (!editingPromotionId && startDate < new Date()) {
+      setFormError("Kampanya başlangıç tarihi geçmişte olamaz.");
+      return;
+    }
+
+    if (endDate <= startDate || endDate <= new Date()) {
+      setFormError(
+        "Kampanya bitiş tarihi başlangıç tarihinden sonra ve gelecekte olmalıdır."
       );
       return;
     }
 
-    const toLocalDateTime = (value: string) => {
-      const date = new Date(value);
-      date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
-      return date.toISOString().slice(0, 16);
-    };
+    setSaving(true);
+    setFormError("");
+    setSuccessMessage("");
 
-    setPromotionForm({
-      name: promotion.name,
-      description: promotion.description ?? "",
-      startsAt: toLocalDateTime(promotion.startsAtUtc),
-      endsAt: toLocalDateTime(promotion.endsAtUtc),
-      discountType: firstItem.discountType as DiscountType,
-      discountValue: String(firstItem.discountValue),
-      selectedProductIds: promotion.items.map(
-        (item) => item.productId
-      ),
-    });
+    try {
+      const requestData = {
+        name: name.trim(),
+        description: description.trim() || null,
+        startsAtUtc: startDate.toISOString(),
+        endsAtUtc: endDate.toISOString(),
+        items: selectedProductIds.map((productId) => ({
+          productId,
+          discountType,
+          discountValue: value,
+        })),
+      };
 
-    setProductSearch("");
-    setEditingPromotionId(promotionId);
-    setShowCreateForm(true);
-  } catch (error) {
-    console.error("Kampanya bilgileri alınamadı:", error);
-    setError("Kampanya bilgileri alınamadı.");
-  } finally {
-    setActionLoading(null);
-  }
-};
+      const isEditing = Boolean(editingPromotionId);
 
+      if (editingPromotionId) {
+        await updatePromotion(businessId, editingPromotionId, requestData);
+      } else {
+        await createPromotion(businessId, requestData);
+      }
 
-const handleCreatePromotion = async () => {
-  if (!businessId || saving) return;
+      setPromotionForm(emptyForm);
+      setProductSearch("");
+      setEditingPromotionId(null);
+      setShowCreateForm(false);
 
-  const {
-    name,
-    description,
-    startsAt,
-    endsAt,
-    discountType,
-    discountValue,
-    selectedProductIds,
-  } = promotionForm;
+      await refreshPromotions();
 
-  if (
-    !name.trim() ||
-    !startsAt ||
-    !endsAt ||
-    !discountValue ||
-    selectedProductIds.length === 0
-  ) {
-    setFormError("Tüm zorunlu alanları doldurun.");
-    return;
-  }
-
-  const value = Number(discountValue);
-
-  if (
-    !Number.isFinite(value) ||
-    value <= 0 ||
-    (discountType === 1 && value > 100)
-  ) {
-    setFormError("İndirim değeri geçersiz.");
-    return;
-  }
-
-  const startDate = new Date(startsAt);
-  const endDate = new Date(endsAt);
-
-  if (
-    Number.isNaN(startDate.getTime()) ||
-    Number.isNaN(endDate.getTime())
-  ) {
-    setFormError("Geçerli bir kampanya tarihi girin.");
-    return;
-  }
-
-  if (!editingPromotionId && startDate < new Date()) {
-    setFormError("Kampanya başlangıç tarihi geçmişte olamaz.");
-    return;
-  }
-
-  if (endDate <= startDate || endDate <= new Date()) {
-    setFormError(
-      "Kampanya bitiş tarihi başlangıç tarihinden sonra ve gelecekte olmalıdır."
-    );
-    return;
-  }
-
-  setSaving(true);
-  setFormError("");
-  setSuccessMessage("");
-
-  try {
-    const requestData = {
-      name: name.trim(),
-      description: description.trim() || null,
-      startsAtUtc: startDate.toISOString(),
-      endsAtUtc: endDate.toISOString(),
-      items: selectedProductIds.map((productId) => ({
-        productId,
-        discountType,
-        discountValue: value,
-      })),
-    };
-
-    const isEditing = Boolean(editingPromotionId);
-
-    if (editingPromotionId) {
-      await updatePromotion(
-        businessId,
-        editingPromotionId,
-        requestData
+      setSuccessMessage(
+        isEditing
+          ? "Kampanya başarıyla güncellendi."
+          : "Kampanya başarıyla oluşturuldu."
       );
-    } else {
-      await createPromotion(businessId, requestData);
+    } catch (err) {
+      console.error("Kampanya kaydedilemedi:", err);
+      setFormError("Kampanya kaydedilemedi. Lütfen tekrar deneyin.");
+    } finally {
+      setSaving(false);
     }
+  };
 
-    setPromotionForm({
-      name: "",
-      description: "",
-      startsAt: "",
-      endsAt: "",
-      discountType: 1,
-      discountValue: "",
-      selectedProductIds: [],
-    });
-
-    setProductSearch("");
-    setEditingPromotionId(null);
+  const handleClosePromotionForm = () => {
     setShowCreateForm(false);
-
-    await refreshPromotions();
-
-    setSuccessMessage(
-      isEditing
-        ? "Kampanya başarıyla güncellendi."
-        : "Kampanya başarıyla oluşturuldu."
-    );
-  } catch (error) {
-    console.error("Kampanya kaydedilemedi:", error);
-    setFormError("Kampanya kaydedilemedi. Lütfen tekrar deneyin.");
-  } finally {
-    setSaving(false);
-  }
-};
-
-const handleClosePromotionForm = () => {
-  setShowCreateForm(false);
-  setEditingPromotionId(null);
-  setFormError("");
-  setProductSearch("");
-
-  setPromotionForm({
-    name: "",
-    description: "",
-    startsAt: "",
-    endsAt: "",
-    discountType: 1,
-    discountValue: "",
-    selectedProductIds: [],
-  });
-};
+    setEditingPromotionId(null);
+    setFormError("");
+    setProductSearch("");
+    setPromotionForm(emptyForm);
+  };
 
   return (
-    <div className="pazora-workspace space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-[#173C2B]">
-            Kampanya Yönetimi
-          </h1>
-          <p className="mt-1 text-sm text-[#82958A]">
-            Mağazanız için kampanyalar oluşturun ve yönetin.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setShowCreateForm(true)}
-          disabled={!businessId}
-          className="inline-flex h-11 items-center justify-center gap-2 bg-[#176B45] px-5 text-sm font-semibold text-white transition hover:bg-[#123D2B] disabled:opacity-50"
-        >
-          <Plus size={17} />
-          Yeni Kampanya
-        </button>
-      </div>
+    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6">
+      <PageHeader
+        title="Kampanya Yönetimi"
+        description="Mağazanız için kampanyalar oluşturun ve yönetin."
+        actions={
+          <Button
+            icon={<Plus size={17} />}
+            onClick={() => setShowCreateForm(true)}
+            disabled={!businessId}
+          >
+            Yeni Kampanya
+          </Button>
+        }
+      />
 
       {businesses.length > 1 && (
-        <div className="max-w-sm">
-          <label className="mb-2 block text-sm font-medium text-[#547264]">
-            Mağaza Seçin
-          </label>
-          <select
-            value={businessId}
-            onChange={(e) => setBusinessId(e.target.value)}
-            className="h-11 w-full border border-[#E5EEE8] bg-white px-3 text-sm outline-none focus:border-[#176B45]"
-          >
-            {businesses.map((business) => (
-              <option key={business.id} value={business.id}>
-                {business.name}
-              </option>
-            ))}
-          </select>
-        </div>
+        <Select
+          label="Mağaza Seçin"
+          value={businessId}
+          onChange={(e) => setBusinessId(e.target.value)}
+          options={businesses.map((business) => ({ value: business.id, label: business.name }))}
+          containerClassName="max-w-sm"
+        />
       )}
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="border border-[#E5EEE8] bg-white p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-[#82958A]">Toplam Kampanya</span>
-            <Tag size={19} className="text-[#176B45]" />
-          </div>
-          <p className="mt-3 text-2xl font-bold text-[#173C2B]">
-            {promotions.length}
-          </p>
-        </div>
+      <section className="grid gap-4 sm:grid-cols-3">
+        <StatCard label="Toplam Kampanya" value={String(promotions.length)} icon={Tag} />
+        <StatCard
+          label="Aktif Kampanya"
+          value={String(promotions.filter((p) => p.status.toLowerCase() === "active").length)}
+          icon={CalendarDays}
+          tone="pine"
+        />
+        <StatCard
+          label="Kampanyalı Ürün"
+          value={String(new Set(promotions.flatMap((p) => p.items.map((item) => item.productId))).size)}
+          icon={Package}
+          tone="sand"
+        />
+      </section>
 
-        <div className="border border-[#E5EEE8] bg-white p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-[#82958A]">Aktif Kampanya</span>
-            <CalendarDays size={19} className="text-[#176B45]" />
-          </div>
-          <p className="mt-3 text-2xl font-bold text-[#173C2B]">
-            {promotions.filter((p) =>
-              p.status.toLowerCase() === "active"
-            ).length}
-          </p>
-        </div>
+      {successMessage && <Banner tone="ok">{successMessage}</Banner>}
+      {error && <Banner tone="danger">{error}</Banner>}
 
-        <div className="border border-[#E5EEE8] bg-white p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-[#82958A]">Kampanyalı Ürün</span>
-            <Package size={19} className="text-[#176B45]" />
-          </div>
-          <p className="mt-3 text-2xl font-bold text-[#173C2B]">
-            {new Set(promotions.flatMap((p) =>
-              p.items.map((item) => item.productId)
-            )).size}
-          </p>
-        </div>
-      </div>
-
-{successMessage && (
-  <div className="border border-[#B9DCD5] bg-[#E6F4F1] px-4 py-3 text-sm text-[#115E59]">
-    {successMessage}
-  </div>
-)}
-      {error && (
-        <div className="border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-          {error}
-        </div>
-      )}
-
-
-{showCreateForm && (
-  <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#123D2B]/50 p-4">
-    <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto border border-[#E5EEE8] bg-white shadow-2xl">
-
-      <div className="flex items-center justify-between border-b border-[#E5EEE8] px-6 py-5">
-        <div>
-          <h2 className="text-xl font-bold text-[#173C2B]">
-  {editingPromotionId ? "Kampanyayı Düzenle" : "Yeni Kampanya Oluştur"}
-</h2>
-<p className="mt-1 text-sm text-[#82958A]">
-  {editingPromotionId
-    ? "Kampanya bilgilerini ve indirim ayarlarını güncelleyin."
-    : "Ürünlerinize özel indirim kampanyası oluşturun."}
-</p>
-        </div>
-
-        <button
-          type="button"
-          onClick={handleClosePromotionForm}
-          className="text-2xl text-[#82958A] hover:text-[#173C2B]"
-        >
-          ×
-        </button>
-      </div>
-
-      <div className="space-y-6 p-6">
-
-        <div>
-          <label className="mb-2 block text-sm font-semibold text-[#173C2B]">
-            Kampanya Adı *
-          </label>
-          <input
+      <Modal
+        open={showCreateForm}
+        onClose={handleClosePromotionForm}
+        title={editingPromotionId ? "Kampanyayı Düzenle" : "Yeni Kampanya Oluştur"}
+        description={
+          editingPromotionId
+            ? "Kampanya bilgilerini ve indirim ayarlarını güncelleyin."
+            : "Ürünlerinize özel indirim kampanyası oluşturun."
+        }
+        size="xl"
+        footer={
+          <>
+            <Button variant="secondary" onClick={handleClosePromotionForm}>
+              Vazgeç
+            </Button>
+            <Button disabled={saving} loading={saving} onClick={() => void handleCreatePromotion()}>
+              {saving
+                ? "Kaydediliyor..."
+                : editingPromotionId
+                  ? "Değişiklikleri Kaydet"
+                  : "Kampanyayı Oluştur"}
+            </Button>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-6">
+          <Input
+            label="Kampanya Adı *"
             value={promotionForm.name}
             onChange={(e) =>
-              setPromotionForm((current) => ({
-                ...current,
-                name: e.target.value,
-              }))
+              setPromotionForm((current) => ({ ...current, name: e.target.value }))
             }
             placeholder="Örn. Kasım İndirimleri"
-            className="h-11 w-full border border-[#E5EEE8] px-3 text-sm outline-none focus:border-[#176B45]"
           />
-        </div>
 
-        <div>
-          <label className="mb-2 block text-sm font-semibold text-[#173C2B]">
-            Açıklama
-          </label>
-          <textarea
+          <Textarea
+            label="Açıklama"
             value={promotionForm.description}
             onChange={(e) =>
-              setPromotionForm((current) => ({
-                ...current,
-                description: e.target.value,
-              }))
+              setPromotionForm((current) => ({ ...current, description: e.target.value }))
             }
             rows={3}
             placeholder="Kampanya hakkında kısa bilgi..."
-            className="w-full resize-none border border-[#E5EEE8] p-3 text-sm outline-none focus:border-[#176B45]"
           />
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-  <div>
-    <label className="mb-2 block text-sm font-semibold text-[#173C2B]">
-      Başlangıç Tarihi *
-    </label>
-    <input
-      type="datetime-local"
-   min={editingPromotionId ? undefined : getLocalDateTimeValue()}
-      value={promotionForm.startsAt}
-      onChange={(e) =>
-        setPromotionForm((current) => ({
-          ...current,
-          startsAt: e.target.value,
-          endsAt:
-            current.endsAt && current.endsAt <= e.target.value
-              ? ""
-              : current.endsAt,
-        }))
-      }
-      className="h-11 w-full border border-[#E5EEE8] px-3 text-sm outline-none focus:border-[#176B45]"
-    />
-  </div>
-
-  <div>
-    <label className="mb-2 block text-sm font-semibold text-[#173C2B]">
-      Bitiş Tarihi *
-    </label>
-    <input
-      type="datetime-local"
-      min={promotionForm.startsAt || new Date().toISOString().slice(0, 16)}
-      value={promotionForm.endsAt}
-      onChange={(e) =>
-        setPromotionForm((current) => ({
-          ...current,
-          endsAt: e.target.value,
-        }))
-      }
-      disabled={!promotionForm.startsAt}
-      className="h-11 w-full border border-[#E5EEE8] px-3 text-sm outline-none focus:border-[#176B45] disabled:cursor-not-allowed disabled:bg-gray-100"
-    />
-  </div>
-</div>
-
-        <div className="border-t border-[#E5EEE8] pt-5">
-          <h3 className="mb-4 font-semibold text-[#173C2B]">
-            İndirim Ayarları
-          </h3>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="mb-2 block text-sm font-medium text-[#547264]">
-                İndirim Türü
-              </label>
-              <select
+            <Input
+              label="Başlangıç Tarihi *"
+              type="datetime-local"
+              min={editingPromotionId ? undefined : getLocalDateTimeValue()}
+              value={promotionForm.startsAt}
+              onChange={(e) =>
+                setPromotionForm((current) => ({
+                  ...current,
+                  startsAt: e.target.value,
+                  endsAt:
+                    current.endsAt && current.endsAt <= e.target.value
+                      ? ""
+                      : current.endsAt,
+                }))
+              }
+            />
+
+            <Input
+              label="Bitiş Tarihi *"
+              type="datetime-local"
+              min={promotionForm.startsAt || new Date().toISOString().slice(0, 16)}
+              value={promotionForm.endsAt}
+              onChange={(e) =>
+                setPromotionForm((current) => ({ ...current, endsAt: e.target.value }))
+              }
+              disabled={!promotionForm.startsAt}
+            />
+          </div>
+
+          <div className="border-t border-line pt-5">
+            <h3 className="mb-4 text-[15px] font-bold tracking-tight text-ink">İndirim Ayarları</h3>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Select
+                label="İndirim Türü"
                 value={promotionForm.discountType}
                 onChange={(e) =>
                   setPromotionForm((current) => ({
@@ -613,18 +491,14 @@ const handleClosePromotionForm = () => {
                     discountType: Number(e.target.value) as DiscountType,
                   }))
                 }
-                className="h-11 w-full border border-[#E5EEE8] bg-white px-3 text-sm outline-none focus:border-[#176B45]"
-              >
-                <option value={1}>Yüzdelik İndirim (%)</option>
-                <option value={2}>Sabit Tutar (₺)</option>
-              </select>
-            </div>
+                options={[
+                  { value: 1, label: "Yüzdelik İndirim (%)" },
+                  { value: 2, label: "Sabit Tutar (₺)" },
+                ]}
+              />
 
-            <div>
-              <label className="mb-2 block text-sm font-medium text-[#547264]">
-                İndirim Değeri *
-              </label>
-              <input
+              <Input
+                label="İndirim Değeri *"
                 type="number"
                 min="0.01"
                 step="0.01"
@@ -636,376 +510,272 @@ const handleClosePromotionForm = () => {
                     discountValue: e.target.value,
                   }))
                 }
-                placeholder={
-                  promotionForm.discountType === 1 ? "Örn. 20" : "Örn. 50"
-                }
-                className="h-11 w-full border border-[#E5EEE8] px-3 text-sm outline-none focus:border-[#176B45]"
+                placeholder={promotionForm.discountType === 1 ? "Örn. 20" : "Örn. 50"}
               />
             </div>
           </div>
-        </div>
 
-{promotionForm.discountValue &&
-  Number(promotionForm.discountValue) > 0 &&
-  promotionForm.selectedProductIds.length > 0 && (
-    <div className="border border-[#E5EEE8] bg-[#F7FAF8] p-5">
-      <div className="mb-4 flex items-center justify-between">
-        <h3 className="font-semibold text-[#173C2B]">
-          İndirim Önizlemesi
-        </h3>
-        <span className="text-xs text-[#82958A]">
-          Tahmini fiyatlar
-        </span>
-      </div>
-
-      <div className="space-y-3">
-        {products
-          .filter((product) =>
-            promotionForm.selectedProductIds.includes(product.id)
-          )
-          .map((product) => {
-            const discountValue = Number(promotionForm.discountValue);
-
-            const discountedPrice =
-              promotionForm.discountType === 1
-                ? product.price * (1 - discountValue / 100)
-                : Math.max(0, product.price - discountValue);
-
-            const discountAmount = product.price - discountedPrice;
-
-            return (
-              <div
-                key={product.id}
-                className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5EEE8] pb-3 last:border-0 last:pb-0"
-              >
-                <div>
-                  <p className="text-sm font-medium text-[#173C2B]">
-                    {product.name}
-                  </p>
-                  <p className="text-xs text-[#82958A]">
-                    {promotionForm.discountType === 1
-                      ? `%${discountValue} indirim`
-                      : `${discountValue.toLocaleString("tr-TR")} ₺ indirim`}
-                  </p>
+          {promotionForm.discountValue &&
+            Number(promotionForm.discountValue) > 0 &&
+            promotionForm.selectedProductIds.length > 0 && (
+              <div className="rounded-[12px] border border-line bg-mist/60 p-5">
+                <div className="mb-4 flex items-center justify-between">
+                  <h3 className="text-[15px] font-bold tracking-tight text-ink">İndirim Önizlemesi</h3>
+                  <span className="text-xs text-ink-muted">Tahmini fiyatlar</span>
                 </div>
 
-                <div className="text-right">
-                  <p className="text-xs text-[#82958A] line-through">
-                    {product.price.toLocaleString("tr-TR", {
-                      style: "currency",
-                      currency: "TRY",
-                    })}
-                  </p>
+                <div className="flex flex-col gap-3">
+                  {products
+                    .filter((product) =>
+                      promotionForm.selectedProductIds.includes(product.id)
+                    )
+                    .map((product) => {
+                      const discountValue = Number(promotionForm.discountValue);
+                      const discountedPrice =
+                        promotionForm.discountType === 1
+                          ? product.price * (1 - discountValue / 100)
+                          : Math.max(0, product.price - discountValue);
+                      const discountAmount = product.price - discountedPrice;
 
-                  <p className="font-bold text-[#176B45]">
-                    {discountedPrice.toLocaleString("tr-TR", {
-                      style: "currency",
-                      currency: "TRY",
-                    })}
-                  </p>
+                      return (
+                        <div
+                          key={product.id}
+                          className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3 last:border-0 last:pb-0"
+                        >
+                          <div>
+                            <p className="text-sm font-medium text-ink">{product.name}</p>
+                            <p className="text-xs text-ink-muted">
+                              {promotionForm.discountType === 1
+                                ? `%${discountValue} indirim`
+                                : `${discountValue.toLocaleString("tr-TR")} ₺ indirim`}
+                            </p>
+                          </div>
 
-                  <p className="text-xs text-[#176B45]">
-                    {discountAmount.toLocaleString("tr-TR", {
-                      style: "currency",
-                      currency: "TRY",
-                    })}{" "}
-                    tasarruf
-                  </p>
+                          <div className="text-right">
+                            <p className="text-xs text-ink-faint line-through">
+                              {formatMoney(product.price)}
+                            </p>
+                            <p className="font-bold text-pine-700">{formatMoney(discountedPrice)}</p>
+                            <p className="text-xs text-pine-600">
+                              {formatMoney(discountAmount)} tasarruf
+                            </p>
+                          </div>
+                        </div>
+                      );
+                    })}
                 </div>
               </div>
-            );
-          })}
-      </div>
-    </div>
-  )}
-        <div className="border-t border-[#E5EEE8] pt-5">
-          <div className="mb-4 flex items-center justify-between">
-            <div>
-              <h3 className="font-semibold text-[#173C2B]">
-                Kampanyaya Dahil Ürünler *
-              </h3>
-              <p className="mt-1 text-xs text-[#82958A]">
-                İndirim uygulanacak ürünleri seçin.
-              </p>
+            )}
+
+          <div className="border-t border-line pt-5">
+            <div className="mb-4 flex items-center justify-between">
+              <div>
+                <h3 className="text-[15px] font-bold tracking-tight text-ink">
+                  Kampanyaya Dahil Ürünler *
+                </h3>
+                <p className="mt-1 text-xs text-ink-muted">
+                  İndirim uygulanacak ürünleri seçin.
+                </p>
+              </div>
+
+              <span className="rounded-full bg-pine-50 px-3 py-1 text-xs font-semibold text-pine-700">
+                {promotionForm.selectedProductIds.length} ürün seçildi
+              </span>
             </div>
 
-            <span className="text-sm font-semibold text-[#176B45]">
-              {promotionForm.selectedProductIds.length} ürün seçildi
-            </span>
-          </div>
+            <div className="flex flex-col gap-3">
+              <Input
+                type="text"
+                value={productSearch}
+                onChange={(e) => setProductSearch(e.target.value)}
+                placeholder="Ürün adıyla ara..."
+              />
 
-       <div className="space-y-3">
-  <div className="flex flex-wrap items-center justify-between gap-2">
-    <span className="text-sm font-semibold text-[#173C2B]">
-      Kampanyaya Dahil Edilecek Ürünler
-    </span>
+              <div className="scroll-slim max-h-64 overflow-y-auto rounded-[12px] border border-line p-3">
+                {products.filter((product) =>
+                  product.name.toLocaleLowerCase("tr-TR").includes(
+                    productSearch.toLocaleLowerCase("tr-TR").trim()
+                  )
+                ).length === 0 ? (
+                  <p className="py-6 text-center text-sm text-ink-muted">Ürün bulunamadı.</p>
+                ) : (
+                  <div className="flex flex-col gap-2">
+                    {products
+                      .filter((product) =>
+                        product.name.toLocaleLowerCase("tr-TR").includes(
+                          productSearch.toLocaleLowerCase("tr-TR").trim()
+                        )
+                      )
+                      .map((product) => {
+                        const selected = promotionForm.selectedProductIds.includes(product.id);
 
-    <span className="bg-[#EAF4ED] px-3 py-1 text-xs font-semibold text-[#176B45]">
-      {promotionForm.selectedProductIds.length} ürün seçildi
-    </span>
-  </div>
-
-  <input
-    type="text"
-    value={productSearch}
-    onChange={(e) => setProductSearch(e.target.value)}
-    placeholder="Ürün adıyla ara..."
-    className="h-11 w-full border border-[#E5EEE8] px-3 text-sm outline-none focus:border-[#176B45]"
-  />
-
-  <div className="max-h-64 space-y-2 overflow-y-auto border border-[#E5EEE8] p-3">
-    {products.filter((product) =>
-      product.name.toLocaleLowerCase("tr-TR").includes(
-        productSearch.toLocaleLowerCase("tr-TR").trim()
-      )
-    ).length === 0 ? (
-      <p className="py-6 text-center text-sm text-[#82958A]">
-        Ürün bulunamadı.
-      </p>
-    ) : (
-      products
-        .filter((product) =>
-          product.name.toLocaleLowerCase("tr-TR").includes(
-            productSearch.toLocaleLowerCase("tr-TR").trim()
-          )
-        )
-        .map((product) => {
-          const selected =
-            promotionForm.selectedProductIds.includes(product.id);
-
-          return (
-            <label
-              key={product.id}
-              className={`flex cursor-pointer items-center justify-between gap-3 border p-3 transition ${
-                selected
-                  ? "border-[#176B45] bg-[#F0F7F2]"
-                  : "border-[#E5EEE8] hover:bg-[#F7FAF8]"
-              }`}
-            >
-              <div className="flex min-w-0 items-center gap-3">
-                <input
-                  type="checkbox"
-                  checked={selected}
-                  onChange={(e) =>
-                    setPromotionForm((current) => ({
-                      ...current,
-                      selectedProductIds: e.target.checked
-                        ? [...current.selectedProductIds, product.id]
-                        : current.selectedProductIds.filter(
-                            (id) => id !== product.id
-                          ),
-                    }))
-                  }
-                  className="h-4 w-4 accent-[#176B45]"
-                />
-
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-[#173C2B]">
-                    {product.name}
-                  </p>
-                  <p className="text-xs text-[#82958A]">
-                    Stok: {product.stockQuantity}
-                  </p>
-                </div>
+                        return (
+                          <Checkbox
+                            key={product.id}
+                            checked={selected}
+                            onChange={(e) =>
+                              setPromotionForm((current) => ({
+                                ...current,
+                                selectedProductIds: e.target.checked
+                                  ? [...current.selectedProductIds, product.id]
+                                  : current.selectedProductIds.filter((id) => id !== product.id),
+                              }))
+                            }
+                            label={
+                              <span className="flex min-w-0 flex-1 items-center justify-between gap-3">
+                                <span className="min-w-0">
+                                  <span className="block truncate text-sm font-medium text-ink">
+                                    {product.name}
+                                  </span>
+                                  <span className="text-xs text-ink-muted">
+                                    Stok: {product.stockQuantity}
+                                  </span>
+                                </span>
+                                <span className="shrink-0 text-sm font-semibold text-ink">
+                                  {formatMoney(product.price)}
+                                </span>
+                              </span>
+                            }
+                          />
+                        );
+                      })}
+                  </div>
+                )}
               </div>
-
-              <span className="shrink-0 text-sm font-semibold text-[#173C2B]">
-                {product.price.toLocaleString("tr-TR", {
-                  style: "currency",
-                  currency: "TRY",
-                })}
-              </span>
-            </label>
-          );
-        })
-    )}
-  </div>
-</div>
-        </div>
-
-        {formError && (
-          <div className="border border-red-200 bg-red-50 p-3 text-sm text-red-600">
-            {formError}
+            </div>
           </div>
-        )}
 
-        <div className="flex justify-end gap-3 border-t border-[#E5EEE8] pt-5">
-          <button
-            type="button"
-            onClick={handleClosePromotionForm}
-            className="h-11 border border-[#E5EEE8] px-5 text-sm font-medium text-[#547264] hover:bg-[#F7FAF8]"
-          >
-            Vazgeç
-          </button>
-
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() => void handleCreatePromotion()}
-            className="h-11 bg-[#176B45] px-6 text-sm font-semibold text-white transition hover:bg-[#123D2B] disabled:opacity-50"
-          >
-           {saving
-  ? "Kaydediliyor..."
-  : editingPromotionId
-    ? "Değişiklikleri Kaydet"
-    : "Kampanyayı Oluştur"}
-          </button>
+          {formError && <Banner tone="danger">{formError}</Banner>}
         </div>
-      </div>
-    </div>
-  </div>
-)}
+      </Modal>
 
+      <Card>
+        <div className="flex items-center justify-between border-b border-line p-5">
+          <h2 className="text-[15px] font-bold tracking-tight text-ink">Kampanyalarınız</h2>
 
-      <div className="border border-[#E5EEE8] bg-white">
-        <div className="flex items-center justify-between border-b border-[#E5EEE8] p-5">
-          <h2 className="font-semibold text-[#173C2B]">
-            Kampanyalarınız
-          </h2>
-
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<RefreshCw size={15} />}
             onClick={() => void refreshPromotions()}
             disabled={loading}
-            className="flex items-center gap-2 text-sm text-[#547264] hover:text-[#176B45]"
           >
-            <RefreshCw size={16} />
             Yenile
-          </button>
+          </Button>
         </div>
 
         {loading ? (
-          <div className="p-10 text-center text-sm text-[#82958A]">
-            Kampanyalar yükleniyor...
-          </div>
+          <LoadingState label="Kampanyalar yükleniyor..." />
         ) : promotions.length === 0 ? (
-          <div className="p-12 text-center">
-            <Tag size={32} className="mx-auto text-[#A8C4B2]" />
-            <h3 className="mt-4 font-semibold text-[#173C2B]">
-              Henüz kampanya bulunmuyor
-            </h3>
-            <p className="mt-2 text-sm text-[#82958A]">
-              İlk kampanyanızı oluşturarak ürünlerinize indirim uygulayın.
-            </p>
-          </div>
+          <EmptyState
+            icon={<Tag size={24} aria-hidden="true" />}
+            title="Henüz kampanya bulunmuyor"
+            description="İlk kampanyanızı oluşturarak ürünlerinize indirim uygulayın."
+          />
         ) : (
-          <div className="divide-y divide-[#E5EEE8]">
-            {promotions.map((promotion) => (
-              <div
-                key={promotion.promotionId}
-                className="flex flex-col justify-between gap-4 p-5 lg:flex-row lg:items-center"
-              >
-                <div>
-                  <h3 className="font-semibold text-[#173C2B]">
-                    {promotion.name}
-                  </h3>
+          <div className="divide-y divide-line">
+            {promotions.map((promotion) => {
+              const statusView = getPromotionStatusView(promotion.status);
+              return (
+                <div
+                  key={promotion.promotionId}
+                  className="flex flex-col justify-between gap-4 p-5 lg:flex-row lg:items-center"
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <h3 className="font-semibold text-ink">{promotion.name}</h3>
+                      <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${statusToneClass(statusView.tone)}`}>
+                        {statusView.label}
+                      </span>
+                    </div>
 
-                  <p className="mt-1 text-sm text-[#82958A]">
-                    {promotion.items.length} ürün
-                    {" · "}
-                    {new Date(promotion.startsAtUtc).toLocaleDateString("tr-TR")}
-                    {" – "}
-                    {new Date(promotion.endsAtUtc).toLocaleDateString("tr-TR")}
-                  </p>
-<div className="mt-4 space-y-2">
-  {promotion.items.map((item) => (
-    <div
-      key={item.productId}
-      className="flex flex-wrap items-center justify-between gap-3 bg-[#F7FAF8] px-3 py-2"
-    >
-      <span className="text-sm text-[#547264]">
-        {item.productName}
-      </span>
+                    <p className="mt-1 text-sm text-ink-muted">
+                      {promotion.items.length} ürün
+                      {" · "}
+                      {formatDate(promotion.startsAtUtc)}
+                      {" – "}
+                      {formatDate(promotion.endsAtUtc)}
+                    </p>
 
-      <div className="flex items-center gap-3 text-sm">
-        <span className="text-[#82958A] line-through">
-          {item.originalPrice.toLocaleString("tr-TR")} ₺
-        </span>
+                    <div className="mt-4 flex flex-col gap-2">
+                      {promotion.items.map((item) => (
+                        <div
+                          key={item.productId}
+                          className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] bg-mist px-3 py-2"
+                        >
+                          <span className="text-sm text-ink-soft">{item.productName}</span>
 
-        <span className="font-semibold text-[#176B45]">
-          {item.discountedPrice.toLocaleString("tr-TR")} ₺
-        </span>
-      </div>
-    </div>
-  ))}
-</div>
-                  {(() => {
-  const status = getPromotionStatus(promotion.status);
+                          <div className="flex items-center gap-3 text-sm">
+                            <span className="text-ink-faint line-through">
+                              {item.originalPrice.toLocaleString("tr-TR")} ₺
+                            </span>
+                            <span className="font-semibold text-pine-700">
+                              {item.discountedPrice.toLocaleString("tr-TR")} ₺
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
 
-  return (
-    <span
-      className={`mt-2 inline-flex items-center px-3 py-1 text-xs font-semibold ${status.className}`}
-    >
-      {status.label}
-    </span>
-  );
-})()}
+                  <div className="flex flex-wrap gap-2">
+                    {["draft", "scheduled", "paused"].includes(promotion.status.toLowerCase()) && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => void handleEditPromotion(promotion.promotionId)}
+                        disabled={actionLoading === promotion.promotionId}
+                      >
+                        Düzenle
+                      </Button>
+                    )}
+                    {promotion.status.toLowerCase() === "active" && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={actionLoading === promotion.promotionId}
+                        onClick={() => void handlePromotionAction(promotion.promotionId, "pause")}
+                      >
+                        Duraklat
+                      </Button>
+                    )}
+                    {promotion.status.toLowerCase() === "paused" && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={actionLoading === promotion.promotionId}
+                        onClick={() => void handlePromotionAction(promotion.promotionId, "activate")}
+                      >
+                        Aktifleştir
+                      </Button>
+                    )}
+                    {["draft", "scheduled", "active", "paused"].includes(
+                      promotion.status.toLowerCase()
+                    ) && (
+                      <Button
+                        variant="danger-ghost"
+                        size="sm"
+                        disabled={actionLoading === promotion.promotionId}
+                        onClick={() => {
+                          if (
+                            window.confirm(
+                              "Bu kampanyayı iptal etmek istediğinize emin misiniz?"
+                            )
+                          ) {
+                            void handlePromotionAction(promotion.promotionId, "cancel");
+                          }
+                        }}
+                      >
+                        İptal Et
+                      </Button>
+                    )}
+                  </div>
                 </div>
-
-                <div className="flex flex-wrap gap-2">
-                  {["draft", "scheduled", "paused"].includes(
-  promotion.status.toLowerCase()
-) && (
-  <button
-    type="button"
-    onClick={() => void handleEditPromotion(promotion.promotionId)}
-    className="border border-[#E5EEE8] px-3 py-2 text-sm text-[#547264] hover:bg-[#F7FAF8]"
-  >
-    Düzenle
-  </button>
-)}
-  {promotion.status.toLowerCase() === "active" && (
-    <button
-      type="button"
-      disabled={actionLoading === promotion.promotionId}
-      onClick={() =>
-        void handlePromotionAction(promotion.promotionId, "pause")
-      }
-      className="border border-[#E5EEE8] px-3 py-2 text-sm text-[#547264] hover:bg-[#F7FAF8] disabled:opacity-50"
-    >
-      Duraklat
-    </button>
-  )}
-
-  {promotion.status.toLowerCase() === "paused" && (
-    <button
-      type="button"
-      disabled={actionLoading === promotion.promotionId}
-      onClick={() =>
-        void handlePromotionAction(promotion.promotionId, "activate")
-      }
-      className="border border-[#176B45] px-3 py-2 text-sm text-[#176B45] hover:bg-[#EAF4ED] disabled:opacity-50"
-    >
-      Aktifleştir
-    </button>
-  )}
-
-  {["draft", "scheduled", "active", "paused"].includes(
-    promotion.status.toLowerCase()
-  ) && (
-    <button
-      type="button"
-      disabled={actionLoading === promotion.promotionId}
-      onClick={() => {
-        if (
-          window.confirm(
-            "Bu kampanyayı iptal etmek istediğinize emin misiniz?"
-          )
-        ) {
-          void handlePromotionAction(promotion.promotionId, "cancel");
-        }
-      }}
-      className="border border-red-200 px-3 py-2 text-sm text-red-600 hover:bg-red-50 disabled:opacity-50"
-    >
-      İptal Et
-    </button>
-  )}
-</div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
-      </div>
+      </Card>
     </div>
   );
 }

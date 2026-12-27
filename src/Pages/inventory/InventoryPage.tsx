@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
@@ -10,7 +9,15 @@ import {
   Truck,
   ShieldCheck,
 } from "lucide-react";
-import { getMyBusinesses,  
+import { Link } from "react-router-dom";
+import PageHeader from "../../shared/ui/PageHeader";
+import Card from "../../shared/ui/Card";
+import Button from "../../shared/ui/Button";
+import StatCard from "../../shared/ui/StatCard";
+import { Input, Select } from "../../shared/ui/Input";
+import { Banner, Skeleton } from "../../shared/ui/States";
+import { formatMoney } from "../../shared/lib/format";
+import { getMyBusinesses,
   getSellerPlanFeatures,
   type SellerPlanFeatures,} from "../../api/businesses.api";
 import {
@@ -42,10 +49,8 @@ export default function InventoryPage() {
   const [businesses, setBusinesses] = useState<
     Awaited<ReturnType<typeof getMyBusinesses>>
   >([]);
-  const [features, setFeatures] =
-  useState<SellerPlanFeatures | null>(null);
-
-const [featuresLoading, setFeaturesLoading] = useState(false);
+  const [features, setFeatures] = useState<SellerPlanFeatures | null>(null);
+  const [featuresLoading, setFeaturesLoading] = useState(false);
   const [advancedInventory, setAdvancedInventory] = useState<AdvancedInventoryResponse | null>(null);
   const [advancedInventoryLoading, setAdvancedInventoryLoading] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
@@ -55,9 +60,7 @@ const [featuresLoading, setFeaturesLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(
-    null
-  );
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [operation, setOperation] = useState<"add" | "remove">("add");
   const [quantity, setQuantity] = useState("1");
   const [saving, setSaving] = useState(false);
@@ -102,41 +105,42 @@ const [featuresLoading, setFeaturesLoading] = useState(false);
       setLoading(false);
     }
   }, [businessId, page]);
-useEffect(() => {
-  if (!businessId) {
-    setFeatures(null);
-    return;
-  }
 
-  let cancelled = false;
+  useEffect(() => {
+    if (!businessId) {
+      setFeatures(null);
+      return;
+    }
 
-  async function loadFeatures() {
-    setFeaturesLoading(true);
+    let cancelled = false;
 
-    try {
-      const result = await getSellerPlanFeatures(businessId);
+    async function loadFeatures() {
+      setFeaturesLoading(true);
 
-      if (!cancelled) {
-        setFeatures(result);
-      }
-    } catch (error) {
-      if (!cancelled) {
-        console.error("Plan özellikleri yüklenemedi:", error);
-        setFeatures(null);
-      }
-    } finally {
-      if (!cancelled) {
-        setFeaturesLoading(false);
+      try {
+        const result = await getSellerPlanFeatures(businessId);
+        if (!cancelled) {
+          setFeatures(result);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          console.error("Plan özellikleri yüklenemedi:", err);
+          setFeatures(null);
+        }
+      } finally {
+        if (!cancelled) {
+          setFeaturesLoading(false);
+        }
       }
     }
-  }
 
-  void loadFeatures();
+    void loadFeatures();
 
-  return () => {
-    cancelled = true;
-  };
-}, [businessId]);
+    return () => {
+      cancelled = true;
+    };
+  }, [businessId]);
+
   useEffect(() => {
     if (!businessId || !features?.inventory.advancedManagement) {
       setAdvancedInventory(null);
@@ -170,7 +174,6 @@ useEffect(() => {
 
       try {
         const result = await getMyBusinesses();
-
         if (cancelled) return;
 
         setBusinesses(result);
@@ -401,350 +404,375 @@ useEffect(() => {
   }
 
   return (
-    <div className="pazora-workspace min-h-full space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <p className="text-sm text-gray-500">Mağaza yönetimi / Stok</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-gray-900">
-            Stok Yönetimi
-          </h1>
-          <p className="mt-2 text-sm text-gray-500">
-            Ürün miktarlarını takip edin ve stok hareketlerini yönetin.
-          </p>
-        </div>
+    <div className="mx-auto flex min-h-full w-full max-w-[1440px] flex-col gap-6">
+      <PageHeader
+        eyebrow="Mağaza yönetimi / Stok"
+        title="Stok Yönetimi"
+        description="Ürün miktarlarını takip edin ve stok hareketlerini yönetin."
+        actions={
+          <Button
+            variant="secondary"
+            icon={<RefreshCw size={15} className={loading ? "animate-spin" : ""} />}
+            onClick={() => void loadInventory()}
+            disabled={loading || !businessId}
+          >
+            Yenile
+          </Button>
+        }
+      />
 
-        <button
-          type="button"
-          onClick={() => void loadInventory()}
-          disabled={loading || !businessId}
-          className="inline-flex items-center justify-center gap-2 border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:border-[#115E59] hover:text-[#115E59] disabled:opacity-50"
-        >
-          <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
-          Yenile
-        </button>
-      </div>
+      <Select
+        label="Mağaza"
+        value={businessId}
+        onChange={(event) => {
+          setBusinessId(event.target.value);
+          setPage(1);
+          setNotice("");
+          setError("");
+        }}
+        options={businesses.map((business) => ({ value: business.id, label: business.name }))}
+        containerClassName="max-w-md"
+      />
 
-      <div className="border border-gray-200 bg-white p-4 sm:p-5">
-        <label className="mb-2 block text-sm font-medium text-gray-700">
-          Mağaza
-        </label>
-        <select
-          value={businessId}
-          onChange={(event) => {
-            setBusinessId(event.target.value);
-            setPage(1);
-            setNotice("");
-            setError("");
-          }}
-          className="w-full max-w-md border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-[#115E59]"
-        >
-          {businesses.length === 0 && (
-            <option value="">Mağaza bulunamadı</option>
-          )}
-          {businesses.map((business) => (
-            <option key={business.id} value={business.id}>
-              {business.name}
-            </option>
-          ))}
-        </select>
-      </div>
+      <section className="grid gap-4 sm:grid-cols-2">
+        <StatCard label="Toplam ürün" value={String(totalCount)} icon={Boxes} />
+        <StatCard
+          label="Düşük stok (5 veya altı)"
+          value={advancedInventoryLoading ? "…" : String(advancedInventory?.lowStockCount ?? 0)}
+          icon={AlertTriangle}
+          tone="warn"
+        />
+      </section>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="border border-gray-200 bg-white p-5">
-          <div className="flex items-center justify-between">
+      {featuresLoading ? (
+        <Card className="p-6">
+          <Skeleton className="h-5 w-48" />
+          <Skeleton className="mt-3 h-4 w-72" />
+        </Card>
+      ) : features?.inventory.advancedManagement ? (
+        <div className="rounded-2xl border border-pine-200 bg-gradient-to-br from-paper to-pine-50/70 p-6 shadow-soft">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-sm text-gray-500">Toplam ürün</p>
-              <p className="mt-2 text-3xl font-semibold text-gray-900">
-                {totalCount}
+              <div className="mb-2 flex items-center gap-2">
+                <Boxes className="h-5 w-5 text-pine-700" aria-hidden="true" />
+                <h3 className="font-semibold text-ink">Gelişmiş Stok Yönetimi</h3>
+                <span className="rounded-full bg-pine-50 px-2.5 py-1 text-xs font-semibold text-pine-700">PRO</span>
+              </div>
+              <p className="text-sm text-ink-muted">
+                Stok seviyelerinizi daha ayrıntılı takip edin ve kritik ürünleri kolayca belirleyin.
               </p>
             </div>
-            <div className="flex h-11 w-11 items-center justify-center bg-[#E6F4F1] text-[#115E59]">
-              <Boxes size={22} />
+
+            <div className="grid grid-cols-2 gap-3 sm:min-w-70">
+              <div className="rounded-[12px] border border-line bg-paper p-4">
+                <p className="text-xs text-ink-muted">Stokta olmayan · tüm mağaza</p>
+                <p className="mt-1 text-2xl font-semibold text-danger">
+                  {advancedInventoryLoading ? "…" : advancedInventory?.outOfStockCount ?? "—"}
+                </p>
+              </div>
+
+              <div className="rounded-[12px] border border-line bg-paper p-4">
+                <p className="text-xs text-ink-muted">Düşük stoklu · tüm mağaza</p>
+                <p className="mt-1 text-2xl font-semibold text-warn">
+                  {advancedInventoryLoading ? "…" : advancedInventory?.lowStockCount ?? "—"}
+                </p>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div className="border border-gray-200 bg-white p-5">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-gray-500">
-                Düşük stok (5 veya altı)
-              </p>
-              <p className="mt-2 text-3xl font-semibold text-amber-600">
-                {advancedInventoryLoading ? "…" : advancedInventory?.lowStockCount ?? 0}
-              </p>
-            </div>
-            <div className="flex h-11 w-11 items-center justify-center bg-amber-50 text-amber-600">
-              <AlertTriangle size={22} />
-            </div>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-pine-200 pt-4 text-xs text-ink-muted">
+            <span>Toplam ürün: <strong className="text-ink-soft">{advancedInventoryLoading ? "…" : advancedInventory?.totalProducts ?? "—"}</strong></span>
+            <span>Toplam stok değeri: <strong className="text-ink-soft">{advancedInventoryLoading ? "…" : formatMoney(advancedInventory?.totalInventoryValue ?? 0)}</strong></span>
           </div>
         </div>
-      </div>
-{featuresLoading ? (
-  <div className="rounded-xl border border-gray-200 bg-white p-6">
-    <div className="h-5 w-48 animate-pulse rounded bg-gray-100" />
-    <div className="mt-3 h-4 w-72 animate-pulse rounded bg-gray-100" />
-  </div>
-) : features?.inventory.advancedManagement ? (
-  <div className="border border-emerald-200 bg-linear-to-br from-white to-emerald-50/70 p-6 shadow-sm">
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-      <div>
-        <div className="mb-2 flex items-center gap-2">
-          <Boxes className="h-5 w-5 text-emerald-700" />
-          <h3 className="font-semibold text-gray-900">
-            Gelişmiş Stok Yönetimi
-          </h3>
-          <span className="bg-emerald-100 px-2 py-1 text-xs font-semibold text-emerald-800">
-            PRO
-          </span>
-        </div>
-        <p className="text-sm text-gray-600">
-          Stok seviyelerinizi daha ayrıntılı takip edin ve kritik ürünleri kolayca belirleyin.
-        </p>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 sm:min-w-70">
-        <div className="border border-gray-200 bg-white p-4">
-          <p className="text-xs text-gray-500">
-            Stokta olmayan · tüm mağaza
-          </p>
-          <p className="mt-1 text-2xl font-semibold text-red-600">
-            {advancedInventoryLoading ? "…" : advancedInventory?.outOfStockCount ?? "—"}
-          </p>
-        </div>
-
-        <div className="border border-gray-200 bg-white p-4">
-          <p className="text-xs text-gray-500">
-            Düşük stoklu · tüm mağaza
-          </p>
-          <p className="mt-1 text-2xl font-semibold text-amber-600">
-            {advancedInventoryLoading ? "…" : advancedInventory?.lowStockCount ?? "—"}
-          </p>
-        </div>
-      </div>
-    </div>
-
-    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-emerald-100 pt-4 text-xs text-gray-500">
-      <span>Toplam ürün: <strong className="text-gray-800">{advancedInventoryLoading ? "…" : advancedInventory?.totalProducts ?? "—"}</strong></span>
-      <span>Toplam stok değeri: <strong className="text-gray-800">{advancedInventoryLoading ? "…" : new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" }).format(advancedInventory?.totalInventoryValue ?? 0)}</strong></span>
-    </div>
-  </div>
-) : (
-  <div className="flex flex-col gap-4 border border-emerald-100 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-    <div>
-      <div className="flex items-center gap-2">
-        <Boxes className="h-5 w-5 text-emerald-700" />
-        <h3 className="font-semibold text-gray-900">
-          Gelişmiş Stok Yönetimi
-        </h3>
-        <span className="bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-700">
-          PRO
-        </span>
-      </div>
-      <p className="mt-1 text-sm text-gray-500">
-        Gelişmiş stok takibi ve yönetim özelliklerinin kilidini açın.
-      </p>
-    </div>
-
-    <button
-      type="button"
-      onClick={() => window.location.href = "/seller-plans"}
-      className="shrink-0 bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800"
-    >
-      PRO'yu Keşfet
-    </button>
-  </div>
-)}
-      <section className="space-y-5 border border-emerald-100 bg-white p-5 sm:p-6">
-        <div className="flex items-center gap-3">
-          <CalendarClock className="text-emerald-700" size={22} />
+      ) : (
+        <div className="flex flex-col gap-4 rounded-2xl border border-pine-200 bg-paper p-5 shadow-soft sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-lg font-bold text-gray-900">Parti ve son kullanma tarihi yönetimi</h2>
-            <p className="mt-1 text-xs text-gray-500">Gerçek teslim alınan partileri kaydedin. Yeni partiler depolama doğrulaması yapılana kadar akıllı aile sepetine dahil edilmez.</p>
+            <div className="flex items-center gap-2">
+              <Boxes className="h-5 w-5 text-pine-700" aria-hidden="true" />
+              <h3 className="font-semibold text-ink">Gelişmiş Stok Yönetimi</h3>
+              <span className="rounded-full bg-pine-50 px-2.5 py-1 text-xs font-semibold text-pine-700">PRO</span>
+            </div>
+            <p className="mt-1 text-sm text-ink-muted">
+              Gelişmiş stok takibi ve yönetim özelliklerinin kilidini açın.
+            </p>
+          </div>
+
+          <Link to="/seller-plans" className="inline-flex shrink-0">
+            <Button>PRO'yu Keşfet</Button>
+          </Link>
+        </div>
+      )}
+
+      <Card scale="panel" className="gap-5 p-5 sm:p-6">
+        <div className="flex items-center gap-3">
+          <CalendarClock className="text-pine-700" size={22} aria-hidden="true" />
+          <div>
+            <h2 className="text-lg font-bold tracking-tight text-ink">Parti ve son kullanma tarihi yönetimi</h2>
+            <p className="mt-1 text-xs text-ink-muted">
+              Gerçek teslim alınan partileri kaydedin. Yeni partiler depolama doğrulaması yapılana kadar akıllı aile sepetine dahil edilmez.
+            </p>
           </div>
         </div>
-        <label className="block max-w-md">
-          <span className="mb-1 block text-xs font-medium text-gray-600">Şube</span>
-          <select value={selectedBranchId} onChange={(event) => setSelectedBranchId(event.target.value)}
-            className="h-11 w-full border border-gray-200 bg-white px-3 text-sm">
-            {branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}{branch.isMain ? " (Ana şube)" : ""} — {branch.city}</option>)}
-          </select>
-        </label>
+
+        <Select
+          label="Şube"
+          value={selectedBranchId}
+          onChange={(event) => setSelectedBranchId(event.target.value)}
+          options={branches.map((branch) => ({
+            value: branch.id,
+            label: `${branch.name}${branch.isMain ? " (Ana şube)" : ""} — ${branch.city}`,
+          }))}
+          containerClassName="max-w-md"
+        />
+
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
-          <label className="xl:col-span-1">
-            <span className="mb-1 block text-xs font-medium text-gray-600">Ürün</span>
-            <select value={lotProductId} onChange={(event) => setLotProductId(event.target.value)}
-              className="h-11 w-full border border-gray-200 bg-white px-3 text-sm">
-              <option value="">Ürün seçin</option>
-              {products.map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}
-            </select>
-          </label>
-          <label>
-            <span className="mb-1 block text-xs font-medium text-gray-600">Parti kodu</span>
-            <input value={lotCode} onChange={(event) => setLotCode(event.target.value)} maxLength={100}
-              className="h-11 w-full border border-gray-200 px-3 text-sm" placeholder="LOT-2026-001" />
-          </label>
-          <label>
-            <span className="mb-1 block text-xs font-medium text-gray-600">Miktar</span>
-            <input type="number" min="1" step="1" value={lotQuantity} onChange={(event) => setLotQuantity(event.target.value)}
-              className="h-11 w-full border border-gray-200 px-3 text-sm" />
-          </label>
-          <label>
-            <span className="mb-1 block text-xs font-medium text-gray-600">Son kullanma tarihi</span>
-            <input type="date" value={lotExpiryDate} onChange={(event) => setLotExpiryDate(event.target.value)}
-              className="h-11 w-full border border-gray-200 px-3 text-sm" />
-          </label>
-          <label>
-            <span className="mb-1 block text-xs font-medium text-gray-600">Depolama koşulu</span>
-            <input value={storageCondition} onChange={(event) => setStorageCondition(event.target.value)} maxLength={500}
-              className="h-11 w-full border border-gray-200 px-3 text-sm" placeholder="Soğuk zincir..." />
-          </label>
+          <Select
+            label="Ürün"
+            value={lotProductId}
+            onChange={(event) => setLotProductId(event.target.value)}
+            options={[
+              { value: "", label: "Ürün seçin" },
+              ...products.map((product) => ({ value: product.id, label: product.name })),
+            ]}
+          />
+          <Input
+            label="Parti kodu"
+            value={lotCode}
+            onChange={(event) => setLotCode(event.target.value)}
+            maxLength={100}
+            placeholder="LOT-2026-001"
+          />
+          <Input
+            label="Miktar"
+            type="number"
+            min="1"
+            step="1"
+            value={lotQuantity}
+            onChange={(event) => setLotQuantity(event.target.value)}
+          />
+          <Input
+            label="Son kullanma tarihi"
+            type="date"
+            value={lotExpiryDate}
+            onChange={(event) => setLotExpiryDate(event.target.value)}
+          />
+          <Input
+            label="Depolama koşulu"
+            value={storageCondition}
+            onChange={(event) => setStorageCondition(event.target.value)}
+            maxLength={500}
+            placeholder="Soğuk zincir..."
+          />
         </div>
-        <button type="button" onClick={() => void handleReceiveLot()} disabled={lotSaving || !selectedBranchId || products.length === 0}
-          className="h-10 bg-[#176B4D] px-5 text-sm font-bold text-white disabled:opacity-50">
+
+        <Button
+          onClick={() => void handleReceiveLot()}
+          disabled={lotSaving || !selectedBranchId || products.length === 0}
+          loading={lotSaving}
+          className="self-start"
+        >
           {lotSaving ? "Kaydediliyor..." : "Teslim alınan partiyi kaydet"}
-        </button>
-        {lotError && <p role="alert" className="text-sm text-red-700">{lotError}</p>}
-        <div className="space-y-3">
+        </Button>
+
+        {lotError && <Banner tone="danger">{lotError}</Banner>}
+
+        <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-gray-900">Şube parti listesi</h3>
-            <button type="button" onClick={() => void loadLots()} disabled={lotsLoading || !selectedBranchId}
-              className="text-xs font-semibold text-emerald-700 disabled:opacity-50">{lotsLoading ? "Yükleniyor..." : "Partileri yenile"}</button>
+            <h3 className="text-sm font-bold text-ink">Şube parti listesi</h3>
+            <button
+              type="button"
+              onClick={() => void loadLots()}
+              disabled={lotsLoading || !selectedBranchId}
+              className="text-xs font-semibold text-pine-700 disabled:opacity-50"
+            >
+              {lotsLoading ? "Yükleniyor..." : "Partileri yenile"}
+            </button>
           </div>
-          {lotsLoading ? <p className="text-sm text-gray-500">Partiler yükleniyor...</p> :
-            lots.length === 0 ? <p className="border border-gray-100 bg-gray-50 p-4 text-sm text-gray-500">Bu şubede kaydedilmiş parti bulunmuyor.</p> :
-            <div className="divide-y divide-gray-100 border border-gray-100">
+          {lotsLoading ? (
+            <p className="text-sm text-ink-muted">Partiler yükleniyor...</p>
+          ) : lots.length === 0 ? (
+            <p className="rounded-[12px] border border-line bg-mist p-4 text-sm text-ink-muted">
+              Bu şubede kaydedilmiş parti bulunmuyor.
+            </p>
+          ) : (
+            <div className="divide-y divide-line overflow-hidden rounded-[12px] border border-line">
               {lots.map((lot) => (
-                <div key={lot.id} className="grid gap-3 p-3 lg:grid-cols-[minmax(0,1fr)_auto]">
+                <div key={lot.id} className="grid gap-3 p-3.5 lg:grid-cols-[minmax(0,1fr)_auto]">
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-gray-900">{products.find((product) => product.id === lot.productId)?.name ?? lot.productId} · {lot.lotCode}</p>
-                    <p className="mt-1 text-xs text-gray-500">Kalan {lot.quantityRemaining} · Rezerve {lot.reservedQuantity} · Kullanılabilir {lot.availableQuantity} · SKT {lot.expiryDate ?? "Belirtilmemiş"}</p>
-                    <p className="mt-1 text-xs text-gray-500">{lot.storageCondition || "Depolama notu yok"} · {lot.isBlocked ? "Bloke" : lot.storageVerifiedAtUtc ? "Depolama doğrulandı" : "Doğrulama bekliyor"}</p>
-                    {lot.blockReason && <p className="mt-1 text-xs text-red-700">Gerekçe: {lot.blockReason}</p>}
+                    <p className="text-sm font-semibold text-ink">
+                      {products.find((product) => product.id === lot.productId)?.name ?? lot.productId} · {lot.lotCode}
+                    </p>
+                    <p className="mt-1 text-xs text-ink-muted">
+                      Kalan {lot.quantityRemaining} · Rezerve {lot.reservedQuantity} · Kullanılabilir {lot.availableQuantity} · SKT {lot.expiryDate ?? "Belirtilmemiş"}
+                    </p>
+                    <p className="mt-1 text-xs text-ink-muted">
+                      {lot.storageCondition || "Depolama notu yok"} · {lot.isBlocked ? "Bloke" : lot.storageVerifiedAtUtc ? "Depolama doğrulandı" : "Doğrulama bekliyor"}
+                    </p>
+                    {lot.blockReason && <p className="mt-1 text-xs text-danger">Gerekçe: {lot.blockReason}</p>}
                   </div>
                   <div className="flex flex-col gap-2 sm:flex-row lg:items-center">
                     {!lot.storageVerifiedAtUtc && !lot.isBlocked && (
-                      <button type="button" disabled={lotSaving || !storageVerificationNote.trim()}
+                      <button
+                        type="button"
+                        disabled={lotSaving || !storageVerificationNote.trim()}
                         onClick={() => void handleVerifyLot(lot.id)}
-                        className="inline-flex h-9 items-center justify-center gap-1 border border-emerald-200 px-3 text-xs font-semibold text-emerald-700 disabled:opacity-40">
-                        <ShieldCheck size={14} /> Depolamayı doğrula
+                        className="inline-flex h-9 items-center justify-center gap-1.5 rounded-[10px] border border-pine-200 px-3 text-xs font-semibold text-pine-700 transition-colors hover:bg-pine-50 disabled:opacity-40"
+                      >
+                        <ShieldCheck size={14} aria-hidden="true" /> Depolamayı doğrula
                       </button>
                     )}
                     {!lot.isBlocked && (
-                      <button type="button" disabled={lotSaving || !lotBlockReason.trim()}
+                      <button
+                        type="button"
+                        disabled={lotSaving || !lotBlockReason.trim()}
                         onClick={() => void handleBlockLot(lot.id)}
-                        className="h-9 border border-red-200 px-3 text-xs font-semibold text-red-700 disabled:opacity-40">
+                        className="inline-flex h-9 items-center justify-center rounded-[10px] border border-danger/25 px-3 text-xs font-semibold text-danger transition-colors hover:bg-danger-soft disabled:opacity-40"
+                      >
                         Partiyi bloke et
                       </button>
                     )}
                   </div>
                 </div>
               ))}
-            </div>}
+            </div>
+          )}
           {lots.some((lot) => !lot.isBlocked) && (
-            <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-              <label>
-                <span className="mb-1 block text-xs font-medium text-gray-600">Depolama doğrulama notu</span>
-                <input value={storageVerificationNote} onChange={(event) => setStorageVerificationNote(event.target.value)}
-                  className="h-10 w-full border border-gray-200 px-3 text-sm" placeholder="Kontrol edilen koşulları yazın" />
-              </label>
-              <label>
-                <span className="mb-1 block text-xs font-medium text-gray-600">Bloke etme gerekçesi</span>
-                <input value={lotBlockReason} onChange={(event) => setLotBlockReason(event.target.value)}
-                  className="h-10 w-full border border-gray-200 px-3 text-sm" placeholder="Örn. sıcaklık sapması" />
-              </label>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Input
+                label="Depolama doğrulama notu"
+                value={storageVerificationNote}
+                onChange={(event) => setStorageVerificationNote(event.target.value)}
+                placeholder="Kontrol edilen koşulları yazın"
+              />
+              <Input
+                label="Bloke etme gerekçesi"
+                value={lotBlockReason}
+                onChange={(event) => setLotBlockReason(event.target.value)}
+                placeholder="Örn. sıcaklık sapması"
+              />
             </div>
           )}
         </div>
-      </section>
+      </Card>
 
-      <section className="space-y-4 border border-sky-100 bg-white p-5 sm:p-6">
+      <Card scale="panel" className="gap-4 p-5 sm:p-6">
         <div className="flex items-center gap-3">
-          <Truck className="text-sky-700" size={22} />
+          <Truck className="text-info" size={22} aria-hidden="true" />
           <div>
-            <h2 className="text-lg font-bold text-gray-900">Üretici ve yerel tedarik kapasitesi</h2>
-            <p className="mt-1 text-xs text-gray-500">Kendi ürününüz için kapasite ve teslimat süresi teklifi girin. Yönetici doğrulayana kadar karar motoru bu teklifi kullanmaz.</p>
+            <h2 className="text-lg font-bold tracking-tight text-ink">Üretici ve yerel tedarik kapasitesi</h2>
+            <p className="mt-1 text-xs text-ink-muted">
+              Kendi ürününüz için kapasite ve teslimat süresi teklifi girin. Yönetici doğrulayana kadar karar motoru bu teklifi kullanmaz.
+            </p>
           </div>
         </div>
+
         <div className="grid gap-3 sm:grid-cols-3">
-          <label>
-            <span className="mb-1 block text-xs font-medium text-gray-600">Ürün</span>
-            <select value={producerProductId} onChange={(event) => setProducerProductId(event.target.value)}
-              className="h-11 w-full border border-gray-200 bg-white px-3 text-sm">
-              <option value="">Ürün seçin</option>
-              {products.map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}
-            </select>
-          </label>
-          <label>
-            <span className="mb-1 block text-xs font-medium text-gray-600">Sunulabilir kapasite</span>
-            <input type="number" min="1" step="1" value={producerCapacity} onChange={(event) => setProducerCapacity(event.target.value)}
-              className="h-11 w-full border border-gray-200 px-3 text-sm" />
-          </label>
-          <label>
-            <span className="mb-1 block text-xs font-medium text-gray-600">Teslimat süresi (gün)</span>
-            <input type="number" min="0" max="365" step="1" value={producerLeadTime} onChange={(event) => setProducerLeadTime(event.target.value)}
-              className="h-11 w-full border border-gray-200 px-3 text-sm" />
-          </label>
+          <Select
+            label="Ürün"
+            value={producerProductId}
+            onChange={(event) => setProducerProductId(event.target.value)}
+            options={[
+              { value: "", label: "Ürün seçin" },
+              ...products.map((product) => ({ value: product.id, label: product.name })),
+            ]}
+          />
+          <Input
+            label="Sunulabilir kapasite"
+            type="number"
+            min="1"
+            step="1"
+            value={producerCapacity}
+            onChange={(event) => setProducerCapacity(event.target.value)}
+          />
+          <Input
+            label="Teslimat süresi (gün)"
+            type="number"
+            min="0"
+            max="365"
+            step="1"
+            value={producerLeadTime}
+            onChange={(event) => setProducerLeadTime(event.target.value)}
+          />
         </div>
-        <button type="button" onClick={() => void handleCreateProducerOffer()} disabled={producerSaving || !producerProductId}
-          className="h-10 bg-sky-800 px-5 text-sm font-bold text-white disabled:opacity-50">
+
+        <Button
+          variant="sand"
+          onClick={() => void handleCreateProducerOffer()}
+          disabled={producerSaving || !producerProductId}
+          loading={producerSaving}
+          className="self-start"
+        >
           {producerSaving ? "Teklif kaydediliyor..." : "Üretici kapasite teklifi gönder"}
-        </button>
-        {producerError && <p role="alert" className="text-sm text-red-700">{producerError}</p>}
-        <div className="divide-y divide-gray-100 border border-gray-100">
-          {producerOffers.length === 0 ? <p className="p-3 text-sm text-gray-500">Henüz tedarik teklifi yok.</p> :
-            producerOffers.map((offer) => (
-              <div key={offer.id} className="flex flex-wrap items-center justify-between gap-2 p-3">
-                <div>
-                  <p className="text-sm font-semibold text-gray-900">{products.find((product) => product.id === offer.productId)?.name ?? offer.productId}</p>
-                  <p className="mt-1 text-xs text-gray-500">{offer.availableUnits} birim · {offer.unitPrice} {offer.currency} · {offer.leadTimeDays} gün</p>
-                </div>
-                <span className={offer.isVerified ? "border border-emerald-200 bg-emerald-50 px-2 py-1 text-xs text-emerald-800" : "border border-amber-200 bg-amber-50 px-2 py-1 text-xs text-amber-800"}>
-                  {offer.isVerified ? (offer.isLocal ? "Doğrulanmış yerel üretici" : "Doğrulanmış tedarikçi") : "Yönetici doğrulaması bekliyor"}
-                </span>
+        </Button>
+
+        {producerError && <Banner tone="danger">{producerError}</Banner>}
+
+        <div className="divide-y divide-line overflow-hidden rounded-[12px] border border-line">
+          {producerOffers.length === 0 ? (
+            <p className="p-3 text-sm text-ink-muted">Henüz tedarik teklifi yok.</p>
+          ) : producerOffers.map((offer) => (
+            <div key={offer.id} className="flex flex-wrap items-center justify-between gap-2 p-3.5">
+              <div>
+                <p className="text-sm font-semibold text-ink">
+                  {products.find((product) => product.id === offer.productId)?.name ?? offer.productId}
+                </p>
+                <p className="mt-1 text-xs text-ink-muted">
+                  {offer.availableUnits} birim · {offer.unitPrice} {offer.currency} · {offer.leadTimeDays} gün
+                </p>
               </div>
-            ))}
+              <span className={
+                offer.isVerified
+                  ? "rounded-full bg-ok-soft px-2.5 py-1 text-xs font-semibold text-ok"
+                  : "rounded-full bg-warn-soft px-2.5 py-1 text-xs font-semibold text-warn"
+              }>
+                {offer.isVerified ? (offer.isLocal ? "Doğrulanmış yerel üretici" : "Doğrulanmış tedarikçi") : "Yönetici doğrulaması bekliyor"}
+              </span>
+            </div>
+          ))}
         </div>
-      </section>
+      </Card>
 
       {notice && (
-        <div className="border border-[#B9DCD5] bg-[#E6F4F1] px-4 py-3 text-sm text-[#134E4A]">
+        <Banner
+          tone="ok"
+          action={
+            <button type="button" onClick={() => setNotice("")} aria-label="Mesajı kapat">
+              <X size={16} aria-hidden="true" />
+            </button>
+          }
+        >
           {notice}
-        </div>
+        </Banner>
       )}
 
       {error && (
-        <div className="flex items-start justify-between gap-3 border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          <span>{error}</span>
-          <button
-            type="button"
-            onClick={() => setError("")}
-            aria-label="Mesajı kapat"
-          >
-            <X size={16} />
-          </button>
-        </div>
+        <Banner
+          tone="danger"
+          action={
+            <button type="button" onClick={() => setError("")} aria-label="Mesajı kapat">
+              <X size={16} aria-hidden="true" />
+            </button>
+          }
+        >
+          {error}
+        </Banner>
       )}
 
-      <div className="border border-gray-200 bg-white">
-        <div className="flex flex-col justify-between gap-4 border-b border-gray-100 p-4 sm:flex-row sm:items-center sm:p-5">
+      <Card>
+        <div className="flex flex-col justify-between gap-4 border-b border-line p-4 sm:flex-row sm:items-center sm:p-5">
           <div>
-            <h2 className="font-semibold text-gray-900">Ürün stokları</h2>
-            <p className="mt-1 text-sm text-gray-500">
-              Güncel ürün miktarlarını görüntüleyin.
-            </p>
+            <h2 className="text-[15px] font-bold tracking-tight text-ink">Ürün stokları</h2>
+            <p className="mt-1 text-sm text-ink-muted">Güncel ürün miktarlarını görüntüleyin.</p>
           </div>
 
-          <div className="relative w-full sm:max-w-xs">
-            <Search
-              size={17}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-            />
-            <input
+          <div className="w-full sm:max-w-xs">
+            <Input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Ürün ara..."
-              className="w-full border border-gray-200 py-2.5 pl-9 pr-3 text-sm outline-none focus:border-[#115E59]"
+              leadingIcon={<Search size={16} />}
+              aria-label="Ürün ara"
             />
           </div>
         </div>
@@ -769,8 +797,8 @@ useEffect(() => {
           }}
         />
 
-        <div className="flex flex-col justify-between gap-3 border-t border-gray-100 px-5 py-4 sm:flex-row sm:items-center">
-          <p className="text-sm text-gray-500">
+        <div className="flex flex-col justify-between gap-3 border-t border-line px-5 py-4 sm:flex-row sm:items-center">
+          <p className="text-sm text-ink-muted">
             {totalCount === 0
               ? "Gösterilecek ürün yok"
               : `${(page - 1) * PAGE_SIZE + 1}–${Math.min(
@@ -780,28 +808,28 @@ useEffect(() => {
           </p>
 
           <div className="flex items-center gap-2">
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
               disabled={page <= 1 || loading}
               onClick={() => setPage((current) => current - 1)}
-              className="border border-gray-200 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-40"
             >
               Önceki
-            </button>
-            <span className="px-2 text-sm text-gray-600">
+            </Button>
+            <span className="px-2 text-sm text-ink-soft">
               {page} / {totalPages}
             </span>
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
               disabled={page >= totalPages || loading}
               onClick={() => setPage((current) => current + 1)}
-              className="border border-gray-200 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-40"
             >
               Sonraki
-            </button>
+            </Button>
           </div>
         </div>
-      </div>
+      </Card>
 
       <StockAdjustmentDialog
         product={selectedProduct}
