@@ -13,10 +13,13 @@ export default function PaymentResultPage() {
   const orderId = searchParams.get("orderId");
   const paymentId = searchParams.get("paymentId");
 
-  const [status, setStatus] = useState<"loading" | "success" | "failed">("loading");
+  const [status, setStatus] = useState<"loading" | "success" | "failed" | "pending">("loading");
 
   useEffect(() => {
     let active = true;
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    let attempts = 0;
+    const maxAttempts = 10;
 
     async function verifyPayment() {
       if (!orderId) {
@@ -26,26 +29,41 @@ export default function PaymentResultPage() {
 
       try {
         const result = await getOrderPaymentStatus(orderId);
-
         if (!active) return;
 
         if (result.paymentStatus === "Succeeded") {
           setStatus("success");
-          clearCart();
-        } else if (result.paymentStatus === "Failed") {
-          setStatus("failed");
-        } else {
-          setStatus("loading");
+          try {
+            await clearCart();
+          } catch (error) {
+            console.error("Payment succeeded but cart cleanup failed:", error);
+          }
+          return;
         }
-      } catch {
-        if (active) setStatus("failed");
+
+        if (result.paymentStatus === "Failed") {
+          setStatus("failed");
+          return;
+        }
+      } catch (error) {
+        console.warn("Payment status check failed; retrying:", error);
       }
+
+      if (!active) return;
+      if (attempts >= maxAttempts) {
+        setStatus("pending");
+        return;
+      }
+
+      attempts += 1;
+      timeout = setTimeout(() => void verifyPayment(), 2000);
     }
 
-    verifyPayment();
+    void verifyPayment();
 
     return () => {
       active = false;
+      if (timeout) clearTimeout(timeout);
     };
   }, [orderId, clearCart]);
 
@@ -55,7 +73,7 @@ export default function PaymentResultPage() {
           icon: <LoaderCircle className="animate-spin" size={52} strokeWidth={1.6} />,
           iconClass: "bg-mist text-pine-600",
           title: "Ödeme Kontrol Ediliyor",
-          description: "Lütfen bekleyin, ödeme durumunuz doğrulanıyor.",
+          description: "Ödeme sağlayıcısından ve sunucumuzdan onay bekleniyor.",
         }
       : status === "success"
         ? {
@@ -64,12 +82,19 @@ export default function PaymentResultPage() {
             title: "Ödeme Başarılı",
             description: "Siparişiniz başarıyla oluşturuldu ve ödemeniz alındı.",
           }
-        : {
-            icon: <XCircle size={52} strokeWidth={1.5} />,
-            iconClass: "bg-danger-soft text-danger",
-            title: "Ödeme Doğrulanamadı",
-            description: "Ödeme durumu doğrulanamadı veya ödeme tamamlanmadı.",
-          };
+        : status === "pending"
+          ? {
+              icon: <LoaderCircle size={52} strokeWidth={1.6} />,
+              iconClass: "bg-mist text-pine-600",
+              title: "Ödeme Onayı Bekleniyor",
+              description: "Ödeme sağlayıcısının yanıtı henüz ulaşmadı. Siparişlerim sayfasından durumunuzu tekrar kontrol edebilirsiniz.",
+            }
+          : {
+              icon: <XCircle size={52} strokeWidth={1.5} />,
+              iconClass: "bg-danger-soft text-danger",
+              title: "Ödeme Başarısız",
+              description: "Ödeme sağlayıcısı işlemin başarısız olduğunu bildirdi. Siparişinizi yeniden deneyebilirsiniz.",
+            };
 
   return (
     <div className="flex min-h-[70vh] items-center justify-center px-4">
@@ -91,10 +116,10 @@ export default function PaymentResultPage() {
           size="lg"
           className="mt-7"
           disabled={status === "loading"}
-          onClick={() => navigate("/customer")}
+          onClick={() => navigate(status === "pending" ? "/customer/orders" : "/customer")}
           iconRight={<ArrowRight size={16} />}
         >
-          Alışverişe Devam Et
+          {status === "pending" ? "Siparişlerimi Gör" : "Alışverişe Devam Et"}
         </Button>
       </div>
     </div>
