@@ -738,7 +738,7 @@ export default function CustomerBusinessPage() {
             <span className="text-xs font-semibold text-ink-muted">Sırala:</span>
             <select
               value={productSort}
-              onChange={(event) => setProductSort(event.target.value)}
+              onChange={(event) => { setProductSort(event.target.value); setCatalogPage(1); }}
               aria-label="Sıralama"
               className="h-9.5 rounded-[10px] border border-line bg-paper px-3 text-xs font-medium text-ink-soft outline-none transition-colors focus:border-pine-500"
             >
