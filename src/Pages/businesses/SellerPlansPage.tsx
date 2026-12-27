@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Check, Loader2, ShieldCheck, Store, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import SellerSubscriptionHistory from "./SellerSubscriptionHistory";
@@ -27,6 +28,7 @@ const featureLabels: Record<string, string> = {
   "Subscriptions.Management": "Müşteri aboneliklerini yönetme",
   "Procurement.AdvancedAnalytics": "Tedarik ve satın alma analizi",
   "AI.MerchantAssistant": "Yapay zekâ destekli işletme asistanı",
+  "AI.DemandForecasting": "Pazora AI talep tahmini ve akıllı tedarik önerileri",
 };
 
 const dateLabel = (value: string) => {
@@ -44,6 +46,7 @@ const money = (amount: number, currency: string) =>
   }).format(amount || 0);
 
 export default function SellerPlansPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [plans, setPlans] = useState<SellerPlan[]>([]);
   const [selectedBusinessId, setSelectedBusinessId] = useState("");
@@ -115,6 +118,55 @@ export default function SellerPlansPage() {
       active = false;
     };
   }, [selectedBusinessId]);
+
+  useEffect(() => {
+    const paymentStatus = searchParams.get("status");
+    if (!paymentStatus) return;
+
+    if (paymentStatus === "failed") {
+      setError("Ödeme tamamlanmadı veya sağlayıcı tarafından doğrulanamadı. Aboneliğiniz etkinleştirilmedi.");
+      setSuccess("");
+      setSearchParams((current) => {
+        current.delete("status");
+        current.delete("paymentId");
+        return current;
+      }, { replace: true });
+      return;
+    }
+
+    if (paymentStatus !== "success" || !selectedBusinessId) return;
+
+    let active = true;
+    setSubscriptionLoading(true);
+    getCurrentSellerPlanSubscription(selectedBusinessId)
+      .then((subscription) => {
+        if (!active) return;
+        setCurrentSubscription(subscription);
+        if (subscription?.isCurrentlyActive && subscription.isPro) {
+          setSuccess("iyzico ödemesi sunucu tarafından doğrulandı; Pazora Pro aboneliğiniz etkin.");
+          setError("");
+        } else {
+          setError("Ödeme dönüşü alındı ancak etkin Pro aboneliği henüz doğrulanamadı. Lütfen ödeme geçmişini kontrol edin.");
+        }
+      })
+      .catch(() => {
+        if (active) setError("Ödeme doğrulandıktan sonra abonelik bilgileri alınamadı. Lütfen sayfayı yenileyin.");
+      })
+      .finally(() => {
+        if (active) {
+          setSubscriptionLoading(false);
+          setSearchParams((current) => {
+            current.delete("status");
+            current.delete("paymentId");
+            return current;
+          }, { replace: true });
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [searchParams, selectedBusinessId, setSearchParams]);
 
   const freePlan = plans.find((plan) => plan.price === 0);
   const paidPlans = useMemo(
@@ -363,7 +415,7 @@ export default function SellerPlansPage() {
                 </p>
                 <h2 className="mt-2 pr-24 text-xl font-semibold text-[#163B2A]">{plan.name}</h2>
                 <p className="mt-2 min-h-10 text-sm text-[#718579]">
-                  İşletmenizi daha verimli yönetmek için profesyonel araçlar.
+                  Gelişmiş analizler, çok şubeli operasyonlar ve Pazora AI destekli talep tahmini ile stok kararlarınızı güçlendirin.
                 </p>
                 <p className="mt-6 text-4xl font-semibold text-[#163B2A]">
                   {money(plan.price, plan.currency)}
