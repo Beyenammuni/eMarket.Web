@@ -183,6 +183,45 @@ export default function CustomerProductDetailsPage() {
             </div>
           )}
 
+          {product.optionGroups?.some(group => group.isActive !== false && group.options.some(option => option.isActive)) && (
+            <div className="mt-5 rounded-xl border border-line p-4">
+              <h2 className="text-sm font-bold text-ink">Ürün seçenekleri</h2>
+              <div className="mt-3 space-y-4">
+                {product.optionGroups.filter(group => group.isActive !== false && group.options.some(option => option.isActive)).map(group => (
+                  <div key={group.id}>
+                    <h3 className="text-sm font-semibold text-ink">{group.name}{group.isRequired ? " · Zorunlu" : ""}</h3>
+                    <p className="mt-1 text-xs text-ink-muted">En az {group.minSelections}, en fazla {group.maxSelections} seçim</p>
+                    <div className="mt-2 space-y-2">
+                      {group.options.filter(option => option.isActive).map(option => {
+                        const checked = selectedOptionIds.includes(option.id);
+                        const singleChoice = group.maxSelections === 1;
+                        return (
+                          <label key={option.id} className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-line px-3 py-2 text-sm">
+                            <span className="flex items-center gap-2">
+                              <input
+                                type={singleChoice ? "radio" : "checkbox"}
+                                name={`option-group-${group.id}`}
+                                checked={checked}
+                                onChange={event => setSelectedOptionIds(current => {
+                                  if (singleChoice) return event.target.checked ? [...current.filter(id => !group.options.some(item => item.id === id)), option.id] : current.filter(id => id !== option.id);
+                                  if (event.target.checked && current.filter(id => group.options.some(item => item.id === id)).length >= group.maxSelections) return current;
+                                  return event.target.checked ? [...current, option.id] : current.filter(id => id !== option.id);
+                                })}
+                                className="accent-green-700"
+                              />
+                              {option.name}
+                            </span>
+                            <span className="font-medium">{option.additionalPrice > 0 ? `+${money(option.additionalPrice)}` : "Dahil"}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           <div className="mt-5 flex items-center gap-3">
             <label htmlFor="product-quantity" className="text-sm font-semibold text-ink">Adet</label>
             <div className="flex h-11 items-center overflow-hidden rounded-xl border border-line">
@@ -205,45 +244,7 @@ export default function CustomerProductDetailsPage() {
         </div>
       </section>
 
-      {product.optionGroups?.length > 0 && (
-        <section className="rounded-2xl border border-line bg-paper p-6">
-          <h2 className="text-lg font-bold text-ink">Ürün seçenekleri</h2>
-          <p className="mt-1 text-xs text-ink-muted">Bu mağazanın tanımladığı seçenekler.</p>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            {product.optionGroups.filter(group => group.isActive !== false && group.options.some(option => option.isActive)).map(group => (
-              <div key={group.id} className="rounded-xl border border-line p-4">
-                <h3 className="font-semibold text-ink">{group.name}{group.isRequired ? " · Zorunlu" : ""}</h3>
-                <p className="mt-1 text-xs text-ink-muted">En az {group.minSelections}, en fazla {group.maxSelections} seçim</p>
-                <div className="mt-3 space-y-2">
-                  {group.options.filter(option => option.isActive).map(option => {
-                    const checked = selectedOptionIds.includes(option.id);
-                    const singleChoice = group.maxSelections === 1;
-                    return (
-                      <label key={option.id} className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-line px-3 py-2 text-sm">
-                        <span className="flex items-center gap-2">
-                          <input
-                            type={singleChoice ? "radio" : "checkbox"}
-                            name={`option-group-${group.id}`}
-                            checked={checked}
-                            onChange={event => setSelectedOptionIds(current => {
-                              if (singleChoice) return event.target.checked ? [...current.filter(id => !group.options.some(item => item.id === id)), option.id] : current.filter(id => id !== option.id);
-                              if (event.target.checked && current.filter(id => group.options.some(item => item.id === id)).length >= group.maxSelections) return current;
-                              return event.target.checked ? [...current, option.id] : current.filter(id => id !== option.id);
-                            })}
-                            className="accent-green-700"
-                          />
-                          {option.name}
-                        </span>
-                        <span className="font-medium">{option.additionalPrice > 0 ? `+${money(option.additionalPrice)}` : "Dahil"}</span>
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
+
 
       {nutrition && (
         <section className="rounded-2xl border border-line bg-paper p-6">
