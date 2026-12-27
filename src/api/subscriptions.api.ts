@@ -179,3 +179,26 @@ export async function getMySubscriptions(): Promise<
 
   return response.data;
 }
+export interface SkipBusinessSubscriptionResponse {
+  subscriptionId: string;
+  nextDeliveryDate: string;
+}
+
+export async function skipBusinessSubscription(
+  businessId: string,
+  subscriptionId: string
+): Promise<SkipBusinessSubscriptionResponse> {
+  const response = await apiClient.post<SkipBusinessSubscriptionResponse>(
+    `/api/subscriptions/business/${businessId}/${subscriptionId}/skip`
+  );
+  return response.data;
+}
+
+export async function cancelBusinessSubscription(
+  businessId: string,
+  subscriptionId: string
+): Promise<void> {
+  await apiClient.post(
+    `/api/subscriptions/business/${businessId}/${subscriptionId}/cancel`
+  );
+}

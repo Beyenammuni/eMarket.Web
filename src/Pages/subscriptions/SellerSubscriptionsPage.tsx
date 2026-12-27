@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, Clock3, Crown, MapPin, Package, Phone, RefreshCw, Repeat, Search, UserRound } from "lucide-react";
 import { getMyBusinesses, getSellerPlanFeatures, type Business, type SellerPlanFeatures } from "../../api/businesses.api";
-import { getBusinessSubscriptions, type BusinessSubscription } from "../../api/subscriptions.api";
+import {
+  getBusinessSubscriptions,
+  skipBusinessSubscription,
+  cancelBusinessSubscription,
+  type BusinessSubscription,
+} from "../../api/subscriptions.api";
 import PageHeader from "../../shared/ui/PageHeader";
 import Card from "../../shared/ui/Card";
 import Button from "../../shared/ui/Button";
@@ -32,6 +37,7 @@ export default function SellerSubscriptionsPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [actingId, setActingId] = useState<string | null>(null);
   const [error, setError] = useState("");
 
   async function loadData(id: string, refresh = false) {
@@ -49,8 +55,12 @@ export default function SellerSubscriptionsPage() {
       const data = await getBusinessSubscriptions(id);
       setSubscriptions(data);
     } catch (caught) {
+      setFeatures(null);
+      const status = (caught as { response?: { status?: number } })?.response?.status;
       const response = (caught as { response?: { data?: { message?: string; title?: string } } })?.response?.data;
-      setError(response?.message ?? response?.title ?? "Abonelikler yüklenemedi. Lütfen tekrar deneyin.");
+      setError(status === 403
+        ? "Bu mağazanın aboneliklerini görüntüleme yetkiniz yok."
+        : response?.message ?? response?.title ?? "Abonelikler yüklenemedi. Lütfen tekrar deneyin.");
       setSubscriptions([]);
     } finally {
       setLoading(false);
@@ -93,7 +103,46 @@ export default function SellerSubscriptionsPage() {
 
   const activeCount = subscriptions.filter((item) => statusInfo(item.status).label === "Aktif").length;
   const pendingCount = subscriptions.filter((item) => statusInfo(item.status).label === "Beklemede").length;
+  const pausedCount = subscriptions.filter((item) => statusInfo(item.status).label === "Duraklatıldı").length;
   const cancelledCount = subscriptions.filter((item) => statusInfo(item.status).label === "İptal edildi").length;
+
+  async function handleSkip(item: BusinessSubscription) {
+    if (!window.confirm("Bu aboneliğin bir sonraki teslimatını 7 gün ertelemek istiyor musunuz?")) return;
+    setActingId(item.id);
+    setError("");
+    try {
+      await skipBusinessSubscription(businessId, item.id);
+      await loadData(businessId, true);
+      setSelected(null);
+    } catch (caught) {
+      const status = (caught as { response?: { status?: number } })?.response?.status;
+      const response = (caught as { response?: { data?: { message?: string; title?: string } } })?.response?.data;
+      setError(status === 403
+        ? "Teslimat erteleme yetkiniz yok. Mağaza sahibi personel yetkilerini kontrol edebilir."
+        : response?.message ?? response?.title ?? "Teslimat ertelenemedi.");
+    } finally {
+      setActingId(null);
+    }
+  }
+
+  async function handleCancel(item: BusinessSubscription) {
+    if (!window.confirm("Aboneliği iptal etmek istiyor musunuz? Bu işlem ödeme sağlayıcısındaki yinelenen tahsilatı da iptal eder ve geri alınamaz.")) return;
+    setActingId(item.id);
+    setError("");
+    try {
+      await cancelBusinessSubscription(businessId, item.id);
+      await loadData(businessId, true);
+      setSelected(null);
+    } catch (caught) {
+      const status = (caught as { response?: { status?: number } })?.response?.status;
+      const response = (caught as { response?: { data?: { message?: string; title?: string } } })?.response?.data;
+      setError(status === 403
+        ? "Abonelik iptal yetkiniz yok. Mağaza sahibi personel yetkilerini kontrol edebilir."
+        : response?.message ?? response?.title ?? "Abonelik iptal edilemedi.");
+    } finally {
+      setActingId(null);
+    }
+  }
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
@@ -131,10 +180,11 @@ export default function SellerSubscriptionsPage() {
 
       {features?.subscriptions.management && (
         <>
-          <section className="grid gap-4 sm:grid-cols-3">
+          <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard label="Toplam abonelik" value={loading ? "—" : String(subscriptions.length)} hint="Mağazanıza bağlı abonelikler" icon={Repeat} />
             <StatCard label="Aktif" value={loading ? "—" : String(activeCount)} hint="Devam eden teslimatlar" icon={Package} tone="pine" />
-            <StatCard label="İptal edilen" value={loading ? "—" : String(cancelledCount + pendingCount * 0)} hint="İptal edilmiş abonelikler" icon={Clock3} tone="warn" />
+            <StatCard label="Beklemede / Duraklatıldı" value={loading ? "—" : String(pendingCount + pausedCount)} hint="İşlem bekleyen kayıtlar" icon={Clock3} tone="warn" />
+            <StatCard label="İptal edilen" value={loading ? "—" : String(cancelledCount)} hint="İptal edilmiş abonelikler" icon={Clock3} tone="danger" />
           </section>
 
           <Card>
@@ -185,7 +235,17 @@ export default function SellerSubscriptionsPage() {
                             <p className="mt-0.5 text-xs text-ink-muted">{deliveryDays[item.deliveryDay] ?? "Gün belirtilmedi"}</p>
                           </td>
                           <td className="px-5 py-4"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${status.className}`}>{status.label}</span></td>
-                          <td className="px-5 py-4 text-right"><Button size="sm" variant="secondary" onClick={() => setSelected(item)}>Görüntüle</Button></td>
+                          <td className="px-5 py-4">
+                            <div className="flex justify-end gap-2">
+                              {status.label === "Aktif" && (
+                                <>
+                                  <Button size="sm" variant="secondary" onClick={() => void handleSkip(item)} loading={actingId === item.id} disabled={actingId !== null}>Ertele</Button>
+                                  <Button size="sm" variant="danger-ghost" onClick={() => void handleCancel(item)} loading={actingId === item.id} disabled={actingId !== null}>İptal</Button>
+                                </>
+                              )}
+                              <Button size="sm" variant="secondary" onClick={() => setSelected(item)}>Detay</Button>
+                            </div>
+                          </td>
                         </tr>
                       );
                     })}
@@ -203,7 +263,17 @@ export default function SellerSubscriptionsPage() {
         title="Abonelik ayrıntıları"
         description={selected ? `Abonelik #${selected.id.slice(0, 8)}` : ""}
         size="lg"
-        footer={<Button variant="secondary" onClick={() => setSelected(null)}>Kapat</Button>}
+        footer={
+          <>
+            {selected && statusInfo(selected.status).label === "Aktif" && (
+              <>
+                <Button variant="secondary" onClick={() => void handleSkip(selected)} loading={actingId === selected.id} disabled={actingId !== null}>Teslimatı ertele</Button>
+                <Button variant="danger-ghost" onClick={() => void handleCancel(selected)} loading={actingId === selected.id} disabled={actingId !== null}>Aboneliği iptal et</Button>
+              </>
+            )}
+            <Button variant="secondary" onClick={() => setSelected(null)} disabled={actingId !== null}>Kapat</Button>
+          </>
+        }
       >
         {selected && (
           <div className="space-y-5">
