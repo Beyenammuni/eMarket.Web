@@ -188,7 +188,7 @@ export default function CheckoutPage() {
       .then(cart => {
         if (active) setShippingFee(cart.shippingFee ?? 0);
       })
-      .catch(caught => {
+      .catch((caught: unknown) => {
         console.error("Load shipping estimate error:", caught);
         if (active) {
           setShippingEstimateFailed(true);
