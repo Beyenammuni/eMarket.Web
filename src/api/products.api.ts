@@ -39,7 +39,8 @@ export async function getProducts(
   pageSize = 10,
   search?: string,
   sortBy?: string,
-  sortDescending = false
+  sortDescending = false,
+  activeOnly = false
 ): Promise<GetProductsResponse> {
   const response = await apiClient.get<GetProductsResponse>(
     "/api/products",
@@ -51,6 +52,7 @@ export async function getProducts(
         ...(search?.trim() ? { search: search.trim() } : {}),
         ...(sortBy ? { sortBy } : {}),
         sortDescending,
+        activeOnly,
       },
     }
   );

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   Minus,
   Plus,
@@ -43,6 +43,8 @@ import { useCart } from "../../context/CartContext";
 export default function CustomerBusinessPage() {
   const { businessId } = useParams();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedProductId = searchParams.get("productId");
 const { addToCart, totalItems, items, clearCart  } = useCart();
   const [showNewAddress, setShowNewAddress] = useState(false);
   const [cartError, setCartError] = useState("");
@@ -554,6 +556,23 @@ setSupportsSubscriptions(business.supportsSubscriptions);
   }, [businessId]);
 
   useEffect(() => {
+    if (!requestedProductId || loading || products.length === 0) return;
+
+    const requestedProduct = products.find((product) => product.id === requestedProductId);
+    if (!requestedProduct) return;
+
+    setQuickViewProduct(requestedProduct);
+    const activeVariants = (requestedProduct.variants ?? []).filter((variant) => variant.isActive);
+    const firstAvailableVariant = activeVariants.find((variant) => variant.stockQuantity > 0);
+    setQuickViewVariantId(firstAvailableVariant?.id ?? activeVariants[0]?.id ?? "");
+    setQuickViewQuantity(1);
+
+    const nextSearchParams = new URLSearchParams(searchParams);
+    nextSearchParams.delete("productId");
+    setSearchParams(nextSearchParams, { replace: true });
+  }, [requestedProductId, loading, products, searchParams, setSearchParams]);
+
+  useEffect(() => {
     if (!businessId) return;
 
     let cancelled = false;
@@ -574,7 +593,8 @@ setSupportsSubscriptions(business.supportsSubscriptions);
       productPageSize,
       productSearch,
       sortBy,
-      sortDescending
+      sortDescending,
+      true
     )
       .then((response) => {
         if (cancelled) return;
@@ -2668,6 +2688,17 @@ const quickViewHasUnsupportedOptions = (quickViewDetails?.optionGroups.length ??
             {quickViewHasUnsupportedOptions ? "Seçenekli sipariş kullanılamıyor" : "Sepete Ekle"}
           </button>
 
+          <button
+            type="button"
+            onClick={() => {
+              const productId = quickViewProduct.id;
+              setQuickViewProduct(null);
+              navigate(`/customer/products/${productId}`);
+            }}
+            className="mt-3 w-full rounded-xl border border-[#176B4D] px-4 py-3 text-sm font-semibold text-[#176B4D] transition hover:bg-emerald-50"
+          >
+            Tüm ürün detaylarını görüntüle
+          </button>
           <p className="mt-3 text-center text-[10px] font-medium tracking-wide text-gray-400">
             PAZORA — GÜNLÜK İHTİYAÇLARINIZ TEK YERDE
           </p>
