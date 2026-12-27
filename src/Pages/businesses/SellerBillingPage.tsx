@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, CheckCircle2, Clock3, CreditCard, FileText, RefreshCw, Search, Store } from "lucide-react";
+import { CalendarDays, CheckCircle2, Clock3, CreditCard, FileText, RefreshCw, Search, Store, RotateCcw } from "lucide-react";
 import { Link } from "react-router-dom";
 import PageHeader from "../../shared/ui/PageHeader";
 import Card from "../../shared/ui/Card";
@@ -15,6 +15,7 @@ const money = (amount: number, currency: string) =>
   new Intl.NumberFormat("tr-TR", { style: "currency", currency: currency || "TRY" }).format(amount || 0);
 const date = (value: string) => formatDateTime(value);
 const paid = (status: string) => ["paid", "success", "succeeded", "completed"].includes(status.toLowerCase());
+const refunded = (status: string) => status.toLowerCase() === "refunded";
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, char => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
 }[char] ?? char));
@@ -67,7 +68,9 @@ export default function SellerBillingPage() {
 
   const filtered = useMemo(() => payments.filter(payment => {
     const matchesStatus = statusFilter === "all" ||
-      (statusFilter === "paid" ? paid(payment.status) : !paid(payment.status));
+      (statusFilter === "paid" ? paid(payment.status) :
+        statusFilter === "refunded" ? refunded(payment.status) :
+          !paid(payment.status) && !refunded(payment.status));
     const query = search.trim().toLocaleLowerCase("tr-TR");
     const matchesSearch = !query ||
       payment.planName.toLocaleLowerCase("tr-TR").includes(query) ||
@@ -76,6 +79,7 @@ export default function SellerBillingPage() {
   }), [payments, search, statusFilter]);
 
   const paidPayments = payments.filter(payment => paid(payment.status));
+  const refundedPayments = payments.filter(payment => refunded(payment.status));
   const totalPaid = paidPayments.reduce((sum, payment) => sum + payment.amount, 0);
   const currency = paidPayments[0]?.currency || "TRY";
 
@@ -124,11 +128,11 @@ strong{color:#16241E}.note{margin-top:28px;padding:12px;background:#F4F7F5;font-
         }
       />
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="Toplam ödenen"
           value={money(totalPaid, currency)}
-          hint="Başarılı ödeme kayıtlarının toplamı"
+          hint="İade edilmiş işlemler hariç doğrulanmış ödemeler"
           icon={CreditCard}
         />
         <StatCard
@@ -144,6 +148,13 @@ strong{color:#16241E}.note{margin-top:28px;padding:12px;background:#F4F7F5;font-
           hint="En son başarılı işlem tarihi"
           icon={CalendarDays}
           tone="info"
+        />
+        <StatCard
+          label="İade edilen"
+          value={String(refundedPayments.length)}
+          hint="Tamamlanmış abonelik iadeleri"
+          icon={RotateCcw}
+          tone="danger"
         />
       </section>
 
@@ -177,7 +188,8 @@ strong{color:#16241E}.note{margin-top:28px;padding:12px;background:#F4F7F5;font-
               options={[
                 { value: "all", label: "Tüm durumlar" },
                 { value: "paid", label: "Başarılı" },
-                { value: "other", label: "Diğer" },
+                { value: "refunded", label: "İade edildi" },
+                { value: "other", label: "Bekleyen / başarısız" },
               ]}
             />
             <Button
@@ -221,9 +233,9 @@ strong{color:#16241E}.note{margin-top:28px;padding:12px;background:#F4F7F5;font-
                     <td className="px-5 py-4 font-semibold text-ink">{money(payment.amount, payment.currency)}</td>
                     <td className="px-5 py-4">
                       <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
-                        paid(payment.status) ? "bg-ok-soft text-ok" : "bg-warn-soft text-warn"
+                        paid(payment.status) ? "bg-ok-soft text-ok" : refunded(payment.status) ? "bg-danger-soft text-danger" : "bg-warn-soft text-warn"
                       }`}>
-                        {paid(payment.status) ? <CheckCircle2 size={13} aria-hidden="true" /> : <Clock3 size={13} aria-hidden="true" />} {payment.status}
+                        {paid(payment.status) ? <CheckCircle2 size={13} aria-hidden="true" /> : refunded(payment.status) ? <RotateCcw size={13} aria-hidden="true" /> : <Clock3 size={13} aria-hidden="true" />} {payment.status}
                       </span>
                     </td>
                     <td className="px-5 py-4 text-ink-soft">{date(payment.createdAt)}</td>
