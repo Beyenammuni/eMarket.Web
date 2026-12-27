@@ -186,7 +186,7 @@ export default function MerchantReplenishmentPanel({ businessId }: { businessId:
                 <span className="font-semibold text-[#A96B22]">
                   Purchase-order creation locked · {(product.forecastValidation?.status ?? "NoBacktestSales") === "BaselineOutperformedMovingAverage"
                     ? "A naive baseline performed better than the moving average."
-                    : product.forecastValidation.status === "InsufficientEvaluationWindows"
+                    : (product.forecastValidation?.status ?? "NoBacktestSales") === "InsufficientEvaluationWindows"
                       ? "At least two chronological evaluation windows are required."
                       : "Historical sales metrics are not sufficient yet."}
                 </span>
