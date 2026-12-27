@@ -120,7 +120,6 @@ export interface ProductDetails extends Product {
   nutrition?: ProductNutritionProfile | null;
   allergens?: ProductAllergen[];
   allergenInformationStatus?: string;
-  createdAt: string;
 }
 
 export interface ProductNutritionProfile {
