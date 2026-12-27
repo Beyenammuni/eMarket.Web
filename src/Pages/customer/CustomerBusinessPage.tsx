@@ -88,6 +88,10 @@ export default function CustomerBusinessPage() {
   const [businessTypeName, setBusinessTypeName] = useState("");
   const [supportsSubscriptions, setSupportsSubscriptions] = useState(false);
   const [productSearch, setProductSearch] = useState("");
+  const [catalogPage, setCatalogPage] = useState(1);
+  const [catalogTotalCount, setCatalogTotalCount] = useState(0);
+  const [catalogError, setCatalogError] = useState("");
+  const catalogPageSize = 24;
 
   // Subscription flow
   const [isSubscriptionOpen, setIsSubscriptionOpen] = useState(false);
@@ -142,18 +146,6 @@ export default function CustomerBusinessPage() {
       }
     }
 
-    async function loadProducts() {
-      if (!businessId) return;
-      try {
-        const response = await getProducts(businessId, 1, 100, undefined, undefined, false, true);
-        setProducts(response.items);
-      } catch (error) {
-        console.error("Load products error:", error);
-      } finally {
-        setLoading(false);
-      }
-    }
-
     async function loadAddresses() {
       try {
         setAddressesLoading(true);
@@ -169,10 +161,59 @@ export default function CustomerBusinessPage() {
     }
 
     loadBusiness();
-    loadProducts();
     loadAddresses();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [businessId]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadCatalogPage() {
+      if (!businessId) {
+        setProducts([]);
+        setCatalogTotalCount(0);
+        setLoading(false);
+        return;
+      }
+
+      setLoading(true);
+      setCatalogError("");
+      const sortBy = productSort.startsWith("price-")
+        ? "price"
+        : productSort === "name"
+          ? "name"
+          : undefined;
+      const sortDescending = productSort === "price-high";
+
+      try {
+        const response = await getProducts(
+          businessId,
+          catalogPage,
+          catalogPageSize,
+          productSearch,
+          sortBy,
+          sortDescending,
+          true,
+        );
+
+        if (cancelled) return;
+        setProducts(response.items);
+        setCatalogTotalCount(response.totalCount);
+      } catch (error) {
+        if (!cancelled) {
+          console.error("Load customer catalog page error:", error);
+          setCatalogError("Ürünler yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.");
+          setProducts([]);
+          setCatalogTotalCount(0);
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    void loadCatalogPage();
+    return () => { cancelled = true; };
+  }, [businessId, catalogPage, productSearch, productSort]);
 
   function selectSavedAddress(address: UserAddress) {
     setSelectedAddressId(address.id);
@@ -669,7 +710,7 @@ export default function CustomerBusinessPage() {
               <input
                 type="search"
                 value={productSearch}
-                onChange={(event) => setProductSearch(event.target.value)}
+                onChange={(event) => { setProductSearch(event.target.value); setCatalogPage(1); }}
                 placeholder="Mağazada ürün ara..."
                 aria-label="Ürün ara"
                 className="h-11 w-full rounded-[12px] border border-line bg-mist/70 pl-10 pr-4 text-sm text-ink outline-none transition-colors placeholder:text-ink-faint focus:border-pine-500 focus:bg-paper focus:ring-4 focus:ring-pine-500/10"
@@ -726,10 +767,12 @@ export default function CustomerBusinessPage() {
             {productSearch.trim() ? "Arama Sonuçları" : "Tüm Ürünler"}
           </h3>
           <p className="mt-1 text-[13px] text-ink-muted tabular-nums">
-            {filteredProducts.length} ürün listeleniyor
+            {catalogTotalCount.toLocaleString("tr-TR")} ürün bulundu · {filteredProducts.length} ürün bu sayfada
           </p>
         </div>
       </div>
+
+      {catalogError && <Banner tone="danger">{catalogError}</Banner>}
 
       {/* Products */}
       {filteredProducts.length === 0 ? (
@@ -926,6 +969,37 @@ export default function CustomerBusinessPage() {
             );
           })}
         </div>
+      )}
+
+      {catalogTotalCount > catalogPageSize && (
+        <nav aria-label="Ürün sayfaları" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-paper px-4 py-3">
+          <p className="text-xs text-ink-muted">
+            {((catalogPage - 1) * catalogPageSize + 1).toLocaleString("tr-TR")}–
+            {Math.min(catalogPage * catalogPageSize, catalogTotalCount).toLocaleString("tr-TR")}
+            {" "} / {catalogTotalCount.toLocaleString("tr-TR")} ürün
+          </p>
+          <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={catalogPage <= 1 || loading}
+              onClick={() => { setCatalogPage(page => Math.max(1, page - 1)); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+            >
+              Önceki
+            </Button>
+            <span className="min-w-20 text-center text-xs font-semibold tabular-nums text-ink">
+              {catalogPage} / {Math.ceil(catalogTotalCount / catalogPageSize)}
+            </span>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={catalogPage >= Math.ceil(catalogTotalCount / catalogPageSize) || loading}
+              onClick={() => { setCatalogPage(page => page + 1); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+            >
+              Sonraki
+            </Button>
+          </div>
+        </nav>
       )}
 
       {/* Subscription modal */}
