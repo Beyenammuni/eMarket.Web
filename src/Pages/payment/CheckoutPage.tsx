@@ -129,7 +129,7 @@ const ORDER_ERROR_MESSAGES: Record<string, string> = {
 
 export default function CheckoutPage() {
   const navigate = useNavigate();
-  const { items, totalItems, totalPrice } = useCart();
+  const { items, totalItems, totalPrice, refreshCart } = useCart();
 
   const [addresses, setAddresses] = useState<UserAddress[]>([]);
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
@@ -148,9 +148,11 @@ export default function CheckoutPage() {
   const [identityError, setIdentityError] = useState("");
   const [savingIdentity, setSavingIdentity] = useState(false);
   const [pendingPaymentOrderId, setPendingPaymentOrderId] = useState<string | null>(null);
+  const [shippingFee, setShippingFee] = useState(0);
+  const [loadingShipping, setLoadingShipping] = useState(true);
+  const [shippingEstimateFailed, setShippingEstimateFailed] = useState(false);
 
-  const shippingFee = 0;
-  const grandTotal = useMemo(() => totalPrice + shippingFee, [totalPrice]);
+  const grandTotal = useMemo(() => totalPrice + shippingFee, [totalPrice, shippingFee]);
 
   useEffect(() => {
     let active = true;
@@ -178,6 +180,30 @@ export default function CheckoutPage() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    refreshCart()
+      .then(cart => {
+        if (active) setShippingFee(cart.shippingFee ?? 0);
+      })
+      .catch((caught: unknown) => {
+        console.error("Load shipping estimate error:", caught);
+        if (active) {
+          setShippingEstimateFailed(true);
+          setError(getApiErrorMessage(
+            caught,
+            "Sepetiniz ve kargo ücreti yenilenemedi. Lütfen sayfayı yenileyin."
+          ));
+        }
+      })
+      .finally(() => {
+        if (active) setLoadingShipping(false);
+      });
+
+    return () => { active = false; };
+  }, [refreshCart]);
 
   function setField(key: keyof CheckoutState, value: string) {
     setForm((current) => ({ ...current, [key]: value }));
@@ -665,6 +691,16 @@ export default function CheckoutPage() {
 
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-ink">{item.name}</p>
+                    {item.selectedOptions && item.selectedOptions.length > 0 && (
+                      <ul className="mt-1 space-y-0.5 text-[11px] text-ink-muted">
+                        {item.selectedOptions.map(option => (
+                          <li key={option.optionId}>
+                            {option.groupName}: {option.optionName}
+                            {option.additionalPrice > 0 ? ` (+${formatMoney(option.additionalPrice)})` : ""}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                     <p className="mt-1 text-xs text-ink-muted tabular-nums">
                       {item.quantity} × {formatMoney(item.price)}
                     </p>
@@ -688,7 +724,7 @@ export default function CheckoutPage() {
               <div className="flex justify-between">
                 <span className="text-ink-muted">Kargo</span>
                 <span className="font-medium text-ink tabular-nums">
-                  {shippingFee === 0 ? "Ücretsiz" : formatMoney(shippingFee)}
+                  {loadingShipping ? "Hesaplanıyor..." : shippingFee === 0 ? "Ücretsiz" : formatMoney(shippingFee)}
                 </span>
               </div>
             </div>
@@ -707,7 +743,7 @@ export default function CheckoutPage() {
               block
               className="mt-6"
               loading={orderLoading}
-              disabled={loadingAddresses || creatingAddress}
+              disabled={loadingAddresses || creatingAddress || loadingShipping || shippingEstimateFailed}
               onClick={() => void handleCreateOrder()}
             >
               {orderLoading ? "Sipariş Oluşturuluyor..." : "Siparişi Tamamla"}

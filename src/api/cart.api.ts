@@ -17,6 +17,7 @@ export interface Cart {
   id: string;
   totalItems: number;
   totalAmount: number;
+  shippingFee: number;
   items: CartItem[];
 }
 

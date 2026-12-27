@@ -1,6 +1,7 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import {
   getCart,
+  type Cart,
   removeFromCart as removeCartItemApi,
   updateCartItem as updateCartItemApi,
   clearCartApi,
@@ -31,6 +32,7 @@ updateQuantity: (
   variantId?: string | null
 ) => Promise<void>;
 clearCart: () => Promise<void>;
+  refreshCart: () => Promise<Cart>;
   totalItems: number;
   totalPrice: number;
 }
@@ -46,6 +48,25 @@ export function CartProvider({
 }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const { isAuthenticated } = useAuth();
+
+  const refreshCart = useCallback(async () => {
+    const cart = await getCart();
+    const loadedItems: CartItem[] = cart.items
+      .filter(item => item.productStatus === "Active" && item.stockQuantity > 0)
+      .map(item => ({
+        productId: item.productId,
+        businessId: item.businessId,
+        variantId: item.variantId ?? null,
+        name: item.name,
+        price: item.unitPrice,
+        imageUrl: item.imageUrl,
+        quantity: Math.min(item.quantity, item.stockQuantity),
+        stockQuantity: item.stockQuantity,
+        selectedOptions: item.selectedOptions ?? [],
+      }));
+    setItems(loadedItems);
+    return cart;
+  }, []);
 
 useEffect(() => {
   let cancelled = false;
@@ -192,10 +213,10 @@ if (businessIds.length > 1) {
     )
   );
 }
-  async function clearCart() {
+  const clearCart = useCallback(async () => {
     await clearCartApi();
     setItems([]);
-  }
+  }, []);
 
 
   const totalItems = items.reduce(
@@ -216,6 +237,7 @@ if (businessIds.length > 1) {
         removeFromCart,
         updateQuantity,
         clearCart,
+        refreshCart,
         totalItems,
         totalPrice,
       }}
