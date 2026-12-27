@@ -117,6 +117,42 @@ export interface ProductDetails extends Product {
   createdAt: string;
   variants: ProductVariant[];
   optionGroups: ProductOptionGroup[];
+  nutrition?: ProductNutritionProfile | null;
+  allergens?: ProductAllergen[];
+  allergenInformationStatus?: string;
+  createdAt: string;
+}
+
+export interface ProductNutritionProfile {
+  measurementBasis: string;
+  energyKcal?: number | null;
+  protein?: number | null;
+  carbohydrates?: number | null;
+  sugars?: number | null;
+  addedSugars?: number | null;
+  fat?: number | null;
+  saturatedFat?: number | null;
+  transFat?: number | null;
+  fiber?: number | null;
+  salt?: number | null;
+  sodiumMg?: number | null;
+  potassiumMg?: number | null;
+  phosphorusMg?: number | null;
+  cholesterolMg?: number | null;
+  ingredients?: string | null;
+  dataSource?: string | null;
+  isVerified: boolean;
+  lastVerifiedAt?: string | null;
+}
+
+export interface ProductAllergen {
+  allergen: string;
+  presence: string;
+}
+
+export async function getPublicProduct(productId: string): Promise<ProductDetails> {
+  const response = await apiClient.get<ProductDetails>(`/api/products/${productId}`);
+  return response.data;
 }
 export async function getProduct(
   businessId: string,
