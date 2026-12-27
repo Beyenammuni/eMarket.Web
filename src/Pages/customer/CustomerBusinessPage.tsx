@@ -753,7 +753,7 @@ export default function CustomerBusinessPage() {
             <input
               type="checkbox"
               checked={onlyAvailable}
-              onChange={(event) => setOnlyAvailable(event.target.checked)}
+              onChange={(event) => { setOnlyAvailable(event.target.checked); setCatalogPage(1); }}
               className="h-4 w-4 accent-pine-700"
             />
             Sadece Stoktakiler
