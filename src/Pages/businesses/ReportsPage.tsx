@@ -185,7 +185,7 @@ export default function ReportsPage() {
 
         const { fromUtc, toUtc } = getUtcRange(fromDate, toDate);
 
-        const [advanced, performance] = await Promise.all([
+        const [advanced, performance, orders] = await Promise.all([
           planFeatures.reports.advancedSales
             ? getAdvancedSalesReport(businessId, fromUtc, toUtc)
             : Promise.resolve(null),
