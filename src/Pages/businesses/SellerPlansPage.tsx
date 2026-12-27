@@ -224,8 +224,9 @@ export default function SellerPlansPage() {
       : 0;
 
   const activePlanId = currentSubscription?.sellerPlanId;
+  const hasActiveSubscription = currentSubscription?.isCurrentlyActive === true;
   const isCurrent = (plan: SellerPlan) =>
-    currentSubscription?.isCurrentlyActive === true && activePlanId === plan.id;
+    hasActiveSubscription && activePlanId === plan.id;
 
   async function handleActivateFreePlan(plan: SellerPlan) {
     if (!selectedBusinessId || activating) {
@@ -417,13 +418,15 @@ export default function SellerPlansPage() {
             </div>
             <button
               onClick={() => void handleActivateFreePlan(freePlan)}
-              disabled={!selectedBusinessId || activating || isCurrent(freePlan)}
+              disabled={!selectedBusinessId || activating || hasActiveSubscription}
               className="mt-auto w-full border border-[#D8E5DC] px-4 py-3 text-sm font-semibold text-[#24583C] hover:bg-[#F3F8F4] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {busyPlanId === freePlan.id ? (
                 <Loader2 className="mx-auto animate-spin" size={18} />
               ) : isCurrent(freePlan) ? (
                 "Planınız bu"
+              ) : hasActiveSubscription ? (
+                "Aktif abonelik mevcut"
               ) : (
                 "Ücretsiz planı etkinleştir"
               )}
