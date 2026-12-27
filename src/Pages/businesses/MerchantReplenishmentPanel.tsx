@@ -209,7 +209,7 @@ export default function MerchantReplenishmentPanel({ businessId }: { businessId:
                     <div><p className="text-[#82958A]">Tedarikçi kapasitesi</p><p className="mt-1 font-semibold text-[#365443]">{number(calc.supplierAvailableUnits)}</p></div>
                   </div>
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#EDF2EE] pt-3"><div><span className="block text-xs text-[#718579]">Önerilen sipariş miktarı</span><strong className="mt-1 flex items-center gap-1 text-lg text-[#176B45]"><ArrowDownToLine size={17}/>{number(calc.suggestedOrderUnits)} adet</strong></div><div className="text-right"><span className="block text-xs text-[#718579]">Tahmini sipariş tutarı</span><strong className="mt-1 block text-sm text-[#365443]">{money(calc.suggestedOrderUnits * scenario.unitPrice, scenario.currency)}</strong></div></div>
-                  {calc.suggestedOrderUnits > 0 && calc.supplierCanFulfilSuggestion && product.daysWithSales >= 6 && product.forecastValidation.canCreatePurchaseOrder && (
+                  {calc.suggestedOrderUnits > 0 && calc.supplierCanFulfilSuggestion && product.daysWithSales >= 6 && product.forecastValidation?.canCreatePurchaseOrder === true && (
                     <label className="mt-3 flex cursor-pointer items-center gap-2 border-t border-[#EDF2EE] pt-3 text-xs font-semibold text-[#24583C]">
                       <input
                         type="checkbox"
