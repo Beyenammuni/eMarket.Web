@@ -425,7 +425,7 @@ export default function SellerPlansPage() {
               </ul>
             </div>
             <button
-              onClick={() => void handleActivateFreePlan(freePlan)
+              onClick={() => void handleActivateFreePlan(freePlan)}
               disabled={!selectedBusinessId || activating || hasActiveSubscription}
               className="mt-auto w-full border border-[#D8E5DC] px-4 py-3 text-sm font-semibold text-[#24583C] hover:bg-[#F3F8F4] disabled:cursor-not-allowed disabled:opacity-50"
             >
@@ -517,7 +517,7 @@ export default function SellerPlansPage() {
                 </ul>
               </div>
               <button
-                onClick={() => void handleStartPaidPlan(plan)
+                onClick={() => void handleStartPaidPlan(plan)}
                 disabled={!selectedBusinessId || activating || isCurrent(plan) || features.length === 0}
                 className="mt-auto flex w-full items-center justify-center gap-2 bg-[#115E59] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#134E4A] disabled:cursor-not-allowed disabled:opacity-50"
               >
