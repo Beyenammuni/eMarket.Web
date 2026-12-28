@@ -138,16 +138,23 @@ if (businessIds.length > 1) {
 }, [isAuthenticated]);
  function addToCart(item: CartItem) {
   setItems((currentItems) => {
+    const selectedOptionKey = (value: CartItem) =>
+      (value.selectedOptions ?? [])
+        .map((option) => option.optionId)
+        .sort()
+        .join("|");
     const existingItem = currentItems.find(
       (x) =>
         x.productId === item.productId &&
-        (x.variantId ?? null) === (item.variantId ?? null)
+        (x.variantId ?? null) === (item.variantId ?? null) &&
+        selectedOptionKey(x) === selectedOptionKey(item)
     );
 
     if (existingItem) {
       return currentItems.map((x) =>
         x.productId === item.productId &&
-        (x.variantId ?? null) === (item.variantId ?? null)
+        (x.variantId ?? null) === (item.variantId ?? null) &&
+        selectedOptionKey(x) === selectedOptionKey(item)
           ? {
               ...x,
               quantity: Math.min(
