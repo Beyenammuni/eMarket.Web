@@ -1,5 +1,6 @@
 import { apiClient } from "./client";
 export interface CartItem {
+  cartItemId: string;
   productId: string;
   variantId?: string | null;
   unitPrice: number;
@@ -52,23 +53,14 @@ export async function addToCart(
 
 
 export async function updateCartItem(
-  productId: string,
-  quantity: number,
-  variantId?: string | null
+  cartItemId: string,
+  quantity: number
 ): Promise<void> {
-  await apiClient.put(`/api/cart/items/${productId}`, {
-    quantity,
-    variantId: variantId ?? null,
-  });
+  await apiClient.put(`/api/cart/items/lines/${cartItemId}`, { quantity });
 }
 
-export async function removeFromCart(
-  productId: string,
-  variantId?: string | null
-): Promise<void> {
-  await apiClient.delete(`/api/cart/items/${productId}`, {
-    params: variantId ? { variantId } : {},
-  });
+export async function removeFromCart(cartItemId: string): Promise<void> {
+  await apiClient.delete(`/api/cart/items/lines/${cartItemId}`);
 }
 
 export async function clearCartApi(): Promise<void> {
