@@ -260,7 +260,7 @@ export default function SmartBasketPanel() {
                     className={`rounded-[12px] border p-4 ${presentation.className}`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-sm font-bold">Mağaza {index + 1}</p>
+                      <p className="text-sm font-bold">{business.businessName || `Mağaza ${index + 1}`}</p>
                       <span className="text-xs font-semibold">{presentation.label}</span>
                     </div>
                     <p className="mt-2 text-xs leading-5">{presentation.description}</p>
