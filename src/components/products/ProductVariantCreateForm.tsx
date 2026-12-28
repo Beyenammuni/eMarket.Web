@@ -6,7 +6,6 @@ interface ProductVariantFormValues {
   name: string;
   sku: string;
   price: string;
-  stockQuantity: string;
 }
 
 type ProductVariantFormField = keyof ProductVariantFormValues;
@@ -58,15 +57,9 @@ export default function ProductVariantCreateForm({
           onChange={(event) => onChange("price", event.target.value)}
           placeholder="450.00"
         />
-        <Input
-          label="Stok Miktarı"
-          type="number"
-          min="0"
-          step="1"
-          value={value.stockQuantity}
-          onChange={(event) => onChange("stockQuantity", event.target.value)}
-          placeholder="0"
-        />
+        <p className="text-xs leading-5 text-ink-muted sm:col-span-2">
+          Stok miktarı bu formda girilmez. Varyantı kaydettikten sonra Stok Yönetimi bölümünden doğru şube ve parti bilgileriyle stok teslim alın.
+        </p>
       </div>
 
       {error && <Banner tone="danger" className="mt-3">{error}</Banner>}
