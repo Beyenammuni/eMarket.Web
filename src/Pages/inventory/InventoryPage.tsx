@@ -68,6 +68,7 @@ export default function InventoryPage() {
   const [lotError, setLotError] = useState("");
   const [lotCode, setLotCode] = useState("");
   const [lotProductId, setLotProductId] = useState("");
+  const [lotVariantId, setLotVariantId] = useState("");
   const [lotQuantity, setLotQuantity] = useState("1");
   const [lotExpiryDate, setLotExpiryDate] = useState("");
   const [lotUnitCost, setLotUnitCost] = useState("");
@@ -297,7 +298,7 @@ export default function InventoryPage() {
         quantity: amount,
         expiryDate: lotExpiryDate || null,
         storageCondition: storageCondition.trim() || null,
-        variantId: null,
+        variantId: lotVariantId || null,
         unitCost,
         costCurrency: unitCost === null ? null : lotCostCurrency.trim().toUpperCase(),
       });
@@ -521,10 +522,24 @@ export default function InventoryPage() {
           <Select
             label="Ürün"
             value={lotProductId}
-            onChange={(event) => setLotProductId(event.target.value)}
+            onChange={(event) => {
+              setLotProductId(event.target.value);
+              setLotVariantId("");
+            }}
             options={[
               { value: "", label: "Ürün seçin" },
               ...products.map((product) => ({ value: product.id, label: product.name })),
+            ]}
+          />
+          <Select
+            label="Varyant"
+            value={lotVariantId}
+            onChange={(event) => setLotVariantId(event.target.value)}
+            options={[
+              { value: "", label: "Ana ürün / varyantsız" },
+              ...(products.find((product) => product.id === lotProductId)?.variants ?? [])
+                .filter((variant) => variant.isActive)
+                .map((variant) => ({ value: variant.id, label: variant.name })),
             ]}
           />
           <Input
