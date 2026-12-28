@@ -105,7 +105,7 @@ export default function CartPage() {
 
               <div className="divide-y divide-line">
                 {businessItems.map((item) => (
-                  <article key={`${item.productId}-${item.variantId ?? "default"}`} className="p-4 transition-colors hover:bg-mist/40 sm:p-5">
+                  <article key={item.cartItemId ?? `${item.productId}-${item.variantId ?? "default"}`} className="p-4 transition-colors hover:bg-mist/40 sm:p-5">
                     <div className="flex gap-4 sm:gap-6">
                       {/* Image */}
                       <div className="h-22 w-22 shrink-0 overflow-hidden rounded-[12px] bg-mist-deep sm:h-28 sm:w-28">
@@ -146,7 +146,7 @@ export default function CartPage() {
 
                           <button
                             type="button"
-                            onClick={() => void removeFromCart(item.productId, item.variantId)}
+                            onClick={() => item.cartItemId && void removeFromCart(item.cartItemId)}
                             title="Ürünü kaldır"
                             aria-label={`${item.name} ürününü sepetten kaldır`}
                             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-ink-faint transition-colors hover:bg-danger-soft hover:text-danger"
@@ -170,7 +170,7 @@ export default function CartPage() {
                                 value={item.quantity}
                                 max={item.stockQuantity}
                                 onChange={(quantity) =>
-                                  void updateQuantity(item.productId, quantity, item.variantId)
+                                  item.cartItemId && void updateQuantity(item.cartItemId, quantity)
                                 }
                                 ariaLabel={`${item.name} adedi`}
                               />
