@@ -7,6 +7,7 @@ import {
   clearCartApi,
 } from "../api/cart.api";
 export interface CartItem {
+  cartItemId?: string;
   productId: string;
   variantId?: string | null;
   businessId: string;
@@ -54,6 +55,7 @@ export function CartProvider({
     const loadedItems: CartItem[] = cart.items
       .filter(item => item.productStatus === "Active" && item.stockQuantity > 0)
       .map(item => ({
+        cartItemId: item.cartItemId,
         productId: item.productId,
         businessId: item.businessId,
         variantId: item.variantId ?? null,
@@ -98,6 +100,7 @@ if (!isAuthenticated) {
             item.stockQuantity > 0
         )
         .map((item) => ({
+          cartItemId: item.cartItemId,
           productId: item.productId,
           businessId: item.businessId,
           variantId: item.variantId ?? null,
@@ -135,16 +138,23 @@ if (businessIds.length > 1) {
 }, [isAuthenticated]);
  function addToCart(item: CartItem) {
   setItems((currentItems) => {
+    const selectedOptionKey = (value: CartItem) =>
+      (value.selectedOptions ?? [])
+        .map((option) => option.optionId)
+        .sort()
+        .join("|");
     const existingItem = currentItems.find(
       (x) =>
         x.productId === item.productId &&
-        (x.variantId ?? null) === (item.variantId ?? null)
+        (x.variantId ?? null) === (item.variantId ?? null) &&
+        selectedOptionKey(x) === selectedOptionKey(item)
     );
 
     if (existingItem) {
       return currentItems.map((x) =>
         x.productId === item.productId &&
-        (x.variantId ?? null) === (item.variantId ?? null)
+        (x.variantId ?? null) === (item.variantId ?? null) &&
+        selectedOptionKey(x) === selectedOptionKey(item)
           ? {
               ...x,
               quantity: Math.min(
@@ -158,58 +168,35 @@ if (businessIds.length > 1) {
 
     return [...currentItems, item];
   });
+
+  // The API creates the canonical cart-line ID. Re-read the cart after the
+  // successful add so subsequent PUT/DELETE operations address that line.
+  void refreshCart().catch((error) => {
+    console.error("REFRESH CART AFTER ADD ERROR:", error);
+  });
 }
 
  
- async function removeFromCart(
-  productId: string,
-  variantId?: string | null
-) {
-  await removeCartItemApi(productId, variantId);
-
+ async function removeFromCart(cartItemId: string) {
+  await removeCartItemApi(cartItemId);
   setItems((currentItems) =>
-    currentItems.filter(
-      (item) =>
-        !(
-          item.productId === productId &&
-          (item.variantId ?? null) === (variantId ?? null)
-        )
-    )
+    currentItems.filter((item) => item.cartItemId !== cartItemId)
   );
 }
 
-  async function updateQuantity(
-  productId: string,
-  quantity: number,
-  variantId?: string | null
-) {
-  const item = items.find(
-    (x) =>
-      x.productId === productId &&
-      (x.variantId ?? null) === (variantId ?? null)
-  );
-
+  async function updateQuantity(cartItemId: string, quantity: number) {
+  const item = items.find((candidate) => candidate.cartItemId === cartItemId);
   if (!item) return;
 
-  const newQuantity = Math.max(
-    1,
-    Math.min(quantity, item.stockQuantity)
-  );
-
+  const newQuantity = Math.max(1, Math.min(quantity, item.stockQuantity));
   if (newQuantity === item.quantity) return;
 
-  await updateCartItemApi(
-    productId,
-    newQuantity,
-    variantId
-  );
-
+  await updateCartItemApi(cartItemId, newQuantity);
   setItems((currentItems) =>
-    currentItems.map((x) =>
-      x.productId === productId &&
-      (x.variantId ?? null) === (variantId ?? null)
-        ? { ...x, quantity: newQuantity }
-        : x
+    currentItems.map((candidate) =>
+      candidate.cartItemId === cartItemId
+        ? { ...candidate, quantity: newQuantity }
+        : candidate
     )
   );
 }
