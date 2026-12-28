@@ -228,6 +228,8 @@ export default function InventoryPage() {
       return;
     }
     let cancelled = false;
+    setLotProductId("");
+    setLotVariantId("");
     Promise.all([
       getPazoraSellerBranches(businessId),
       getPazoraProducerOffers(businessId),
@@ -622,7 +624,9 @@ export default function InventoryPage() {
                 <div key={lot.id} className="grid gap-3 p-3.5 lg:grid-cols-[minmax(0,1fr)_auto]">
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-ink">
-                      {products.find((product) => product.id === lot.productId)?.name ?? lot.productId} · {lot.lotCode}
+                      {products.find((product) => product.id === lot.productId)?.name ?? lot.productId}
+                      {lot.variantId ? ` · ${products.find((product) => product.id === lot.productId)?.variants?.find((variant) => variant.id === lot.variantId)?.name ?? "Varyant"}` : ""}
+                      {" · "}{lot.lotCode}
                     </p>
                     <p className="mt-1 text-xs text-ink-muted">
                       Kalan {lot.quantityRemaining} · Rezerve {lot.reservedQuantity} · Kullanılabilir {lot.availableQuantity} · SKT {lot.expiryDate ?? "Belirtilmemiş"}
