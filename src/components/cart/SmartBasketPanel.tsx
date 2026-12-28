@@ -31,6 +31,44 @@ const initialState = <T,>(): LoadState<T> => ({
 const formatNumber = (value: number) =>
   new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1 }).format(value);
 
+type FulfillmentPresentation = {
+  label: string;
+  description: string;
+  className: string;
+};
+
+function getFulfillmentPresentation(status: number | string): FulfillmentPresentation {
+  if (status === 0 || status === "Available") {
+    return {
+      label: "Sepet karşılanabilir",
+      description: "Bu mağazada tüm ürünleri birlikte karşılayabilecek uygun şube var.",
+      className: "border-ok/20 bg-ok-soft text-ok",
+    };
+  }
+
+  if (status === 1 || status === "Unavailable") {
+    return {
+      label: "Tek şubede karşılanamıyor",
+      description: "Ürünlerin tamamı aynı aktif şubede yeterli stokta görünmüyor.",
+      className: "border-warn/20 bg-warn-soft text-warn",
+    };
+  }
+
+  if (status === 2 || status === "InventoryNotReported") {
+    return {
+      label: "Stok bilgisi eksik",
+      description: "Bu mağaza için gerekli stok kayıtları henüz bildirilmemiş.",
+      className: "border-line bg-mist text-ink-muted",
+    };
+  }
+
+  return {
+    label: "Durum doğrulanamadı",
+    description: "Stok uygunluğu şu anda doğrulanamıyor.",
+    className: "border-line bg-mist text-ink-muted",
+  };
+}
+
 export default function SmartBasketPanel() {
   const [nutrition, setNutrition] = useState<LoadState<SmartBasketNutritionResponse>>(initialState());
   const [analysis, setAnalysis] = useState<LoadState<SmartBasketAlternativesResponse>>({
@@ -201,6 +239,44 @@ export default function SmartBasketPanel() {
               </Banner>
             )}
           </div>
+        )}
+
+        {(nutrition.data?.businessFulfillment?.length ?? 0) > 0 && (
+          <section aria-labelledby="basket-fulfillment-heading" className="flex flex-col gap-3">
+            <div>
+              <h3 id="basket-fulfillment-heading" className="text-[15px] font-bold tracking-tight text-ink">
+                Mağaza bazında teslimat uygunluğu
+              </h3>
+              <p className="mt-1 text-xs leading-5 text-ink-muted">
+                Her mağaza için tüm sepet ürünlerinin aynı aktif şubeden karşılanıp karşılanamayacağı kontrol edilir.
+              </p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {nutrition.data?.businessFulfillment?.map((business, index) => {
+                const presentation = getFulfillmentPresentation(business.status);
+                return (
+                  <article
+                    key={business.businessId}
+                    className={`rounded-[12px] border p-4 ${presentation.className}`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-sm font-bold">{business.businessName || `Mağaza ${index + 1}`}</p>
+                      <span className="text-xs font-semibold">{presentation.label}</span>
+                    </div>
+                    <p className="mt-2 text-xs leading-5">{presentation.description}</p>
+                    {business.status === 0 || business.status === "Available" ? (
+                      <p className="mt-2 text-xs font-semibold">
+                        Uygun şube sayısı: {business.eligibleBranchCount}
+                      </p>
+                    ) : null}
+                  </article>
+                );
+              })}
+            </div>
+            <p className="text-[11px] leading-5 text-ink-faint">
+              Kesin şube ve teslimat seçimi ödeme adımında yapılır. Bu kontrol, farklı şubelerdeki stokları birleştirmez.
+            </p>
+          </section>
         )}
 
         <div className="flex flex-col gap-4 rounded-[16px] border border-pine-200 bg-pine-50/50 p-4 sm:p-5">

@@ -17,6 +17,15 @@ export interface UncalculatedBasketItem {
   reason: string;
 }
 
+export type SmartBasketStockStatus = number | "Available" | "Unavailable" | "InventoryNotReported";
+
+export interface SmartBasketBusinessFulfillment {
+  businessId: string;
+  businessName: string;
+  status: SmartBasketStockStatus;
+  eligibleBranchCount: number;
+}
+
 export interface SmartBasketNutritionResponse {
   nutrition: {
     totals: NutritionBasketTotals;
@@ -25,6 +34,8 @@ export interface SmartBasketNutritionResponse {
   };
   hasFoodItems: boolean;
   personalAnalysisRequiresConsent: boolean;
+  availabilityScope?: string;
+  businessFulfillment?: SmartBasketBusinessFulfillment[];
   safety: Array<{
     productId: string;
     productName: string;

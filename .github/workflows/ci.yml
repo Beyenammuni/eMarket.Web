@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - feature/smart-basket-branch-fulfillment-ui
       - feature/pazora-surplus-merchant-ui
       - feature/pazora-b2b-procurement-ui
       - feature/pazora-unified-revenue-dashboard
