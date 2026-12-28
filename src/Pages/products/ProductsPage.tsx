@@ -99,7 +99,6 @@ export default function ProductsPage() {
     name: "",
     sku: "",
     price: "",
-    stockQuantity: "",
   });
 
   const [form, setForm] = useState(emptyForm);
@@ -238,11 +237,9 @@ export default function ProductsPage() {
     }
 
     const price = Number(variantForm.price);
-    const stockQuantity = Number(variantForm.stockQuantity || 0);
 
-    if (!Number.isFinite(price) || price < 0 ||
-        !Number.isInteger(stockQuantity) || stockQuantity < 0) {
-      setVariantError("Fiyat veya stok miktarı geçersiz.");
+    if (!Number.isFinite(price) || price < 0) {
+      setVariantError("Fiyat geçersiz.");
       return;
     }
 
@@ -257,13 +254,13 @@ export default function ProductsPage() {
           name: variantForm.name.trim(),
           sku: variantForm.sku.trim() || null,
           price,
-          stockQuantity,
+          stockQuantity: 0,
         }
       );
 
       const updatedProduct = await getProduct(businessId, managingProduct.id);
       setManagingProduct(updatedProduct);
-      setVariantForm({ name: "", sku: "", price: "", stockQuantity: "" });
+      setVariantForm({ name: "", sku: "", price: "" });
       setShowVariantForm(false);
 
       const result = await getProducts(businessId, page, pageSize);
@@ -383,6 +380,7 @@ export default function ProductsPage() {
           <Button
             icon={<Plus size={17} />}
             onClick={() => {
+              setForm(emptyForm);
               setFormError("");
               setShowCreateForm(true);
             }}
@@ -516,6 +514,7 @@ export default function ProductsPage() {
 
       {editingProduct && (
         <ProductEditForm
+          key={editingProduct.id}
           product={editingProduct}
           categories={categories}
           saving={saving}

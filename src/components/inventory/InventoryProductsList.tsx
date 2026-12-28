@@ -1,12 +1,10 @@
-import { Boxes, Minus, Plus } from "lucide-react";
+import { Boxes } from "lucide-react";
 import type { Product } from "../../api/products.api";
 
 interface InventoryProductsListProps {
   products: Product[];
   loading: boolean;
   search: string;
-  onAddStock: (product: Product) => void;
-  onRemoveStock: (product: Product) => void;
 }
 
 function StockStatus({ quantity }: { quantity: number }) {
@@ -46,8 +44,6 @@ export default function InventoryProductsList({
   products,
   loading,
   search,
-  onAddStock,
-  onRemoveStock,
 }: InventoryProductsListProps) {
   if (loading) {
     return (
@@ -79,44 +75,24 @@ export default function InventoryProductsList({
               <ProductIdentity product={product} />
               <StockStatus quantity={product.stockQuantity} />
             </div>
-            <div className="mt-4 flex items-end justify-between gap-3 border-t border-line pt-3">
-              <div>
-                <p className="text-xs text-ink-muted">Mevcut stok</p>
-                <p className="mt-1 text-xl font-semibold tabular-nums text-ink">
-                  {product.stockQuantity} <span className="text-xs font-normal text-ink-muted">adet</span>
-                </p>
-              </div>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => onAddStock(product)}
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded-[10px] bg-pine-50 px-3 text-xs font-semibold text-pine-700 transition-colors hover:bg-pine-100"
-                >
-                  <Plus size={14} aria-hidden="true" /> Ekle
-                </button>
-                <button
-                  type="button"
-                  disabled={product.stockQuantity <= 0}
-                  onClick={() => onRemoveStock(product)}
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded-[10px] border border-line px-3 text-xs font-semibold text-ink-soft transition-colors hover:border-danger/40 hover:text-danger disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <Minus size={14} aria-hidden="true" /> Azalt
-                </button>
-              </div>
+            <div className="mt-4 border-t border-line pt-3">
+              <p className="text-xs text-ink-muted">Kayıtlı stok özeti</p>
+              <p className="mt-1 text-xl font-semibold tabular-nums text-ink">
+                {product.stockQuantity} <span className="text-xs font-normal text-ink-muted">adet</span>
+              </p>
             </div>
           </article>
         ))}
       </div>
 
       <div className="hidden overflow-x-auto md:block">
-        <table className="w-full min-w-175 text-left text-sm">
+        <table className="w-full min-w-150 text-left text-sm">
           <thead className="bg-mist text-[11px] text-ink-muted">
             <tr>
               <th className="px-5 py-3 font-semibold">Ürün</th>
-              <th className="px-5 py-3 font-semibold">SKU / Ürün ID</th>
-              <th className="px-5 py-3 font-semibold">Mevcut stok</th>
+              <th className="px-5 py-3 font-semibold">Ürün ID</th>
+              <th className="px-5 py-3 font-semibold">Kayıtlı stok özeti</th>
               <th className="px-5 py-3 font-semibold">Durum</th>
-              <th className="px-5 py-3 text-right font-semibold">İşlemler</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
@@ -129,25 +105,6 @@ export default function InventoryProductsList({
                   <span className="ml-1 text-xs text-ink-muted">adet</span>
                 </td>
                 <td className="px-5 py-4"><StockStatus quantity={product.stockQuantity} /></td>
-                <td className="px-5 py-4">
-                  <div className="flex justify-end gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onAddStock(product)}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-[10px] border border-pine-200 px-3 py-2 text-xs font-medium text-pine-700 transition-colors hover:bg-pine-50"
-                    >
-                      <Plus size={14} aria-hidden="true" /> Stok ekle
-                    </button>
-                    <button
-                      type="button"
-                      disabled={product.stockQuantity <= 0}
-                      onClick={() => onRemoveStock(product)}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-[10px] border border-line px-3 py-2 text-xs font-medium text-ink-soft transition-colors hover:border-danger/40 hover:text-danger disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      <Minus size={14} aria-hidden="true" /> Azalt
-                    </button>
-                  </div>
-                </td>
               </tr>
             ))}
           </tbody>

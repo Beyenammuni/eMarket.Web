@@ -127,6 +127,7 @@ export interface PazoraInventoryLot {
   id: string;
   branchId: string;
   productId: string;
+  variantId: string | null;
   lotCode: string;
   receivedAtUtc: string;
   expiryDate: string | null;

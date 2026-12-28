@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - fix/seller-product-inventory-workflow
       - feature/pazora-surplus-merchant-ui
       - feature/pazora-b2b-procurement-ui
       - feature/pazora-unified-revenue-dashboard
