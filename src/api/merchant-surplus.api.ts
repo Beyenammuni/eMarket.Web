@@ -18,6 +18,10 @@ export interface MerchantSurplusOpportunitiesResponse {
   branchId: string | null;
   asOfUtc: string;
   method: string;
+  inventoryBasis?: string;
+  excludedUntrackedStockUnits?: number;
+  productsWithExcludedUntrackedStock?: number;
+  lotInventoryMismatchUnits?: number;
   isExpiryAware: boolean;
   isMeasuredWasteReduction: boolean;
   opportunities: MerchantSurplusOpportunity[];
