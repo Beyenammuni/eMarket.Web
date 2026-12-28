@@ -112,6 +112,11 @@ export default function SurplusOpportunitiesPage() {
   const [businessId, setBusinessId] = useState("");
   const [opportunities, setOpportunities] = useState<MerchantSurplusOpportunity[]>([]);
   const [calculatedAt, setCalculatedAt] = useState("");
+  const [inventoryDiagnostics, setInventoryDiagnostics] = useState({
+    excludedUntrackedStockUnits: 0,
+    productsWithExcludedUntrackedStock: 0,
+    lotInventoryMismatchUnits: 0,
+  });
   const [loadingBusinesses, setLoadingBusinesses] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -131,6 +136,11 @@ export default function SurplusOpportunitiesPage() {
       const result = await getMerchantSurplusOpportunities(businessId);
       setOpportunities(result.opportunities);
       setCalculatedAt(result.asOfUtc);
+      setInventoryDiagnostics({
+        excludedUntrackedStockUnits: result.excludedUntrackedStockUnits ?? 0,
+        productsWithExcludedUntrackedStock: result.productsWithExcludedUntrackedStock ?? 0,
+        lotInventoryMismatchUnits: result.lotInventoryMismatchUnits ?? 0,
+      });
       setHasLoaded(true);
     } catch {
       setError(
@@ -241,6 +251,21 @@ export default function SurplusOpportunitiesPage() {
           </div>
         </div>
       </Banner>
+
+      {(inventoryDiagnostics.excludedUntrackedStockUnits > 0 ||
+        inventoryDiagnostics.lotInventoryMismatchUnits > 0) && (
+        <Banner tone="warn">
+          <p className="font-semibold">Bazı stok kayıtları fazla stok hesabına dahil edilmedi.</p>
+          <p className="mt-1 text-xs leading-5">
+            Lot kaydı bulunmayan, depolaması doğrulanmamış, bloke edilmiş veya süresi geçmiş stoklar satılabilir stok sayılmaz.
+            Hariç tutulan miktar: {formatCount(inventoryDiagnostics.excludedUntrackedStockUnits)} adet
+            ({inventoryDiagnostics.productsWithExcludedUntrackedStock} ürün).
+            {inventoryDiagnostics.lotInventoryMismatchUnits > 0
+              ? ` Lot kayıtları ile şube stok toplamı arasında ${formatCount(inventoryDiagnostics.lotInventoryMismatchUnits)} adet fark var; kayıtları mutabık hale getirin.`
+              : ""}
+          </p>
+        </Banner>
+      )}
 
       {error && <Banner tone="danger">{error}</Banner>}
 
