@@ -21,6 +21,7 @@ export type SmartBasketStockStatus = number | "Available" | "Unavailable" | "Inv
 
 export interface SmartBasketBusinessFulfillment {
   businessId: string;
+  businessName: string;
   status: SmartBasketStockStatus;
   eligibleBranchCount: number;
 }
