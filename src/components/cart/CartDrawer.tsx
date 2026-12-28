@@ -86,7 +86,7 @@ export default function CartDrawer({
             <div>
               {items.map((item) => (
                 <div
-                  key={item.cartItemId ?? `${item.productId}-${item.variantId ?? "default"}`}
+                  key={item.cartItemId ?? `${item.productId}-${item.variantId ?? "default"}-${(item.selectedOptions ?? []).map((option) => option.optionId).sort().join("-")}`}
                   className="border-b border-gray-100 px-6 py-5"
                 >
                   <div className="flex gap-4">
