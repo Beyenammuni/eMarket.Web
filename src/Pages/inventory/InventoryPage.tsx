@@ -105,7 +105,7 @@ export default function InventoryPage() {
     setError("");
 
     try {
-      const result = await getProducts(businessId, page, PAGE_SIZE);
+      const result = await getProducts(businessId, page, PAGE_SIZE, undefined, undefined, false, false, false, selectedBranchId || undefined);
       setProducts(result.items);
       setTotalCount(result.totalCount);
     } catch {
@@ -113,7 +113,7 @@ export default function InventoryPage() {
     } finally {
       setLoading(false);
     }
-  }, [businessId, page]);
+  }, [businessId, page, selectedBranchId]);
 
   useEffect(() => {
     if (!businessId) {
@@ -405,6 +405,10 @@ export default function InventoryPage() {
 
   async function handleStockUpdate() {
     if (!businessId || !selectedProduct) return;
+    if (!selectedBranchId) {
+      setError("Önce stok işlemi yapılacak aktif şubeyi seçin.");
+      return;
+    }
 
     const amount = Number(quantity);
 
@@ -427,9 +431,9 @@ export default function InventoryPage() {
 
     try {
       if (operation === "add") {
-        await addProductStock(businessId, selectedProduct.id, amount);
+        await addProductStock(businessId, selectedProduct.id, amount, selectedBranchId);
       } else {
-        await removeProductStock(businessId, selectedProduct.id, amount);
+        await removeProductStock(businessId, selectedProduct.id, amount, selectedBranchId);
       }
 
       setNotice(

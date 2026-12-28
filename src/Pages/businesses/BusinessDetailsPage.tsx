@@ -41,6 +41,7 @@ import {
 
 import { getUser, type User } from "../../api/users.api";
 import { getAccessToken } from "../../api/auth.storage";
+import { getBusinessBranches, type BusinessBranch } from "../../api/backend-extended.api";
 
 import {
   getProducts,
@@ -189,9 +190,43 @@ const [stockAction, setStockAction] =
 
 const [stockQuantity, setStockQuantity] =
   useState("");
+const [stockBranches, setStockBranches] = useState<BusinessBranch[]>([]);
+const [stockBranchId, setStockBranchId] = useState("");
   const navigate = useNavigate();
   const [dashboard, setDashboard] =
   useState<SellerDashboardResponse | null>(null);
+
+  useEffect(() => {
+    if (!businessId) {
+      setStockBranches([]);
+      setStockBranchId("");
+      return;
+    }
+
+    let isCurrent = true;
+    getBusinessBranches(businessId)
+      .then((branches) => {
+        if (!isCurrent) return;
+        const activeBranches = branches.filter((item) => item.isActive);
+        setStockBranches(activeBranches);
+        setStockBranchId((current) =>
+          activeBranches.some((item) => item.id === current)
+            ? current
+            : activeBranches.find((item) => item.isMain)?.id ??
+              activeBranches[0]?.id ??
+              ""
+        );
+      })
+      .catch(() => {
+        if (!isCurrent) return;
+        setStockBranches([]);
+        setStockBranchId("");
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [businessId]);
 
   const [business, setBusiness] =
     useState<BusinessDetails | null>(null);
@@ -904,7 +939,13 @@ const handleShipOrder = async (
       const response = await getProducts(
         currentBusinessId,
         productsPage,
-        productsPageSize
+        productsPageSize,
+        undefined,
+        undefined,
+        false,
+        false,
+        false,
+        stockBranchId || undefined
       );
       setProducts(response.items);
       setProductsTotalCount(response.totalCount);
@@ -923,6 +964,7 @@ const handleShipOrder = async (
   activeTab,
   productsPage,
   productsPageSize,
+  stockBranchId,
 ]);
 
 async function loadSubscriptions() {
@@ -1054,7 +1096,13 @@ async function loadSubscriptions() {
     const response = await getProducts(
       businessId,
       productsPage,
-      productsPageSize
+      productsPageSize,
+      undefined,
+      undefined,
+      false,
+      false,
+      false,
+      stockBranchId || undefined
     );
 
     setProducts(response.items);
@@ -1079,17 +1127,12 @@ async function handleStockChange() {
   ) {
     return;
   }
+  if (!stockBranchId) {
+    setProductError("Önce stok işlemi yapılacak aktif şubeyi seçin.");
+    return;
+  }
 
   const quantity = Number(stockQuantity);
-  if (
-  stockAction === "remove" &&
-  quantity > stockProduct.stockQuantity
-) {
-  setProductError(
-    `Stok miktarı yetersiz. Mevcut stok: ${stockProduct.stockQuantity}`
-  );
-  return;
-}
   if (!Number.isInteger(quantity) || quantity <= 0) {
     setProductError("Geçerli bir miktar girin.");
     return;
@@ -1102,20 +1145,28 @@ async function handleStockChange() {
       await addProductStock(
         businessId,
         stockProduct.id,
-        quantity
+        quantity,
+        stockBranchId
       );
     } else {
       await removeProductStock(
         businessId,
         stockProduct.id,
-        quantity
+        quantity,
+        stockBranchId
       );
     }
 
     const response = await getProducts(
       businessId,
       productsPage,
-      productsPageSize
+      productsPageSize,
+      undefined,
+      undefined,
+      false,
+      false,
+      false,
+      stockBranchId || undefined
     );
 
     setProducts(response.items);
@@ -1156,7 +1207,13 @@ async function handleDeactivateProduct(
     const response = await getProducts(
       businessId,
       productsPage,
-      productsPageSize
+      productsPageSize,
+      undefined,
+      undefined,
+      false,
+      false,
+      false,
+      stockBranchId || undefined
     );
 
     setProducts(response.items);
@@ -1454,7 +1511,13 @@ if (!/^[A-Za-z0-9\-_]{3,50}$/.test(sku)) {
       const response = await getProducts(
   businessId,
   productsPage,
-  productsPageSize
+  productsPageSize,
+  undefined,
+  undefined,
+  false,
+  false,
+  false,
+  stockBranchId || undefined
 );
 
 setProducts(response.items);
@@ -2275,6 +2338,26 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
       </p>
 
       <div className="mt-5">
+        <label className="text-sm font-medium text-gray-700" htmlFor="stock-branch">
+          Şube
+        </label>
+        <select
+          id="stock-branch"
+          value={stockBranchId}
+          onChange={(event) => setStockBranchId(event.target.value)}
+          disabled={stockBranches.length === 0}
+          className="mt-2 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+        >
+          {stockBranches.length === 0 && <option value="">Aktif şube bulunamadı</option>}
+          {stockBranches.map((branch) => (
+            <option key={branch.id} value={branch.id}>
+              {branch.name}{branch.isMain ? " (Ana şube)" : ""}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="mt-5">
         <label className="text-sm font-medium text-gray-700">
           Miktar
         </label>
@@ -2314,6 +2397,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
         <button
           type="button"
           onClick={handleStockChange}
+          disabled={!stockBranchId || stockBranches.length === 0}
           className={`cursor-pointer rounded-lg px-4 py-2 text-sm font-medium text-white transition ${
             stockAction === "add"
               ? "bg-[#0F766E] hover:bg-[#115E59]"

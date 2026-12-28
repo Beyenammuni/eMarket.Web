@@ -42,7 +42,8 @@ export async function getProducts(
   sortBy?: string,
   sortDescending = false,
   activeOnly = false,
-  inStockOnly = false
+  inStockOnly = false,
+  branchId?: string
 ): Promise<GetProductsResponse> {
   const response = await apiClient.get<GetProductsResponse>(
     "/api/products",
@@ -56,6 +57,7 @@ export async function getProducts(
         sortDescending,
         activeOnly,
         inStockOnly,
+        ...(branchId ? { branchId } : {}),
       },
     }
   );
@@ -228,11 +230,12 @@ export async function deactivateProduct(
 export async function addProductStock(
   businessId: string,
   productId: string,
-  quantity: number
+  quantity: number,
+  branchId: string
 ): Promise<void> {
   await apiClient.patch(
     `/api/products/${productId}/stock/add`,
-    { quantity },
+    { branchId, quantity },
     {
       headers: {
         "X-Business-Id": businessId,
@@ -244,11 +247,12 @@ export async function addProductStock(
 export async function removeProductStock(
   businessId: string,
   productId: string,
-  quantity: number
+  quantity: number,
+  branchId: string
 ): Promise<void> {
   await apiClient.patch(
     `/api/products/${productId}/stock/remove`,
-    { quantity },
+    { branchId, quantity },
     {
       headers: {
         "X-Business-Id": businessId,
