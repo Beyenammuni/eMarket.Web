@@ -105,7 +105,7 @@ export default function CartPage() {
 
               <div className="divide-y divide-line">
                 {businessItems.map((item) => (
-                  <article key={item.cartItemId ?? `${item.productId}-${item.variantId ?? "default"}`} className="p-4 transition-colors hover:bg-mist/40 sm:p-5">
+                  <article key={item.cartItemId ?? `${item.productId}-${item.variantId ?? "default"}-${(item.selectedOptions ?? []).map((option) => option.optionId).sort().join("-")}`} className="p-4 transition-colors hover:bg-mist/40 sm:p-5">
                     <div className="flex gap-4 sm:gap-6">
                       {/* Image */}
                       <div className="h-22 w-22 shrink-0 overflow-hidden rounded-[12px] bg-mist-deep sm:h-28 sm:w-28">
