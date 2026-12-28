@@ -243,7 +243,7 @@ export default function SurplusOpportunitiesPage() {
               Hesaplama son 30 günlük satış hızını ve 14 günlük planlama aralığını
               kullanır. Sonuçlar gıda israfının gerçekleştiğini veya önlendiğini
               kanıtlamaz. Otomatik indirim, bağış ya da stok değişikliği yapılmaz.
-              Kampanya oluşturmadan önce ürün ve lot güvenliğini mağaza içinde doğrulayın.
+              Fazla stok hesabı yalnızca depolaması doğrulanmış, bloke edilmemiş ve süresi geçmemiş lotları kullanır; lot kaydı olmayan stok hesaba katılmaz. Kampanya oluşturmadan önce ürün ve lot güvenliğini mağaza içinde doğrulayın.
             </p>
             <p className="mt-2 text-xs font-medium">
               Son hesaplama: {calculatedAt ? formatDateTime(calculatedAt) : "—"}
