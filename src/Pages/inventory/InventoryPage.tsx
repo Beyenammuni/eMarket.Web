@@ -635,11 +635,9 @@ export default function InventoryPage() {
                       {lot.storageCondition || "Depolama notu yok"} · {lot.isBlocked ? "Bloke" : lot.storageVerifiedAtUtc ? "Depolama doğrulandı" : "Doğrulama bekliyor"}
                     </p>
                     {lot.blockReason && <p className="mt-1 text-xs text-danger">Gerekçe: {lot.blockReason}</p>}
-                    <p className="text-sm font-semibold text-gray-900">{products.find((product) => product.id === lot.productId)?.name ?? lot.productId} · {lot.lotCode}</p>
-                    <p className="mt-1 text-xs text-gray-500">Kalan {lot.quantityRemaining} · Rezerve {lot.reservedQuantity} · Kullanılabilir {lot.availableQuantity} · SKT {lot.expiryDate ?? "Belirtilmemiş"}</p>
-                    <p className="mt-1 text-xs text-gray-500">{lot.storageCondition || "Depolama notu yok"} · {lot.isBlocked ? "Bloke" : lot.storageVerifiedAtUtc ? "Depolama doğrulandı" : "Doğrulama bekliyor"}</p>
-                    <p className="mt-1 text-xs text-gray-500">Alış maliyeti: {lot.unitCost == null ? "Kayıtlı değil" : `${lot.unitCost.toLocaleString("tr-TR", { minimumFractionDigits: 2 })} ${lot.costCurrency ?? ""}`}</p>
-                    {lot.blockReason && <p className="mt-1 text-xs text-red-700">Gerekçe: {lot.blockReason}</p>}
+                    <p className="mt-1 text-xs text-ink-muted">
+                      Alış maliyeti: {lot.unitCost == null ? "Kayıtlı değil" : `${lot.unitCost.toLocaleString("tr-TR", { minimumFractionDigits: 2 })} ${lot.costCurrency ?? ""}`}
+                    </p>
                   </div>
                   <div className="flex flex-col gap-2 sm:flex-row lg:items-center">
                     {!lot.storageVerifiedAtUtc && !lot.isBlocked && (
