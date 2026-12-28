@@ -1127,17 +1127,12 @@ async function handleStockChange() {
   ) {
     return;
   }
+  if (!stockBranchId) {
+    setProductError("Önce stok işlemi yapılacak aktif şubeyi seçin.");
+    return;
+  }
 
   const quantity = Number(stockQuantity);
-  if (
-  stockAction === "remove" &&
-  quantity > stockProduct.stockQuantity
-) {
-  setProductError(
-    `Stok miktarı yetersiz. Mevcut stok: ${stockProduct.stockQuantity}`
-  );
-  return;
-}
   if (!Number.isInteger(quantity) || quantity <= 0) {
     setProductError("Geçerli bir miktar girin.");
     return;
@@ -2402,6 +2397,7 @@ setEditBusinessTaxOffice(business.taxOffice ?? "");
         <button
           type="button"
           onClick={handleStockChange}
+          disabled={!stockBranchId || stockBranches.length === 0}
           className={`cursor-pointer rounded-lg px-4 py-2 text-sm font-medium text-white transition ${
             stockAction === "add"
               ? "bg-[#0F766E] hover:bg-[#115E59]"
