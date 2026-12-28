@@ -36,13 +36,7 @@ import {
 } from "../../api/pazora-decision.api";
 import { getAdvancedInventory, type AdvancedInventoryResponse } from "../../api/advanced-inventory.api";
 import InventoryProductsList from "../../components/inventory/InventoryProductsList";
-import StockAdjustmentDialog from "../../components/inventory/StockAdjustmentDialog";
-import {
-  addProductStock,
-  getProducts,
-  removeProductStock,
-  type Product,
-} from "../../api/products.api";
+import { getProducts, type Product } from "../../api/products.api";
 
 const PAGE_SIZE = 10;
 
@@ -62,10 +56,6 @@ export default function InventoryPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  const [operation, setOperation] = useState<"add" | "remove">("add");
-  const [quantity, setQuantity] = useState("1");
-  const [saving, setSaving] = useState(false);
   const [branches, setBranches] = useState<PazoraSellerBranch[]>([]);
   const [selectedBranchId, setSelectedBranchId] = useState("");
   const [lots, setLots] = useState<PazoraInventoryLot[]>([]);
@@ -403,50 +393,6 @@ export default function InventoryPage() {
 
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
-  async function handleStockUpdate() {
-    if (!businessId || !selectedProduct) return;
-
-    const amount = Number(quantity);
-
-    if (!Number.isInteger(amount) || amount <= 0) {
-      setError("Lütfen 1 veya daha büyük tam sayı girin.");
-      return;
-    }
-
-    if (
-      operation === "remove" &&
-      amount > selectedProduct.stockQuantity
-    ) {
-      setError("Stok miktarından daha fazla ürün çıkaramazsınız.");
-      return;
-    }
-
-    setSaving(true);
-    setError("");
-    setNotice("");
-
-    try {
-      if (operation === "add") {
-        await addProductStock(businessId, selectedProduct.id, amount);
-      } else {
-        await removeProductStock(businessId, selectedProduct.id, amount);
-      }
-
-      setNotice(
-        operation === "add"
-          ? "Stok başarıyla artırıldı."
-          : "Stok başarıyla azaltıldı."
-      );
-
-      setSelectedProduct(null);
-      setQuantity("1");
-      await loadInventory();
-    } catch {
-      setError("Stok güncellenemedi. Lütfen tekrar deneyin.");
-    } finally {
-      setSaving(false);
-    }
-  }
 
   return (
     <div className="mx-auto flex min-h-full w-full max-w-[1440px] flex-col gap-6">
@@ -890,24 +836,14 @@ export default function InventoryPage() {
           </div>
         </div>
 
+        <p className="px-5 pt-4 text-xs leading-5 text-ink-muted">
+          Stok girişi, parti kodu ve varsa son kullanma tarihiyle yukarıdaki teslim alma bölümünden yapılır.
+          Böylece stok miktarı parti kayıtlarıyla tutarlı kalır. Parti bazlı fire/azaltma işlemi ayrı bir kayıt akışı gerektirir.
+        </p>
         <InventoryProductsList
           products={filteredProducts}
           loading={loading}
           search={search}
-          onAddStock={(product) => {
-            setSelectedProduct(product);
-            setOperation("add");
-            setQuantity("1");
-            setError("");
-            setNotice("");
-          }}
-          onRemoveStock={(product) => {
-            setSelectedProduct(product);
-            setOperation("remove");
-            setQuantity("1");
-            setError("");
-            setNotice("");
-          }}
         />
 
         <div className="flex flex-col justify-between gap-3 border-t border-line px-5 py-4 sm:flex-row sm:items-center">
@@ -944,16 +880,6 @@ export default function InventoryPage() {
         </div>
       </Card>
 
-      <StockAdjustmentDialog
-        product={selectedProduct}
-        operation={operation}
-        quantity={quantity}
-        saving={saving}
-        error={error}
-        onQuantityChange={setQuantity}
-        onClose={() => setSelectedProduct(null)}
-        onSubmit={() => void handleStockUpdate()}
-      />
     </div>
   );
 }
