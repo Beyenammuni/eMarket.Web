@@ -383,6 +383,7 @@ export default function ProductsPage() {
           <Button
             icon={<Plus size={17} />}
             onClick={() => {
+              setForm(emptyForm);
               setFormError("");
               setShowCreateForm(true);
             }}
@@ -516,6 +517,7 @@ export default function ProductsPage() {
 
       {editingProduct && (
         <ProductEditForm
+          key={editingProduct.id}
           product={editingProduct}
           categories={categories}
           saving={saving}
